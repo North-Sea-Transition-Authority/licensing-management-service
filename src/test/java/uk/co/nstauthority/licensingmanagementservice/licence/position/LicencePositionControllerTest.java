@@ -305,7 +305,8 @@ class LicencePositionControllerTest extends AbstractControllerTest {
                 "Subarea Alpha",
                 "40.00\u00A0km²",
                 new SummaryMapView(List.of(subareaId), 4230, subareaId),
-                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), null))
+                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), null)),
+                false
             ))
         ))
     );
@@ -366,7 +367,8 @@ class LicencePositionControllerTest extends AbstractControllerTest {
                 "Subarea a",
                 null,
                 null,
-                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), null))
+                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), null)),
+                false
             ))
         ))
     );

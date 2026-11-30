@@ -49,7 +49,9 @@ public record SubareaEndOperation(
 
   @Override
   public LicencePositionState applyState(LicencePositionState licencePositionState) {
-    return licencePositionState.withoutSubareas(blockFeatureId, List.of(endedSubarea));
+    return licencePositionState
+        .withoutSubareas(blockFeatureId, List.of(endedSubarea))
+        .withoutRelinquishedSubarea(blockFeatureId, endedSubarea);
   }
 
   @Override
@@ -60,7 +62,7 @@ public record SubareaEndOperation(
 
   @Override
   public boolean doInputsMatchPreviousStateOutputs(LicencePositionState licencePositionState) {
-    return licencePositionState.hasFeatures(List.of(blockFeatureId), List.of(endedSubarea));
+    return licencePositionState.hasSubareaOnBlock(blockFeatureId, endedSubarea);
   }
 
   public static class Builder {

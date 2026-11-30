@@ -67,7 +67,8 @@ class SubareaSetEquityOperationTest {
         Map.of(BLOCK_FEATURE_ID, Map.of(
             SUBAREA, Map.of(456, new BigDecimal("40"), TRANSFER_TO, new BigDecimal("60")),
             otherSubarea, Map.of(789, new BigDecimal("100"))
-        ))
+        )),
+        Map.of()
     );
     assertThat(result).isEqualTo(expected);
   }

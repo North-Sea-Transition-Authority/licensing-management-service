@@ -733,12 +733,17 @@ class LicencePositionStagedPayloadViewServiceTest {
                     "Subarea Alpha",
                     "0.00 km²",
                     new SummaryMapView(subareaFeatureIds, 4230, liveSubareaFeature.getId()),
-                    List.of()),
+                    List.of(),
+                    false
+                ),
                 new SubareaStateView(
                     "Subarea Bravo",
                     "0.00 km²",
                     new SummaryMapView(subareaFeatureIds, 4230, stagedSubareaFeature.getId()),
-                    List.of()))
+                    List.of(),
+                    false
+                )
+            )
         ));
   }
 

@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -299,7 +300,9 @@ public record PartialSurrenderOperation(
 
   /**
    * A surrender that has not taken effect leaves the licence as it was. Once it has, the licence gives up the blocks
-   * surrendered and holds each part kept of them instead, with the subareas left on that part.
+   * surrendered and holds each part kept of them instead, with the subareas left on that part. The subareas outside
+   * every part kept are relinquished, and stay on the position with their beneficial interests until a subarea end ends
+   * them.
    */
   @Override
   public LicencePositionState applyState(LicencePositionState licencePositionState) {
@@ -327,8 +330,46 @@ public record PartialSurrenderOperation(
           }
         }
       }
+      var relinquishedBlockFeatureId = relinquishedSubareasBlockFeatureId(surrenderedBlockId, surrenderDetails);
+      var relinquishedSubareas = relinquishedSubareasOf(surrenderDetails);
+      updatedState = updatedState.withRelinquishedSubareas(relinquishedBlockFeatureId, relinquishedSubareas);
+      for (var relinquishedSubarea : relinquishedSubareas) {
+        updatedState = updatedState.withSubareaEquity(
+            relinquishedBlockFeatureId,
+            relinquishedSubarea,
+            licencePositionState.subareaEquityOf(surrenderedBlockId, relinquishedSubarea)
+        );
+      }
     }
     return updatedState;
+  }
+
+  /**
+   * The block relinquished subareas are shown under: the first part kept of the block, or the block itself when none
+   * of it is kept.
+   */
+  private static UUID relinquishedSubareasBlockFeatureId(
+      UUID surrenderedFeatureId,
+      SurrenderDetails surrenderDetails
+  ) {
+    return surrenderDetails.outputRetainedFeatureIds().stream()
+        .findFirst()
+        .orElse(surrenderedFeatureId);
+  }
+
+  private static List<SubareaDetails> relinquishedSubareasOf(SurrenderDetails surrenderDetails) {
+    var subareaToOutcomes = surrenderDetails.retainedFeatureIdToSubareas().values().stream()
+        .flatMap(List::stream)
+        .collect(Collectors.groupingBy(
+            SubareaSurrenderOutcome::subarea,
+            LinkedHashMap::new,
+            Collectors.toList()
+        ));
+
+    return subareaToOutcomes.entrySet().stream()
+        .filter(entry -> entry.getValue().stream().allMatch(outcome -> outcome.outputSubarea() == null))
+        .map(Map.Entry::getKey)
+        .toList();
   }
 
   private static List<SubareaDetails> outputSubareasOf(List<SubareaSurrenderOutcome> outcomes) {

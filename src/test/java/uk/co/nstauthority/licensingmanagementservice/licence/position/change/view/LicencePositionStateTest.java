@@ -25,6 +25,7 @@ class LicencePositionStateTest {
 
   private static final UUID FIRST_BLOCK_ID = UUID.randomUUID();
   private static final UUID SECOND_BLOCK_ID = UUID.randomUUID();
+  private static final UUID THIRD_BLOCK_ID = UUID.randomUUID();
   private static final UUID NOT_HELD_BLOCK_ID = UUID.randomUUID();
   private static final SubareaDetails FIRST_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
   private static final SubareaDetails SECOND_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea B", "B");
@@ -126,6 +127,7 @@ class LicencePositionStateTest {
         Set.of(1, 2),
         Map.of(1, BigDecimal.TEN),
         Map.of(FIRST_BLOCK_ID, Set.of(FIRST_SUBAREA)),
+        Map.of(),
         Map.of()
     );
     assertThat(result).isEqualTo(expected);
@@ -364,7 +366,8 @@ class LicencePositionStateTest {
         Set.of(1, 2),
         Map.of(1, BigDecimal.TEN),
         Map.of(FIRST_BLOCK_ID, Set.of(FIRST_SUBAREA)),
-        Map.of(FIRST_BLOCK_ID, Map.of(FIRST_SUBAREA, Map.of(3, new BigDecimal("100"))))
+        Map.of(FIRST_BLOCK_ID, Map.of(FIRST_SUBAREA, Map.of(3, new BigDecimal("100")))),
+        Map.of()
     );
     assertThat(result).isEqualTo(expected);
   }
@@ -390,7 +393,8 @@ class LicencePositionStateTest {
         Set.of(1, 2),
         Map.of(1, BigDecimal.TEN),
         Map.of(FIRST_BLOCK_ID, Set.of(FIRST_SUBAREA, SECOND_SUBAREA)),
-        Map.of(FIRST_BLOCK_ID, Map.of(FIRST_SUBAREA, Map.of(3, new BigDecimal("100"))))
+        Map.of(FIRST_BLOCK_ID, Map.of(FIRST_SUBAREA, Map.of(3, new BigDecimal("100")))),
+        Map.of()
     );
     assertThat(result).isEqualTo(expected);
   }
@@ -404,7 +408,8 @@ class LicencePositionStateTest {
         Set.of(1, 3),
         Map.of(3, new BigDecimal("50"), 4, new BigDecimal("50")),
         Map.of(FIRST_BLOCK_ID, Set.of(FIRST_SUBAREA)),
-        Map.of(FIRST_BLOCK_ID, Map.of(FIRST_SUBAREA, Map.of(4, new BigDecimal("60"), 5, new BigDecimal("40"))))
+        Map.of(FIRST_BLOCK_ID, Map.of(FIRST_SUBAREA, Map.of(4, new BigDecimal("60"), 5, new BigDecimal("40")))),
+        Map.of()
     );
 
     var result = state.legalEntityOrganisationUnitIds();
@@ -419,5 +424,149 @@ class LicencePositionStateTest {
     var result = state.legalEntityOrganisationUnitIds();
 
     assertThat(result).isEqualTo(Set.of(1));
+  }
+
+  @Test
+  void withRelinquishedSubareas_whenBlockAlreadyHasRelinquishedSubareas_thenAddedWithoutDuplicatesAndOtherStateKept() {
+    var state = LicencePositionState.EMPTY
+        .withAdministratorId(1)
+        .withBlock(FIRST_BLOCK_ID, List.of(THIRD_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, THIRD_SUBAREA, 2, new BigDecimal("100"))
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    var result = state.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA));
+
+    var expected = new LicencePositionState(
+        1,
+        null,
+        null,
+        Set.of(),
+        Map.of(),
+        Map.of(FIRST_BLOCK_ID, Set.of(THIRD_SUBAREA)),
+        Map.of(FIRST_BLOCK_ID, Map.of(THIRD_SUBAREA, Map.of(2, new BigDecimal("100")))),
+        Map.of(FIRST_BLOCK_ID, Set.of(FIRST_SUBAREA, SECOND_SUBAREA))
+    );
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Test
+  void withRelinquishedSubareas_whenNoSubareas_thenUnchanged() {
+    var state = LicencePositionState.EMPTY.withBlock(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    var result = state.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of());
+
+    assertThat(result).isEqualTo(state);
+  }
+
+  @Test
+  void withoutRelinquishedSubarea_whenOthersRemain_thenOnlyThatOneRemoved() {
+    var state = LicencePositionState.EMPTY
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA))
+        .withRelinquishedSubareas(SECOND_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    var result = state.withoutRelinquishedSubarea(FIRST_BLOCK_ID, FIRST_SUBAREA);
+
+    var expected = LicencePositionState.EMPTY
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(SECOND_SUBAREA))
+        .withRelinquishedSubareas(SECOND_BLOCK_ID, List.of(FIRST_SUBAREA));
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Test
+  void withoutRelinquishedSubarea_whenLastRemoved_thenBlockHasNoRelinquishedSubareas() {
+    var state = LicencePositionState.EMPTY.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    var result = state.withoutRelinquishedSubarea(FIRST_BLOCK_ID, FIRST_SUBAREA);
+
+    assertThat(result).isEqualTo(LicencePositionState.EMPTY);
+  }
+
+  @Test
+  void withoutRelinquishedSubarea_whenSubareaHasBeneficialInterests_thenDropsThem() {
+    var state = LicencePositionState.EMPTY
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withSubareaEquity(FIRST_BLOCK_ID, SECOND_SUBAREA, 2, new BigDecimal("100"));
+
+    var result = state.withoutRelinquishedSubarea(FIRST_BLOCK_ID, FIRST_SUBAREA);
+
+    var expected = LicencePositionState.EMPTY
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(SECOND_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, SECOND_SUBAREA, 2, new BigDecimal("100"));
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Test
+  void withoutRelinquishedSubarea_whenBlockHasNone_thenUnchanged() {
+    var state = LicencePositionState.EMPTY.withBlock(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    var result = state.withoutRelinquishedSubarea(FIRST_BLOCK_ID, FIRST_SUBAREA);
+
+    assertThat(result).isEqualTo(state);
+  }
+
+  @Test
+  void withoutBlocks_whenBlockHasRelinquishedSubareas_thenRelinquishedSubareasKept() {
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_BLOCK_ID, List.of())
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    var result = state.withoutBlocks(List.of(FIRST_BLOCK_ID));
+
+    var expected = LicencePositionState.EMPTY.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Test
+  void withoutBlocks_whenBlockHasRelinquishedSubareasWithBeneficialInterests_thenOnlyTheirBeneficialInterestsKept() {
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_BLOCK_ID, List.of(SECOND_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, SECOND_SUBAREA, 2, new BigDecimal("100"))
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, FIRST_SUBAREA, 1, new BigDecimal("100"));
+
+    var result = state.withoutBlocks(List.of(FIRST_BLOCK_ID));
+
+    var expected = LicencePositionState.EMPTY
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, FIRST_SUBAREA, 1, new BigDecimal("100"));
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("hasSubareaOnBlock")
+  void hasSubareaOnBlock(
+      UUID blockFeatureId,
+      SubareaDetails subarea,
+      boolean expected
+  ) {
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA))
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(SECOND_SUBAREA))
+        .withRelinquishedSubareas(SECOND_BLOCK_ID, List.of(SECOND_SUBAREA))
+        .withBlock(THIRD_BLOCK_ID, List.of(THIRD_SUBAREA));
+
+    var result = state.hasSubareaOnBlock(blockFeatureId, subarea);
+
+    assertThat(result).isEqualTo(expected);
+  }
+
+  private static Stream<Arguments> hasSubareaOnBlock() {
+    return Stream.of(
+        Arguments.argumentSet("held on a block with none relinquished", THIRD_BLOCK_ID, THIRD_SUBAREA, true),
+        Arguments.argumentSet("held on a block with some relinquished", FIRST_BLOCK_ID, FIRST_SUBAREA, true),
+        Arguments.argumentSet("relinquished from a block held", FIRST_BLOCK_ID, SECOND_SUBAREA, true),
+        Arguments.argumentSet("relinquished from a block not held", SECOND_BLOCK_ID, SECOND_SUBAREA, true),
+        Arguments.argumentSet("neither held nor relinquished", FIRST_BLOCK_ID, THIRD_SUBAREA, false),
+        Arguments.argumentSet("held on another block", SECOND_BLOCK_ID, FIRST_SUBAREA, false),
+        Arguments.argumentSet("block not on the position", NOT_HELD_BLOCK_ID, FIRST_SUBAREA, false)
+    );
+  }
+
+  @Test
+  void relinquishedSubareasOf_whenBlockHasNone_thenEmpty() {
+    var state = LicencePositionState.EMPTY.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
+
+    assertThat(state.relinquishedSubareasOf(SECOND_BLOCK_ID)).isEmpty();
   }
 }

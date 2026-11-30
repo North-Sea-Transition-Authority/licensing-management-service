@@ -79,8 +79,14 @@
             <@mapSummaryValue.mapValueDisplay mapValues=[block.blocksMap()]/>
           </div>
           <#list block.subareaStateViews() as subarea>
+            <#assign subareaHeadingText>
+              ${subarea.subareaName()}
+              <#if subarea.relinquished()>
+                <@fdsTag.tag tagClass="govuk-tag--red govuk-!-margin-left-2">Relinquished</@fdsTag.tag>
+              </#if>
+            </#assign>
             <@fdsSummaryList.summaryListCard
-              headingText=subarea.subareaName()
+              headingText=subareaHeadingText
               headingSize="h3"
               summaryListId="block-${block?index}-subarea-${subarea?index}"
             >

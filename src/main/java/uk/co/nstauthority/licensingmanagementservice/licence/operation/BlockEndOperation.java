@@ -53,6 +53,7 @@ public record BlockEndOperation(
 
   @Override
   public LicencePositionState applyState(LicencePositionState licencePositionState) {
+    // TODO LMS2-374: determine how to handle subareas
     return licencePositionState.withoutBlocks(endedFeatureIds);
   }
 

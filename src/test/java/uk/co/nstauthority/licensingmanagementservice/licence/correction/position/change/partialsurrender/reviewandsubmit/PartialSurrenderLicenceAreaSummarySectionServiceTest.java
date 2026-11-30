@@ -51,6 +51,7 @@ class PartialSurrenderLicenceAreaSummarySectionServiceTest {
       Set.of(),
       Map.of(),
       Map.of(FIRST_BLOCK.getId(), Set.of(), SECOND_BLOCK.getId(), Set.of()),
+      Map.of(),
       Map.of()
   );
 

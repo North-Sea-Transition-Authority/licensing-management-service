@@ -62,6 +62,7 @@ class LicencePositionStateViewResolverTest {
         Set.of(11, 12),
         equityByOrganisationId,
         Map.of(),
+        Map.of(),
         Map.of()
     );
 
@@ -407,8 +408,15 @@ class LicencePositionStateViewResolverTest {
     var currentPositionId = UUID.randomUUID();
 
     var state = new LicencePositionState(
-        CURRENT_ADMIN_ID, CURRENT_STORAGE_OPERATOR_ID, CURRENT_EXPLORATION_OPERATOR_ID,
-        Set.of(11), Map.of(1, new BigDecimal("100")), Map.of(), Map.of());
+        CURRENT_ADMIN_ID,
+        CURRENT_STORAGE_OPERATOR_ID,
+        CURRENT_EXPLORATION_OPERATOR_ID,
+        Set.of(11),
+        Map.of(1, new BigDecimal("100")),
+        Map.of(),
+        Map.of(),
+        Map.of()
+    );
 
     var nameHistories = Map.of(
         CURRENT_ADMIN_ID, new OrganisationNamePeriods("zeta admin", List.of(
@@ -537,7 +545,11 @@ class LicencePositionStateViewResolverTest {
                         List.of(subareaOnSecondBlock.featureId()), ED50_WKID, subareaOnSecondBlock.featureId()),
                     List.of(
                         new BeneficialInterestView("alpha energy", new BigDecimal("40"), OrganisationMarker.NOT_A_LICENSEE),
-                        new BeneficialInterestView("charlie oil", new BigDecimal("60"), OrganisationMarker.NOT_A_LICENSEE))))),
+                        new BeneficialInterestView("charlie oil", new BigDecimal("60"), OrganisationMarker.NOT_A_LICENSEE)
+                    ),
+                    false
+                ))
+            ),
             new BlockStateView(
                 "Block 30/10",
                 "100.00\u00A0km²",
@@ -548,13 +560,21 @@ class LicencePositionStateViewResolverTest {
                         "60.00\u00A0km²",
                         new SummaryMapView(subareaIdsOnFirstBlock, ED50_WKID, namedSubareaOnFirstBlock.featureId()),
                         List.of(
-                            new BeneficialInterestView("Bravo gas", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE))),
+                            new BeneficialInterestView("Bravo gas", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)
+                        ),
+                        false
+                    ),
                     new SubareaStateView(
                         "Subarea a",
                         null,
                         null,
                         List.of(
-                            new BeneficialInterestView("charlie oil", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)))))
+                            new BeneficialInterestView("charlie oil", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)
+                        ),
+                        false
+                    )
+                )
+            )
         ));
   }
 
@@ -606,7 +626,77 @@ class LicencePositionStateViewResolverTest {
             "Block 21/1",
             "100.00\u00A0km²",
             new SummaryMapView(List.of(blockId), ED50_WKID, blockId),
-            List.of(new SubareaStateView("Subarea A", null, null, List.of())))));
+            List.of(new SubareaStateView("Subarea A", null, null, List.of(), false))
+        )));
+  }
+
+  @Test
+  void getStateView_whenSubareasRelinquished_thenShownAlongsideHeldSubareasAndMarkedRelinquished() {
+    var currentPositionId = UUID.randomUUID();
+    var keptBlockId = UUID.randomUUID();
+    var surrenderedBlockId = UUID.randomUUID();
+    var heldSubarea = new SubareaDetails(UUID.randomUUID(), "Subarea B", "B");
+    var relinquishedSubarea = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
+    var relinquishedFromSurrenderedBlock = new SubareaDetails(UUID.randomUUID(), "Subarea C", "C");
+
+    var state = LicencePositionState.EMPTY
+        .withBlock(keptBlockId, List.of(heldSubarea))
+        .withSubareaEquity(keptBlockId, heldSubarea, 1, new BigDecimal("100"))
+        .withRelinquishedSubareas(keptBlockId, List.of(relinquishedSubarea))
+        .withSubareaEquity(keptBlockId, relinquishedSubarea, 2, new BigDecimal("100"))
+        .withRelinquishedSubareas(surrenderedBlockId, List.of(relinquishedFromSurrenderedBlock));
+
+    var featureIdToSummary = Map.of(
+        keptBlockId, FeatureSummaryTestUtil.blockFeatureSummary("21", "1", new BigDecimal("100000000")),
+        surrenderedBlockId, FeatureSummaryTestUtil.blockFeatureSummary("21", "2", new BigDecimal("200000000")),
+        heldSubarea.featureId(), FeatureSummaryTestUtil.featureSummary("B", new BigDecimal("60000000")),
+        relinquishedSubarea.featureId(), FeatureSummaryTestUtil.featureSummary("A", new BigDecimal("40000000"))
+    );
+
+    var result = LicencePositionStateViewResolver.getStateView(
+        currentPositionId,
+        LicenceType.SEAWARD_PRODUCTION,
+        resolvedStatesFor(currentPositionId, state),
+        OrganisationNameContext.from(Map.of(1, heldSince("alpha energy"), 2, heldSince("bravo energy"))),
+        featureIdToSummary,
+        POSITION_DATE
+    );
+
+    var keptBlockSubareaFeatureIds = List.of(heldSubarea.featureId(), relinquishedSubarea.featureId());
+    assertThat(result.blockStateViews())
+        .isEqualTo(List.of(
+            new BlockStateView(
+                "Block 21/1",
+                "100.00\u00A0km²",
+                new SummaryMapView(List.of(keptBlockId), ED50_WKID, keptBlockId),
+                List.of(
+                    new SubareaStateView(
+                        "Subarea A",
+                        "40.00\u00A0km²",
+                        new SummaryMapView(keptBlockSubareaFeatureIds, ED50_WKID, relinquishedSubarea.featureId()),
+                        List.of(
+                            new BeneficialInterestView("bravo energy", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)
+                        ),
+                        true
+                    ),
+                    new SubareaStateView(
+                        "Subarea B",
+                        "60.00\u00A0km²",
+                        new SummaryMapView(keptBlockSubareaFeatureIds, ED50_WKID, heldSubarea.featureId()),
+                        List.of(
+                            new BeneficialInterestView("alpha energy", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)
+                        ),
+                        false
+                    )
+                )
+            ),
+            new BlockStateView(
+                "Block 21/2",
+                "200.00\u00A0km²",
+                new SummaryMapView(List.of(surrenderedBlockId), ED50_WKID, surrenderedBlockId),
+                List.of(new SubareaStateView("Subarea C", null, null, List.of(), true))
+            )
+        ));
   }
 
   @Test

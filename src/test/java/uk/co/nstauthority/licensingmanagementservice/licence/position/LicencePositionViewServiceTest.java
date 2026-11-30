@@ -281,7 +281,11 @@ class LicencePositionViewServiceTest {
                     "0.00\u00A0km²",
                     new SummaryMapView(List.of(subareaFeature.getId()), 4230, subareaFeature.getId()),
                     List.of(new BeneficialInterestView(
-                        "Shell Expro", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE))
+                        "Shell Expro",
+                        new BigDecimal("100"),
+                        OrganisationMarker.NOT_A_LICENSEE
+                    )),
+                    false
                 ))
             ))
         ));
@@ -330,7 +334,8 @@ class LicencePositionViewServiceTest {
                 "Subarea Alpha",
                 "0.00\u00A0km²",
                 new SummaryMapView(List.of(subareaFeature.getId()), 4230, subareaFeature.getId()),
-                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE))
+                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)),
+                false
             ))
         ));
   }

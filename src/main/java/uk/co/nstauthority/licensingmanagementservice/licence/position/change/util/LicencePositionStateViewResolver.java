@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -118,21 +119,38 @@ public final class LicencePositionStateViewResolver {
       OrganisationNameContext nameContext,
       @Nullable LocalDate positionDate
   ) {
-    var blockFeatureIds = currentState.blockFeatureIds().stream()
-        .filter(featuresById::containsKey)
-        .sorted(Comparator.comparing(featuresById::get, FeatureSummary.BLOCK_ORDER))
-        .toList();
+    var heldBlockFeatureIdSet = currentState.blockFeatureIds();
+    var heldBlockFeatureIds = sortedBlockFeatureIds(heldBlockFeatureIdSet.stream(), featuresById);
+    // a block no longer held is still shown while subareas it relinquished have not been ended
+    var shownBlockFeatureIds = sortedBlockFeatureIds(
+        Stream.concat(
+            heldBlockFeatureIds.stream(),
+            currentState.blockFeatureIdToRelinquishedSubareas().keySet().stream()
+        ).distinct(),
+        featuresById
+    );
 
-    return blockFeatureIds.stream()
+    return shownBlockFeatureIds.stream()
         .map(blockId -> {
           var block = featuresById.get(blockId);
+          var mapBlockFeatureIds = heldBlockFeatureIdSet.contains(blockId) ? heldBlockFeatureIds : List.of(blockId);
           return new BlockStateView(
               "Block %s".formatted(block.name()),
               LicenceBlockFeatureUtil.formatArea(block.area()),
-              new SummaryMapView(blockFeatureIds, block.srsWkid(), blockId),
+              new SummaryMapView(mapBlockFeatureIds, block.srsWkid(), blockId),
               buildSubareas(currentState, blockId, featuresById, nameContext, positionDate)
           );
         })
+        .toList();
+  }
+
+  private static List<UUID> sortedBlockFeatureIds(
+      Stream<UUID> blockFeatureIds,
+      Map<UUID, FeatureSummary> featureIdToSummary
+  ) {
+    return blockFeatureIds
+        .filter(featureIdToSummary::containsKey)
+        .sorted(Comparator.comparing(featureIdToSummary::get, FeatureSummary.BLOCK_ORDER))
         .toList();
   }
 
@@ -143,7 +161,8 @@ public final class LicencePositionStateViewResolver {
       OrganisationNameContext nameContext,
       @Nullable LocalDate positionDate
   ) {
-    var subareas = currentState.subareasOf(blockId);
+    var relinquishedSubareas = currentState.relinquishedSubareasOf(blockId);
+    var subareas = Stream.concat(currentState.subareasOf(blockId).stream(), relinquishedSubareas.stream()).toList();
     var subareaFeatureIds = subareas.stream()
         .map(SubareaDetails::featureId)
         .filter(Objects::nonNull)
@@ -162,7 +181,8 @@ public final class LicencePositionStateViewResolver {
                   currentState.licenseeIds(),
                   nameContext,
                   positionDate
-              )
+              ),
+              relinquishedSubareas.contains(subarea)
           );
         })
         .toList();

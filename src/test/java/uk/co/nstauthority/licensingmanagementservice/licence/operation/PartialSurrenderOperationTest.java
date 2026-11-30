@@ -516,7 +516,71 @@ class PartialSurrenderOperationTest {
 
     var expected = LicencePositionState.EMPTY
         .withBlock(keptBlockId, List.of())
-        .withBlock(retainedFeatureId, List.of(CROPPED_SUBAREA, UNSCRIBED_SUBAREA));
+        .withBlock(retainedFeatureId, List.of(CROPPED_SUBAREA, UNSCRIBED_SUBAREA))
+        .withRelinquishedSubareas(retainedFeatureId, List.of(FIRST_SUBAREA));
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void applyState_whenSubareaLiesOffOnePartKeptButIsKeptOnAnother_thenOnlySubareasOffEveryPartAreRelinquished() {
+    var firstRetainedFeatureId = UUID.randomUUID();
+    var secondRetainedFeatureId = UUID.randomUUID();
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA));
+    var surrenderDetails = new SurrenderDetails(
+        BlockSurrenderType.PARTIAL_SURRENDER,
+        null,
+        List.of(),
+        List.of(firstRetainedFeatureId, secondRetainedFeatureId),
+        Map.of(
+            firstRetainedFeatureId, List.of(
+                SubareaSurrenderOutcome.relinquished(FIRST_SUBAREA),
+                SubareaSurrenderOutcome.relinquished(SECOND_SUBAREA)
+            ),
+            secondRetainedFeatureId, List.of(
+                SubareaSurrenderOutcome.relinquished(FIRST_SUBAREA),
+                SubareaSurrenderOutcome.kept(SECOND_SUBAREA)
+            )
+        ),
+        null
+    );
+    var operation = new PartialSurrenderOperation(
+        SURRENDER_DATE,
+        List.of(FIRST_FEATURE_ID),
+        Map.of(FIRST_FEATURE_ID, surrenderDetails)
+    );
+
+    var result = operation.applyState(state);
+
+    var expected = LicencePositionState.EMPTY
+        .withBlock(firstRetainedFeatureId, List.of())
+        .withBlock(secondRetainedFeatureId, List.of(SECOND_SUBAREA))
+        .withRelinquishedSubareas(firstRetainedFeatureId, List.of(FIRST_SUBAREA));
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void applyState_whenBlockFullySurrendered_thenItsSubareasAreRelinquishedFromTheBlock() {
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var surrenderDetails = new SurrenderDetails(
+        BlockSurrenderType.FULL_SURRENDER,
+        null,
+        List.of(FIRST_FEATURE_ID),
+        List.of(),
+        Map.of(FIRST_FEATURE_ID, List.of(SubareaSurrenderOutcome.relinquished(FIRST_SUBAREA))),
+        null
+    );
+    var operation = new PartialSurrenderOperation(
+        SURRENDER_DATE,
+        List.of(FIRST_FEATURE_ID),
+        Map.of(FIRST_FEATURE_ID, surrenderDetails)
+    );
+
+    var result = operation.applyState(state);
+
+    var expected = LicencePositionState.EMPTY
+        .withRelinquishedSubareas(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA));
     assertThat(result).usingRecursiveComparison().isEqualTo(expected);
   }
 
@@ -553,7 +617,7 @@ class PartialSurrenderOperationTest {
   }
 
   @Test
-  void applyState_whenSubareasHoldBeneficialInterests_thenSubareasLeftOnThePartKeptCarryThem() {
+  void applyState_whenSubareasHoldBeneficialInterests_thenSubareasKeptAndRelinquishedCarryThem() {
     var otherBlockId = UUID.randomUUID();
     var otherBlockSubarea = new SubareaDetails(UUID.randomUUID(), "Subarea D", "D");
     var fullySurrenderedBlockSubarea = new SubareaDetails(UUID.randomUUID(), "Subarea E", "E");
@@ -607,7 +671,11 @@ class PartialSurrenderOperationTest {
         .withSubareaEquity(retainedFeatureId, CROPPED_SUBAREA, 2, new BigDecimal("60"))
         .withSubareaEquity(retainedFeatureId, CROPPED_SUBAREA, 3, new BigDecimal("40"))
         .withSubareaEquity(retainedFeatureId, THIRD_SUBAREA, 4, new BigDecimal("100"))
-        .withSubareaEquity(retainedFeatureId, UNSCRIBED_SUBAREA, 5, new BigDecimal("100"));
+        .withSubareaEquity(retainedFeatureId, UNSCRIBED_SUBAREA, 5, new BigDecimal("100"))
+        .withRelinquishedSubareas(retainedFeatureId, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(retainedFeatureId, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withRelinquishedSubareas(SECOND_FEATURE_ID, List.of(fullySurrenderedBlockSubarea))
+        .withSubareaEquity(SECOND_FEATURE_ID, fullySurrenderedBlockSubarea, 6, new BigDecimal("100"));
 
     assertThat(result).usingRecursiveComparison().isEqualTo(expected);
   }
@@ -707,7 +775,7 @@ class PartialSurrenderOperationTest {
   }
 
   @Test
-  void applyState_whenOnlyRelinquishedSubareasHoldBeneficialInterests_thenThePartKeptHasNone() {
+  void applyState_whenOnlyRelinquishedSubareasHoldBeneficialInterests_thenTheyKeepThemUnderThePartKept() {
     var retainedFeatureId = UUID.randomUUID();
     var state = LicencePositionState.EMPTY
         .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA))
@@ -731,8 +799,58 @@ class PartialSurrenderOperationTest {
 
     var result = operation.applyState(state);
 
-    var expected = LicencePositionState.EMPTY.withBlock(retainedFeatureId, List.of(SECOND_SUBAREA));
+    var expected = LicencePositionState.EMPTY
+        .withBlock(retainedFeatureId, List.of(SECOND_SUBAREA))
+        .withRelinquishedSubareas(retainedFeatureId, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(retainedFeatureId, FIRST_SUBAREA, 1, new BigDecimal("100"));
 
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void applyState_whenPartKeptSurrenderedAgain_thenSubareasRelinquishedEarlierKeepTheirBeneficialInterests() {
+    var firstRetainedFeatureId = UUID.randomUUID();
+    var secondRetainedFeatureId = UUID.randomUUID();
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA))
+        .withSubareaEquity(FIRST_FEATURE_ID, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withSubareaEquity(FIRST_FEATURE_ID, SECOND_SUBAREA, 2, new BigDecimal("100"));
+    var firstSurrender = new PartialSurrenderOperation(
+        SURRENDER_DATE,
+        List.of(FIRST_FEATURE_ID),
+        Map.of(FIRST_FEATURE_ID, new SurrenderDetails(
+            BlockSurrenderType.PARTIAL_SURRENDER,
+            null,
+            List.of(),
+            List.of(firstRetainedFeatureId),
+            Map.of(firstRetainedFeatureId, List.of(
+                SubareaSurrenderOutcome.relinquished(FIRST_SUBAREA),
+                SubareaSurrenderOutcome.kept(SECOND_SUBAREA)
+            )),
+            null
+        ))
+    );
+    var secondSurrender = new PartialSurrenderOperation(
+        SURRENDER_DATE,
+        List.of(firstRetainedFeatureId),
+        Map.of(firstRetainedFeatureId, new SurrenderDetails(
+            BlockSurrenderType.PARTIAL_SURRENDER,
+            null,
+            List.of(),
+            List.of(secondRetainedFeatureId),
+            Map.of(secondRetainedFeatureId, List.of(SubareaSurrenderOutcome.relinquished(SECOND_SUBAREA))),
+            null
+        ))
+    );
+
+    var result = secondSurrender.applyState(firstSurrender.applyState(state));
+
+    var expected = LicencePositionState.EMPTY
+        .withBlock(secondRetainedFeatureId, List.of())
+        .withRelinquishedSubareas(firstRetainedFeatureId, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(firstRetainedFeatureId, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withRelinquishedSubareas(secondRetainedFeatureId, List.of(SECOND_SUBAREA))
+        .withSubareaEquity(secondRetainedFeatureId, SECOND_SUBAREA, 2, new BigDecimal("100"));
     assertThat(result).usingRecursiveComparison().isEqualTo(expected);
   }
 

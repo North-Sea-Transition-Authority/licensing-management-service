@@ -91,6 +91,7 @@ public record BlockRedefinitionOperation(
    */
   @Override
   public LicencePositionState applyState(LicencePositionState licencePositionState) {
+    // TODO LMS2-374: determine how to handle subareas
     var updatedState = licencePositionState.withoutBlocks(replacedFeatureIds);
     for (var blockFeatureId : outputFeatureIds) {
       updatedState = updatedState.withBlock(

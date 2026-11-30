@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.operation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -136,6 +137,34 @@ class SubareaEndOperationTest {
   @Test
   void doInputsMatchPreviousStateOutputs_whenEndedSubareaHeldOnBlock_thenTrue() {
     var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+
+    var result = operation.doInputsMatchPreviousStateOutputs(state);
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void applyState_whenRelinquishedSubareaEnded_thenNoLongerRelinquishedAndItsBeneficialInterestsDropped() {
+    var state = LicencePositionState.EMPTY
+        .withBlock(BLOCK_FEATURE_ID, List.of())
+        .withRelinquishedSubareas(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA))
+        .withSubareaEquity(BLOCK_FEATURE_ID, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withSubareaEquity(BLOCK_FEATURE_ID, SECOND_SUBAREA, 2, new BigDecimal("100"));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+
+    var result = operation.applyState(state);
+
+    var expected = LicencePositionState.EMPTY
+        .withBlock(BLOCK_FEATURE_ID, List.of())
+        .withRelinquishedSubareas(BLOCK_FEATURE_ID, List.of(SECOND_SUBAREA))
+        .withSubareaEquity(BLOCK_FEATURE_ID, SECOND_SUBAREA, 2, new BigDecimal("100"));
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void doInputsMatchPreviousStateOutputs_whenRelinquishedSubareaEndedFromBlockNotHeld_thenTrue() {
+    var state = LicencePositionState.EMPTY.withRelinquishedSubareas(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
     var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     var result = operation.doInputsMatchPreviousStateOutputs(state);

@@ -8,6 +8,7 @@ public record SubareaStateView(
     String subareaName,
     @Nullable String area,
     @Nullable SummaryMapView subareasMap,
-    List<BeneficialInterestView> beneficialInterestViews
+    List<BeneficialInterestView> beneficialInterestViews,
+    boolean relinquished
 ) {
 }

@@ -28,7 +28,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDe
  *                                 operations change which blocks are held; subarea operations only change the subareas
  *                                 on a held block.
  * @param blockFeatureIdToSubareaEquity the beneficial interests held in each subarea, by organisation. Ending a block
- *                                      or subarea drops its beneficial interests.
+ *                                      or subarea drops its beneficial interests, except those of subareas relinquished
+ *                                      from the block, which are dropped when the subarea is ended.
+ * @param blockFeatureIdToRelinquishedSubareas the subareas that have been relinquished but not ended on a block.
  */
 public record LicencePositionState(
     @Nullable Integer administratorId,
@@ -37,11 +39,12 @@ public record LicencePositionState(
     Set<Integer> licenseeIds,
     Map<Integer, BigDecimal> equityByOrganisationId,
     Map<UUID, Set<SubareaDetails>> blockFeatureIdToSubareas,
-    Map<UUID, Map<SubareaDetails, Map<Integer, BigDecimal>>> blockFeatureIdToSubareaEquity
+    Map<UUID, Map<SubareaDetails, Map<Integer, BigDecimal>>> blockFeatureIdToSubareaEquity,
+    Map<UUID, Set<SubareaDetails>> blockFeatureIdToRelinquishedSubareas
 ) {
 
   public static final LicencePositionState EMPTY =
-      new LicencePositionState(null, null, null, Set.of(), Map.of(), Map.of(), Map.of());
+      new LicencePositionState(null, null, null, Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
   public Set<Integer> legalEntityOrganisationUnitIds() {
     return Stream.of(
@@ -64,7 +67,8 @@ public record LicencePositionState(
         licenseeIds,
         equityByOrganisationId,
         blockFeatureIdToSubareas,
-        blockFeatureIdToSubareaEquity
+        blockFeatureIdToSubareaEquity,
+        blockFeatureIdToRelinquishedSubareas
     );
   }
 
@@ -76,7 +80,8 @@ public record LicencePositionState(
         licenseeIds,
         equityByOrganisationId,
         blockFeatureIdToSubareas,
-        blockFeatureIdToSubareaEquity
+        blockFeatureIdToSubareaEquity,
+        blockFeatureIdToRelinquishedSubareas
     );
   }
 
@@ -88,7 +93,8 @@ public record LicencePositionState(
         licenseeIds,
         equityByOrganisationId,
         blockFeatureIdToSubareas,
-        blockFeatureIdToSubareaEquity
+        blockFeatureIdToSubareaEquity,
+        blockFeatureIdToRelinquishedSubareas
     );
   }
 
@@ -100,7 +106,8 @@ public record LicencePositionState(
         licenseeIds,
         equityByOrganisationId,
         blockFeatureIdToSubareas,
-        blockFeatureIdToSubareaEquity
+        blockFeatureIdToSubareaEquity,
+        blockFeatureIdToRelinquishedSubareas
     );
   }
 
@@ -115,7 +122,8 @@ public record LicencePositionState(
         newLicenseeIds,
         equityByOrganisationId,
         blockFeatureIdToSubareas,
-        blockFeatureIdToSubareaEquity
+        blockFeatureIdToSubareaEquity,
+        blockFeatureIdToRelinquishedSubareas
     );
   }
 
@@ -190,7 +198,19 @@ public record LicencePositionState(
     var updatedBlockFeatureIdToSubareas = new HashMap<>(blockFeatureIdToSubareas);
     updatedBlockFeatureIdToSubareas.keySet().removeAll(blockFeatureIds);
     var updatedBlockFeatureIdToSubareaEquity = new HashMap<>(blockFeatureIdToSubareaEquity);
-    updatedBlockFeatureIdToSubareaEquity.keySet().removeAll(blockFeatureIds);
+    for (var blockFeatureId : blockFeatureIds) {
+      var relinquishedSubareaEquity = new HashMap<>(
+          updatedBlockFeatureIdToSubareaEquity.getOrDefault(blockFeatureId, Map.of())
+      );
+      relinquishedSubareaEquity.keySet().retainAll(
+          blockFeatureIdToRelinquishedSubareas.getOrDefault(blockFeatureId, Set.of())
+      );
+      if (relinquishedSubareaEquity.isEmpty()) {
+        updatedBlockFeatureIdToSubareaEquity.remove(blockFeatureId);
+      } else {
+        updatedBlockFeatureIdToSubareaEquity.put(blockFeatureId, relinquishedSubareaEquity);
+      }
+    }
 
     return withBlockFeatureIdToSubareas(updatedBlockFeatureIdToSubareas)
         .withBlockFeatureIdToSubareaEquity(updatedBlockFeatureIdToSubareaEquity);
@@ -263,10 +283,72 @@ public record LicencePositionState(
 
     var blockSubareas = new LinkedHashSet<>(currentSubareas);
     blockSubareas.removeAll(subareas);
-    var subareaEquityForBlock = new HashMap<>(blockFeatureIdToSubareaEquity.getOrDefault(blockFeatureId, Map.of()));
-    subareaEquityForBlock.keySet().removeAll(subareas);
     return withBlockSubareas(blockFeatureId, blockSubareas)
-        .withBlockSubareaEquity(blockFeatureId, subareaEquityForBlock);
+        .withoutSubareaEquity(blockFeatureId, subareas);
+  }
+
+  public List<SubareaDetails> relinquishedSubareasOf(UUID blockFeatureId) {
+    return List.copyOf(blockFeatureIdToRelinquishedSubareas.getOrDefault(blockFeatureId, Set.of()));
+  }
+
+  public boolean hasSubareaOnBlock(
+      UUID blockFeatureId,
+      SubareaDetails subarea
+  ) {
+    return blockFeatureIdToSubareas.getOrDefault(blockFeatureId, Set.of()).contains(subarea)
+        || blockFeatureIdToRelinquishedSubareas.getOrDefault(blockFeatureId, Set.of()).contains(subarea);
+  }
+
+  public LicencePositionState withRelinquishedSubareas(
+      UUID blockFeatureId,
+      Collection<SubareaDetails> subareas
+  ) {
+    if (subareas.isEmpty()) {
+      return this;
+    }
+
+    var relinquishedSubareas = new LinkedHashSet<>(
+        blockFeatureIdToRelinquishedSubareas.getOrDefault(blockFeatureId, Set.of())
+    );
+    relinquishedSubareas.addAll(subareas);
+    return withBlockRelinquishedSubareas(blockFeatureId, relinquishedSubareas);
+  }
+
+  public LicencePositionState withoutRelinquishedSubarea(
+      UUID blockFeatureId,
+      SubareaDetails subarea
+  ) {
+    var currentRelinquishedSubareas = blockFeatureIdToRelinquishedSubareas.get(blockFeatureId);
+    if (currentRelinquishedSubareas == null) {
+      return this;
+    }
+
+    var relinquishedSubareas = new LinkedHashSet<>(currentRelinquishedSubareas);
+    relinquishedSubareas.remove(subarea);
+    return withBlockRelinquishedSubareas(blockFeatureId, relinquishedSubareas)
+        .withoutSubareaEquity(blockFeatureId, Set.of(subarea));
+  }
+
+  private LicencePositionState withBlockRelinquishedSubareas(
+      UUID blockFeatureId,
+      Set<SubareaDetails> relinquishedSubareas
+  ) {
+    var updatedBlockFeatureIdToRelinquishedSubareas = new HashMap<>(blockFeatureIdToRelinquishedSubareas);
+    if (relinquishedSubareas.isEmpty()) {
+      updatedBlockFeatureIdToRelinquishedSubareas.remove(blockFeatureId);
+    } else {
+      updatedBlockFeatureIdToRelinquishedSubareas.put(blockFeatureId, Collections.unmodifiableSet(relinquishedSubareas));
+    }
+    return new LicencePositionState(
+        administratorId,
+        storageOperatorId,
+        explorationOperatorId,
+        licenseeIds,
+        equityByOrganisationId,
+        blockFeatureIdToSubareas,
+        blockFeatureIdToSubareaEquity,
+        Collections.unmodifiableMap(updatedBlockFeatureIdToRelinquishedSubareas)
+    );
   }
 
   private LicencePositionState withBlockSubareas(
@@ -286,8 +368,18 @@ public record LicencePositionState(
         licenseeIds,
         equityByOrganisationId,
         Collections.unmodifiableMap(blockFeatureIdToSubareas),
-        blockFeatureIdToSubareaEquity
+        blockFeatureIdToSubareaEquity,
+        blockFeatureIdToRelinquishedSubareas
     );
+  }
+
+  private LicencePositionState withoutSubareaEquity(
+      UUID blockFeatureId,
+      Collection<SubareaDetails> subareas
+  ) {
+    var subareaEquityForBlock = new HashMap<>(blockFeatureIdToSubareaEquity.getOrDefault(blockFeatureId, Map.of()));
+    subareaEquityForBlock.keySet().removeAll(subareas);
+    return withBlockSubareaEquity(blockFeatureId, subareaEquityForBlock);
   }
 
   private LicencePositionState withBlockSubareaEquity(
@@ -313,7 +405,8 @@ public record LicencePositionState(
         licenseeIds,
         equityByOrganisationId,
         blockFeatureIdToSubareas,
-        Collections.unmodifiableMap(blockFeatureIdToSubareaEquity)
+        Collections.unmodifiableMap(blockFeatureIdToSubareaEquity),
+        blockFeatureIdToRelinquishedSubareas
     );
   }
 }

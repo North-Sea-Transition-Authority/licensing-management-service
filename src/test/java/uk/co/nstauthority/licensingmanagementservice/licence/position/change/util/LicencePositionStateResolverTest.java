@@ -477,7 +477,7 @@ class LicencePositionStateResolverTest {
         .ignoringFields("blockFeatureIdToSubareas")
         .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
         .isEqualTo(
-            new LicencePositionState(1, null, null, Set.of(), Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40")), Map.of(), Map.of())
+            new LicencePositionState(1, null, null, Set.of(), Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40")), Map.of(), Map.of(), Map.of())
         );
   }
 
@@ -570,7 +570,7 @@ class LicencePositionStateResolverTest {
   }
 
   @Test
-  void resolveStates_whenBlockPartiallySurrendered_thenSubareasLeftCarryTheirBeneficialInterestsToLaterPositions() {
+  void resolveStates_whenBlockPartiallySurrendered_thenSubareasLeftAndRelinquishedCarryTheirBeneficialInterests() {
     var blockId = UUID.randomUUID();
     var retainedFeatureId = UUID.randomUUID();
     var keptSubarea = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
@@ -606,7 +606,9 @@ class LicencePositionStateResolverTest {
         .withBlock(retainedFeatureId, List.of(keptSubarea, croppedPart))
         .withSubareaEquity(retainedFeatureId, keptSubarea, 1, new BigDecimal("100"))
         .withSubareaEquity(retainedFeatureId, croppedPart, 2, new BigDecimal("60"))
-        .withSubareaEquity(retainedFeatureId, croppedPart, 3, new BigDecimal("40"));
+        .withSubareaEquity(retainedFeatureId, croppedPart, 3, new BigDecimal("40"))
+        .withRelinquishedSubareas(retainedFeatureId, List.of(relinquishedSubarea))
+        .withSubareaEquity(retainedFeatureId, relinquishedSubarea, 4, new BigDecimal("100"));
 
     assertThat(result.currentState(SECOND_POSITION.getId()))
         .usingRecursiveComparison()

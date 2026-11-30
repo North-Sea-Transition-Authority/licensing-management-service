@@ -677,6 +677,7 @@ class SubareaChangeServiceTest {
         Set.of(),
         Map.of(),
         Map.of(BLOCK_FEATURE_ID, subareaDetails),
+        Map.of(),
         Map.of()
     );
   }

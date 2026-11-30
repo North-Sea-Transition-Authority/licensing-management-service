@@ -356,7 +356,8 @@ class PartialSurrenderBlockSummarySectionServiceTest {
         Set.of(),
         Map.of(),
         Map.of(FIRST_BLOCK.getId(), Set.of(), SECOND_BLOCK.getId(), Set.of(croppedSubarea)),
-        Map.of(SECOND_BLOCK.getId(), Map.of(croppedSubarea, Map.of(1, new BigDecimal("100"))))
+        Map.of(SECOND_BLOCK.getId(), Map.of(croppedSubarea, Map.of(1, new BigDecimal("100")))),
+        Map.of()
     );
 
     when(partialSurrenderCorrectionService.getSurrenderedBlockFeatures(staged))
@@ -601,7 +602,8 @@ class PartialSurrenderBlockSummarySectionServiceTest {
         Set.of(),
         Map.of(),
         Map.of(block.getId(), subareas),
-        Map.of(block.getId(), subareaEquity)
+        Map.of(block.getId(), subareaEquity),
+        Map.of()
     );
   }
 

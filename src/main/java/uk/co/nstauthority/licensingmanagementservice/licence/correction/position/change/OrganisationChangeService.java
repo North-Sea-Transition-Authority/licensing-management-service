@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.Administra
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionNameService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.OrganisationChangeContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.explorationoperator.ExplorationOperatorChangeContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.storageoperator.StorageOperatorChangeContext;
@@ -37,17 +38,20 @@ public class OrganisationChangeService {
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
+  private final LicencePositionChangeService licencePositionChangeService;
 
   public OrganisationChangeService(
       CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       ChronologicalPositionService chronologicalPositionService,
-      LicencePositionNameService licencePositionNameService
+      LicencePositionNameService licencePositionNameService,
+      LicencePositionChangeService licencePositionChangeService
   ) {
     this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.chronologicalPositionService = chronologicalPositionService;
     this.licencePositionNameService = licencePositionNameService;
+    this.licencePositionChangeService = licencePositionChangeService;
   }
 
   @Transactional
@@ -135,6 +139,16 @@ public class OrganisationChangeService {
       String liveChangeId,
       LicenceOperation operation
   ) {
+    boolean isNotAlreadyStaged = correctionStagedPayloadService
+        .findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
+        .map(correction -> !LicencePositionChangeOperationUtil.changeExists(
+            correction.getPayload().changes(), operationType))
+        .orElse(true);
+
+    if (isNotAlreadyStaged && matchesLiveOperation(liveChangeId, operationType, operation)) {
+      return;
+    }
+
     var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
@@ -264,5 +278,16 @@ public class OrganisationChangeService {
         getOrganisationChangeContext(licenceCorrection, licencePositionId, operationType, targetPositions);
 
     return uncorrectedChangeContext.currentName();
+  }
+
+  private boolean matchesLiveOperation(
+      String liveChangeId,
+      Class<? extends LicenceOperation> operationType,
+      LicenceOperation submitted
+  ) {
+    var liveChange = licencePositionChangeService.getByIdOrThrow(UUID.fromString(liveChangeId));
+    return LicencePositionChangeOperationUtil.findOperation(liveChange, operationType)
+        .map(liveOperation -> liveOperation.equals(submitted))
+        .orElse(false);
   }
 }

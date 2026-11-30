@@ -71,9 +71,6 @@ class AdministratorChangeFormHandlerTest {
   @Mock
   private OrganisationUnitQueryService organisationUnitQueryService;
 
-  @Mock
-  private AdministratorChangeService administratorChangeService;
-
   @InjectMocks
   private AdministratorChangeFormHandler administratorChangeFormHandler;
 
@@ -172,8 +169,13 @@ class AdministratorChangeFormHandlerTest {
         formWithAdministrator("789")
     );
 
-    verify(administratorChangeService)
-        .correctExistingAdministratorChange(POSITION, CORRECTION, LIVE_CHANGE.getId().toString(), 789);
+    verify(organisationChangeService).correctOrganisationChange(
+        POSITION,
+        CORRECTION,
+        AdministratorOperation.class,
+        LIVE_CHANGE.getId().toString(),
+        LicenceOperation.newAdministratorChange().withOperator(789).build()
+    );
   }
 
   private void givenChangeContext(UUID positionId) {

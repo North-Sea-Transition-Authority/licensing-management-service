@@ -48,7 +48,7 @@
       </#if>
 
       <@fdsAction.submitButtons
-        primaryButtonText="Add"
+        primaryButtonText=isCorrected?then("Update", "Add")
         secondaryLinkText="Cancel"
         linkSecondaryAction=true
         linkSecondaryActionUrl=springUrl(cancelUrl)

@@ -9,7 +9,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.StorageOperatorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.VisibleLicenceOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStorageOperatorChangeUtil;
 
 @Component
 class StorageOperatorChangeFormHandler extends OrganisationChangeFormHandler<StorageOperatorChangeForm> {
@@ -49,6 +48,8 @@ class StorageOperatorChangeFormHandler extends OrganisationChangeFormHandler<Sto
 
   @Override
   protected LicenceOperation operation(Integer organisationId) {
-    return LicencePositionStorageOperatorChangeUtil.storageOperatorOperation(organisationId);
+    return LicenceOperation.newStorageOperatorOperation()
+        .withOperator(organisationId)
+        .build();
   }
 }

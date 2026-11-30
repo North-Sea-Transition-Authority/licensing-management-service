@@ -2,6 +2,8 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +42,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.Chronologi
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionNameService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.OrganisationNameContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
@@ -71,6 +75,9 @@ class OrganisationChangeServiceTest {
 
   @Mock
   private LicencePositionNameService licencePositionNameService;
+
+  @Mock
+  private LicencePositionChangeService licencePositionChangeService;
 
   @InjectMocks
   private OrganisationChangeService organisationChangeService;
@@ -419,24 +426,25 @@ class OrganisationChangeServiceTest {
       Class<? extends LicenceOperation> operationType,
       LicenceOperation operation
   ) {
-    var liveChangeId = UUID.randomUUID().toString();
+    var liveChangeId = UUID.randomUUID();
+    var liveChange = LicencePositionChangeTestUtil.newBuilder().withId(liveChangeId).build();
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
         .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload().withChanges(List.of()).build())
         .build();
     when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
-
+    when(licencePositionChangeService.getByIdOrThrow(UUID.fromString(liveChangeId.toString()))).thenReturn(liveChange);
     organisationChangeService.correctOrganisationChange(
         LICENCE_POSITION,
         LICENCE_CORRECTION,
         operationType,
-        liveChangeId,
+        liveChangeId.toString(),
         operation
     );
 
     verify(licencePositionStagedPayloadService).save(licencePositionStagedPayloadCaptor.capture());
     var payload = (UpdateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
-    assertThat(payload.changes()).containsExactly(UpdateChangeOperations.buildUpdateChange(liveChangeId, operation));
+    assertThat(payload.changes()).containsExactly(UpdateChangeOperations.buildUpdateChange(liveChangeId.toString(), operation));
   }
 
   @ParameterizedTest(name = "{argumentSetName}")
@@ -446,12 +454,15 @@ class OrganisationChangeServiceTest {
       LicenceOperation previousOperation,
       LicenceOperation currentOperation
   ) {
-    var liveChangeId = UUID.randomUUID().toString();
+    var liveChangeId = UUID.randomUUID();
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
         .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload()
-            .withChanges(List.of(UpdateChangeOperations.buildUpdateChange(liveChangeId, previousOperation)))
+            .withChanges(List.of(UpdateChangeOperations.buildUpdateChange(liveChangeId.toString(), previousOperation)))
             .build())
         .build();
+
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+        .thenReturn(Optional.of(positionStagedPayload));
     when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
 
@@ -459,14 +470,107 @@ class OrganisationChangeServiceTest {
         LICENCE_POSITION,
         LICENCE_CORRECTION,
         operationType,
-        liveChangeId,
+        liveChangeId.toString(),
         currentOperation
     );
 
     verify(licencePositionStagedPayloadService).save(licencePositionStagedPayloadCaptor.capture());
     var payload = (UpdateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
     assertThat(payload.changes())
-        .containsExactly(UpdateChangeOperations.buildUpdateChange(liveChangeId, currentOperation));
+        .containsExactly(UpdateChangeOperations.buildUpdateChange(liveChangeId.toString(), currentOperation));
+  }
+
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("addOrganisationChange_whenNoChangeAlreadyExists")
+  void correctOrganisationChange_whenNothingStagedAndOperationUnchanged_doesNothing(
+      Class<? extends LicenceOperation> operationType,
+      LicenceOperation operation
+  ) {
+    var liveChangeId = UUID.randomUUID();
+    var liveChange = LicencePositionChangeTestUtil.newBuilder()
+        .withId(liveChangeId)
+        .withOperations(List.of(operation))
+        .build();
+
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+        .thenReturn(Optional.empty());
+    when(licencePositionChangeService.getByIdOrThrow(liveChangeId)).thenReturn(liveChange);
+
+    organisationChangeService.correctOrganisationChange(
+        LICENCE_POSITION,
+        LICENCE_CORRECTION,
+        operationType,
+        liveChangeId.toString(),
+        operation
+    );
+
+    verify(correctionStagedPayloadService, never()).getOrBuildUpdatePositionStagedPayload(any(), any());
+    verify(licencePositionStagedPayloadService, never()).save(any());
+  }
+
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("addOrganisationChange_whenChangeAlreadyExists")
+  void correctOrganisationChange_whenAlreadyStagedAndSubmittedEqualsLive_stillSaves(
+      Class<? extends LicenceOperation> operationType,
+      LicenceOperation stagedOperation,
+      LicenceOperation liveAndSubmittedOperation
+  ) {
+    var liveChangeId = UUID.randomUUID();
+    var positionCorrection = LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload()
+            .withChanges(List.of(UpdateChangeOperations.buildUpdateChange(liveChangeId.toString(), stagedOperation)))
+            .build())
+        .build();
+
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+        .thenReturn(Optional.of(positionCorrection));
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+        .thenReturn(positionCorrection);
+
+    organisationChangeService.correctOrganisationChange(
+        LICENCE_POSITION,
+        LICENCE_CORRECTION,
+        operationType,
+        liveChangeId.toString(),
+        liveAndSubmittedOperation
+    );
+
+    verify(licencePositionStagedPayloadService).save(licencePositionStagedPayloadCaptor.capture());
+    var payload = (UpdateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
+    assertThat(payload.changes()).containsExactly(
+        UpdateChangeOperations.buildUpdateChange(liveChangeId.toString(), liveAndSubmittedOperation));
+  }
+
+  @Test
+  void correctOrganisationChange_whenDifferentTypeStagedAndSubmittedUnchanged_doesNothing() {
+    var liveChangeId = UUID.randomUUID();
+    var liveExplorationOperation = LicenceOperation.newExplorationOperatorOperation().withOperator(100).build();
+    var stagedStorageOperation = LicenceOperation.newStorageOperatorOperation().withOperator(200).build();
+
+    var stagedCorrection = LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload()
+            .withChanges(List.of(UpdateChangeOperations.buildUpdateChange(liveChangeId.toString(), stagedStorageOperation)))
+            .build())
+        .build();
+    var liveChange = LicencePositionChangeTestUtil.newBuilder()
+        .withId(liveChangeId)
+        .withOperations(List.of(liveExplorationOperation))
+        .build();
+
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+        .thenReturn(Optional.of(stagedCorrection));
+    when(licencePositionChangeService.getByIdOrThrow(liveChangeId)).thenReturn(liveChange);
+
+    organisationChangeService.correctOrganisationChange(
+        LICENCE_POSITION,
+        LICENCE_CORRECTION,
+        ExplorationOperatorOperation.class,
+        liveChangeId.toString(),
+        liveExplorationOperation
+    );
+
+    verify(licencePositionStagedPayloadService, never()).save(any());
+    verify(correctionStagedPayloadService, never()).getOrBuildUpdatePositionStagedPayload(any(), any());
   }
 
   @ParameterizedTest(name = "{argumentSetName}")

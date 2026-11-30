@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.form;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,7 +66,7 @@ class ChangeFormControllerTest extends AbstractControllerTest {
       .build();
   private static final UUID CORRECTION_ID = UUID.randomUUID();
   private static final UUID POSITION_ID = UUID.randomUUID();
-  private static final String TEMPLATE_NAME = "lms/licence/correction/change/administratorChange";
+  private static final String TEMPLATE_NAME = "lms/licence/correction/change/addOrganisationChange";
   private static final AddPositionChangeType CHANGE_TYPE = AddPositionChangeType.ADMINISTRATOR;
   private static final LicenceCorrection CORRECTION = LicenceCorrectionTestUtil.newBuilder()
       .withId(CORRECTION_ID)
@@ -179,7 +181,9 @@ class ChangeFormControllerTest extends AbstractControllerTest {
         .andExpectAll(
             status().isOk(),
             view().name(TEMPLATE_NAME),
-            model().attribute("cancelUrl", positionUrl)
+            model().attribute("cancelUrl", positionUrl),
+            model().attribute("isCorrected", false),
+            content().string(containsString("Add"))
         );
 
     verify(handler, never()).save(any(), any());
@@ -274,7 +278,9 @@ class ChangeFormControllerTest extends AbstractControllerTest {
         .andExpectAll(
             status().isOk(),
             view().name(TEMPLATE_NAME),
-            model().attribute("cancelUrl", positionUrl)
+            model().attribute("cancelUrl", positionUrl),
+            model().attribute("isCorrected", true),
+            content().string(containsString("Update"))
         );
   }
 
@@ -307,8 +313,9 @@ class ChangeFormControllerTest extends AbstractControllerTest {
     return new ModelAndView(TEMPLATE_NAME)
         .addObject("pageTitle", "Change licence administrator")
         .addObject("form", form)
-        .addObject("previousLicenceAdministratorName", "Previous administrator")
-        .addObject("preselectedAdministrator", Map.of())
+        .addObject("operatorType", "licence administrator")
+        .addObject("previousOperatorName", "Previous administrator")
+        .addObject("preselectedOperator", Map.of())
         .addObject("organisationUnitsUrl", "/organisation-units");
   }
 

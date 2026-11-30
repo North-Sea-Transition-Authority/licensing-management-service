@@ -102,7 +102,9 @@ public class ChangeFormController {
     var positionPageUrl = positionPageUrl(target);
 
     if (HttpMethod.GET.equals(httpMethod)) {
-      return handler.formPage(target).addObject("cancelUrl", positionPageUrl);
+      return handler.formPage(target)
+          .addObject("cancelUrl", positionPageUrl)
+          .addObject("isCorrected", target instanceof ChangeFormTarget.LiveChange);
     }
 
     var form = handler.newForm();
@@ -113,7 +115,8 @@ public class ChangeFormController {
     if (invalidFormPage.isPresent()) {
       return invalidFormPage.get()
           .addObject(BindingResult.MODEL_KEY_PREFIX + FORM_NAME, bindingResult)
-          .addObject("cancelUrl", positionPageUrl);
+          .addObject("cancelUrl", positionPageUrl)
+          .addObject("isCorrected", target instanceof ChangeFormTarget.LiveChange);
     }
 
     handler.save(target, form);

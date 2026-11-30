@@ -6,7 +6,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.OrganisationChangeFormHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.OrganisationChangeFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.OrganisationChangeService;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.form.ChangeFormTarget;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.VisibleLicenceOperation;
@@ -14,16 +13,13 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.VisibleLi
 @Component
 class AdministratorChangeFormHandler extends OrganisationChangeFormHandler<AdministratorChangeForm> {
 
-  private final AdministratorChangeService administratorChangeService;
 
   AdministratorChangeFormHandler(
       OrganisationChangeService organisationChangeService,
       OrganisationChangeFormValidator organisationChangeFormValidator,
-      OrganisationUnitQueryService organisationUnitQueryService,
-      AdministratorChangeService administratorChangeService
+      OrganisationUnitQueryService organisationUnitQueryService
   ) {
     super(organisationChangeService, organisationChangeFormValidator, organisationUnitQueryService);
-    this.administratorChangeService = administratorChangeService;
   }
 
   @Override
@@ -56,15 +52,5 @@ class AdministratorChangeFormHandler extends OrganisationChangeFormHandler<Admin
     return LicenceOperation.newAdministratorChange()
         .withOperator(organisationId)
         .build();
-  }
-
-  @Override
-  protected void correctLiveChange(ChangeFormTarget.LiveChange liveChange, Integer organisationId) {
-    administratorChangeService.correctExistingAdministratorChange(
-        liveChange.position(),
-        liveChange.correction(),
-        liveChange.change().getId().toString(),
-        organisationId
-    );
   }
 }

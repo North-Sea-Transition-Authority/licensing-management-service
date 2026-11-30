@@ -2,7 +2,9 @@ package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicat
 
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,67 +15,68 @@ import org.springframework.web.servlet.ModelAndView;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.InvokingUserCanStartApplication;
 import uk.co.nstauthority.licensingmanagementservice.fds.searchselector.SearchSelectorService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceInternalApiRestController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
-@RequestMapping("licences/start-application/{licenceTypeSlug}/licence-assignment-application/licences")
+@RequestMapping("licence-assignment-application/{licenceAssignmentApplicationDetailId}/licences")
 @InvokingUserCanStartApplication
 public class LicenceAssignmentApplicationLicencesController {
 
-  private final SelectApplicationTypeService selectApplicationTypeService;
   private final LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
+  private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
   private final LicenceAssignmentApplicationLicencesFormValidator formValidator;
 
   LicenceAssignmentApplicationLicencesController(
-      SelectApplicationTypeService selectApplicationTypeService,
       LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService,
+      LicenceAssignmentApplicationService licenceAssignmentApplicationService,
       LicenceAssignmentApplicationLicencesFormValidator formValidator
   ) {
-    this.selectApplicationTypeService = selectApplicationTypeService;
     this.licenceAssignmentApplicationStartJourneyService = licenceAssignmentApplicationStartJourneyService;
+    this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
     this.formValidator = formValidator;
   }
 
   @GetMapping
-  public ModelAndView render(LicenceType licenceType) {
-    verifyLicenceAssignmentCanBeStarted(licenceType);
+  public ModelAndView render(LicenceAssignmentApplicationDetail detail) {
+    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
 
-    return getModelAndView(licenceType, new LicenceAssignmentApplicationLicencesForm(), List.of());
+    var licences = licenceAssignmentApplicationService.getLicences(detail).stream()
+        .map(LicenceAssignmentApplicationLicence::getLicence)
+        .toList();
+    var form = new LicenceAssignmentApplicationLicencesForm();
+    form.setLicenceIds(licences.stream().map(Licence::getId).collect(Collectors.toCollection(ArrayList::new)));
+
+    return getModelAndView(detail, form, licences);
   }
 
   @PostMapping
   ModelAndView submit(
-      LicenceType licenceType,
+      LicenceAssignmentApplicationDetail detail,
       @ModelAttribute("form") LicenceAssignmentApplicationLicencesForm form,
       BindingResult bindingResult
   ) {
-    verifyLicenceAssignmentCanBeStarted(licenceType);
-    if (!formValidator.isValid(form, bindingResult, licenceType)) {
-      var selectedLicences = licenceAssignmentApplicationStartJourneyService.getLicencesOfType(
-          form.getLicenceIds(),
-          licenceType
-      );
-      return getModelAndView(licenceType, form, selectedLicences);
+    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    var selectedLicences = licenceAssignmentApplicationStartJourneyService.getLicencesOfType(
+        form.getLicenceIds(),
+        detail.getLicenceType()
+    );
+    if (!formValidator.isValid(form, bindingResult, detail.getLicenceType())) {
+      return getModelAndView(detail, form, selectedLicences);
     }
 
-    return ReverseRouter.redirect(on(LicenceAssignmentApplicationTaskListController.class)
-        .render(licenceType, form.getLicenceIds(), List.of(), null));
+    licenceAssignmentApplicationService.setLicences(detail, selectedLicences);
+
+    return ReverseRouter.redirect(on(LicenceAssignmentApplicationTaskListController.class).render(detail, null));
   }
 
-  private void verifyLicenceAssignmentCanBeStarted(LicenceType licenceType) {
-    selectApplicationTypeService.verifyApplicationTypeCanBeStarted(
-        licenceType,
-        ApplicationType.LICENCE_ASSIGNMENT_APPLICATION
-    );
-  }
-
-  private ModelAndView getModelAndView(LicenceType licenceType,
+  private ModelAndView getModelAndView(LicenceAssignmentApplicationDetail detail,
                                        LicenceAssignmentApplicationLicencesForm form,
                                        List<Licence> selectedLicences) {
+    var licenceType = detail.getLicenceType();
     return new ModelAndView("lms/licence/assignmentapplication/selectLicences")
         .addObject("pageCaption", licenceType.getDisplayName())
         .addObject("form", form)
@@ -85,8 +88,7 @@ public class LicenceAssignmentApplicationLicencesController {
         )
         .addObject(
             "backUrl",
-            ReverseRouter.route(on(LicenceAssignmentApplicationDetailsController.class)
-                .render(licenceType, null))
+            ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class).render(detail, null))
         );
   }
 

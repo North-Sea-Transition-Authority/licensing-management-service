@@ -3,114 +3,85 @@ package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicat
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.InvokingUserCanStartApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
-@RequestMapping("licences/start-application/{licenceTypeSlug}/licence-assignment-application/licences/{licenceId}/changes")
+@RequestMapping("licence-assignment-application/{licenceAssignmentApplicationDetailId}/licences/{licenceId}/changes")
 @InvokingUserCanStartApplication
 public class LicenceAssignmentApplicationChangesController {
 
-  private final SelectApplicationTypeService selectApplicationTypeService;
+  private final LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
+  private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
   private final LicenceAssignmentApplicationChangesFormValidator formValidator;
 
   LicenceAssignmentApplicationChangesController(
-      SelectApplicationTypeService selectApplicationTypeService,
+      LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService,
+      LicenceAssignmentApplicationService licenceAssignmentApplicationService,
       LicenceAssignmentApplicationChangesFormValidator formValidator
   ) {
-    this.selectApplicationTypeService = selectApplicationTypeService;
+    this.licenceAssignmentApplicationStartJourneyService = licenceAssignmentApplicationStartJourneyService;
+    this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
     this.formValidator = formValidator;
   }
 
   @GetMapping
-  public ModelAndView renderSelectChanges(
-      LicenceType licenceType,
-      Licence licence,
-      @RequestParam(name = "licenceIds", defaultValue = "") List<Integer> licenceIds,
-      @RequestParam(name = "changes", defaultValue = "") List<String> changes
-  ) {
-    verifyChangesCanBeSelected(licenceType, licence);
+  public ModelAndView renderSelectChanges(LicenceAssignmentApplicationDetail detail, Licence licence) {
+    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    var applicationLicence = licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence);
 
     var form = new LicenceAssignmentApplicationChangesForm();
-    form.setChangeTypes(DeclaredChange.fromParams(changes).stream()
-        .filter(change -> change.licenceId() == licence.getId())
-        .map(change -> change.changeType().name())
+    form.setChangeTypes(licenceAssignmentApplicationService.getChangeTypes(applicationLicence).stream()
+        .map(AddPositionChangeType::name)
         .collect(Collectors.toCollection(ArrayList::new)));
 
-    return getModelAndView(licenceType, licence, form, licenceIds, changes);
+    return getModelAndView(detail, licence, form);
   }
 
   @PostMapping
   ModelAndView selectChanges(
-      LicenceType licenceType,
+      LicenceAssignmentApplicationDetail detail,
       Licence licence,
-      @RequestParam(name = "licenceIds", defaultValue = "") List<Integer> licenceIds,
-      @RequestParam(name = "changes", defaultValue = "") List<String> changes,
       @ModelAttribute("form") LicenceAssignmentApplicationChangesForm form,
       BindingResult bindingResult
   ) {
-    verifyChangesCanBeSelected(licenceType, licence);
-    if (!formValidator.isValid(form, bindingResult, licenceType)) {
-      return getModelAndView(licenceType, licence, form, licenceIds, changes);
+    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    var applicationLicence = licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence);
+    if (!formValidator.isValid(form, bindingResult, detail.getLicenceType())) {
+      return getModelAndView(detail, licence, form);
     }
 
-    var otherLicenceChanges = DeclaredChange.fromParams(changes).stream()
-        .filter(change -> change.licenceId() != licence.getId());
-    var selectedChanges = form.getChangeTypes().stream()
-        .map(changeType -> new DeclaredChange(licence.getId(), AddPositionChangeType.valueOf(changeType)));
-    var mergedChanges = Stream.concat(otherLicenceChanges, selectedChanges)
-        .map(DeclaredChange::toParam)
-        .toList();
-
-    return ReverseRouter.redirect(on(LicenceAssignmentApplicationTaskListController.class)
-        .render(licenceType, licenceIds, mergedChanges, null));
-  }
-
-  private void verifyChangesCanBeSelected(LicenceType licenceType, Licence licence) {
-    selectApplicationTypeService.verifyApplicationTypeCanBeStarted(
-        licenceType,
-        ApplicationType.LICENCE_ASSIGNMENT_APPLICATION
+    licenceAssignmentApplicationService.setChangeTypes(
+        applicationLicence,
+        form.getChangeTypes().stream().map(AddPositionChangeType::valueOf).toList()
     );
-    if (licence.getType() != licenceType) {
-      throw new ResponseStatusException(
-          HttpStatus.NOT_FOUND,
-          "Licence %d is not of type %s".formatted(licence.getId(), licenceType)
-      );
-    }
+
+    return ReverseRouter.redirect(on(LicenceAssignmentApplicationTaskListController.class).render(detail, null));
   }
 
-  private ModelAndView getModelAndView(LicenceType licenceType,
+  private ModelAndView getModelAndView(LicenceAssignmentApplicationDetail detail,
                                        Licence licence,
-                                       LicenceAssignmentApplicationChangesForm form,
-                                       List<Integer> licenceIds,
-                                       List<String> changes) {
+                                       LicenceAssignmentApplicationChangesForm form) {
     return new ModelAndView("lms/licence/assignmentapplication/selectChanges")
-        .addObject("pageCaption", licenceType.getDisplayName())
+        .addObject("pageCaption", detail.getLicenceType().getDisplayName())
         .addObject("licenceReference", licence.getLicenceReference())
         .addObject("form", form)
-        .addObject("changeTypeOptions", AddPositionChangeType.getAssignmentOptions(licenceType))
+        .addObject("changeTypeOptions", AddPositionChangeType.getAssignmentOptions(detail.getLicenceType()))
         .addObject(
             "backUrl",
-            ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class)
-                .render(licenceType, licenceIds, changes, null))
+            ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class).render(detail, null))
         );
   }
 

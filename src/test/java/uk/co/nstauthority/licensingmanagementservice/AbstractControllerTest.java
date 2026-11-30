@@ -67,6 +67,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTypeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetailArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionArgumentResolver;
@@ -166,6 +168,7 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
     LicencePositionBelongsToCorrectionLicenceRule.class,
     LicencePositionStagedPayloadBelongsToCorrectionRule.class,
     LicenceCorrectionArgumentResolver.class,
+    LicenceAssignmentApplicationDetailArgumentResolver.class,
     InvokingUserHasCorrectorRoleForCorrectionInterceptorRule.class,
     IsMemberOfRegulatorTeamInterceptorRule.class
 })
@@ -258,6 +261,9 @@ public abstract class AbstractControllerTest {
 
   @MockitoBean
   protected CorrectionStagedPayloadService correctionStagedPayloadService;
+
+  @MockitoBean
+  protected LicenceAssignmentApplicationService licenceAssignmentApplicationService;
 
   @MockitoBean
   protected LicencePositionStagedPayloadService licencePositionStagedPayloadService;

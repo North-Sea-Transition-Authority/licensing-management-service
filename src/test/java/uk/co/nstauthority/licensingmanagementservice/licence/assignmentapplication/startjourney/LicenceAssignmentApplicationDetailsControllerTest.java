@@ -16,8 +16,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 import static uk.co.nstauthority.licensingmanagementservice.authentication.TestUserProvider.user;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ContextConfiguration;
@@ -31,6 +33,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTypeArgument
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = LicenceAssignmentApplicationDetailsController.class)
@@ -115,20 +118,33 @@ class LicenceAssignmentApplicationDetailsControllerTest extends AbstractControll
   }
 
   @Test
-  void submit_whenFormValid_thenRedirectToLicences() throws Exception {
+  void submit_whenFormValid_thenCreateDraftAndRedirectToLicences() throws Exception {
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
     when(industryRoleService.getEditorOrSubmitterOrganisationUnitIds(organisationUser.wuaId())).thenReturn(Set.of(1));
     when(formValidator.isValid(any(), any(), eq(Set.of(1)))).thenReturn(true);
+    var detail = new LicenceAssignmentApplicationDetail(UUID.randomUUID());
+    when(licenceAssignmentApplicationService.createDraft(
+        LICENCE_TYPE,
+        1,
+        "My reference",
+        LocalDate.of(2027, 3, 1),
+        organisationUser
+    )).thenReturn(detail);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceAssignmentApplicationDetailsController.class)
                 .submit(LICENCE_TYPE, null, null, null)))
+                .param("organisationUnitId", "1")
+                .param("applicationReference.inputValue", "My reference")
+                .param("plannedDate.dayInput.inputValue", "1")
+                .param("plannedDate.monthInput.inputValue", "3")
+                .param("plannedDate.yearInput.inputValue", "2027")
                 .with(user(organisationUser))
                 .with(csrf())
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class)
-            .render(LICENCE_TYPE))));
+            .render(detail))));
   }
 
   @Test

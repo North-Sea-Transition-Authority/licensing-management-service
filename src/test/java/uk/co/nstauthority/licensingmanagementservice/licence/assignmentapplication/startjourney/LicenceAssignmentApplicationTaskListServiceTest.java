@@ -5,6 +5,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,6 +17,9 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -28,6 +33,8 @@ class LicenceAssignmentApplicationTaskListServiceTest {
 
   private final ServiceUserDetail user = ServiceUserDetailTestUtil.newBuilder().build();
 
+  private final LicenceAssignmentApplicationDetail detail = new LicenceAssignmentApplicationDetail(UUID.randomUUID());
+
   private final Licence firstLicence = LicenceTestUtil.builder()
       .withId(1)
       .withLicenceType(LICENCE_TYPE)
@@ -40,51 +47,44 @@ class LicenceAssignmentApplicationTaskListServiceTest {
       .withLicenceReference("P2")
       .build();
 
+  private final LicenceAssignmentApplicationLicence firstApplicationLicence = applicationLicence(firstLicence);
+
+  private final LicenceAssignmentApplicationLicence secondApplicationLicence = applicationLicence(secondLicence);
+
   @Mock
-  private LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
+  private LicenceAssignmentApplicationService licenceAssignmentApplicationService;
 
   @InjectMocks
   private LicenceAssignmentApplicationTaskListService licenceAssignmentApplicationTaskListService;
 
+  @BeforeEach
+  void setUp() {
+    detail.setLicenceType(LICENCE_TYPE);
+  }
+
   @Test
   void getSections() {
-    var licenceIds = List.of(1, 2);
-    when(licenceAssignmentApplicationStartJourneyService.getLicencesOfType(licenceIds, LICENCE_TYPE))
-        .thenReturn(List.of(firstLicence, secondLicence));
-    var declaredChanges = List.of(
-        new DeclaredChange(1, AddPositionChangeType.LICENSEE),
-        new DeclaredChange(1, AddPositionChangeType.ADMINISTRATOR)
-    );
+    when(licenceAssignmentApplicationService.getLicences(detail))
+        .thenReturn(List.of(firstApplicationLicence, secondApplicationLicence));
+    when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence))
+        .thenReturn(List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR));
+    when(licenceAssignmentApplicationService.getChangeTypes(secondApplicationLicence)).thenReturn(List.of());
 
-    var result = licenceAssignmentApplicationTaskListService.getSections(
-        LICENCE_TYPE,
-        licenceIds,
-        declaredChanges,
-        user
-    );
+    var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
-    var changes = List.of("1:ADMINISTRATOR", "1:LICENSEE");
     assertThat(result).containsExactly(
         new TaskListSection("Tailor your application", 10, List.of(
             new TaskListItem(
                 "Licences on this application",
                 TaskListLabel.COMPLETE,
-                ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(LICENCE_TYPE))
+                ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(detail))
             ),
-            new TaskListItem(
-                "Changes to P1",
-                TaskListLabel.COMPLETE,
-                changesUrl(firstLicence, licenceIds, changes)
-            ),
-            new TaskListItem(
-                "Changes to P2",
-                TaskListLabel.NOT_COMPLETE,
-                changesUrl(secondLicence, licenceIds, changes)
-            )
+            new TaskListItem("Changes to P1", TaskListLabel.COMPLETE, changesUrl(firstLicence)),
+            new TaskListItem("Changes to P2", TaskListLabel.NOT_COMPLETE, changesUrl(secondLicence))
         )),
         new TaskListSection("P1", 20, List.of(
-            notAvailableItem("Licence administrator", licenceIds, changes),
-            notAvailableItem("Licensee", licenceIds, changes)
+            notAvailableItem("Licence administrator"),
+            notAvailableItem("Licensee")
         )),
         new TaskListSection("P2", 20, List.of(
             new TaskListItem(
@@ -94,90 +94,58 @@ class LicenceAssignmentApplicationTaskListServiceTest {
             )
         )),
         new TaskListSection("Application questions", 30, List.of(
-            notAvailableItem("Application questions", licenceIds, changes),
-            notAvailableItem("Supporting information", licenceIds, changes)
+            notAvailableItem("Application questions"),
+            notAvailableItem("Supporting information")
         )),
         new TaskListSection("Submit", 40, List.of(
-            notAvailableItem("Review and submit", licenceIds, changes)
+            notAvailableItem("Review and submit")
         ))
     );
   }
 
   @Test
-  void getSections_whenChangesNotValidForApplication_thenIgnored() {
-    var licenceIds = List.of(1);
-    when(licenceAssignmentApplicationStartJourneyService.getLicencesOfType(licenceIds, LICENCE_TYPE))
-        .thenReturn(List.of(firstLicence));
-    var declaredChanges = List.of(
-        new DeclaredChange(1, AddPositionChangeType.LICENSEE),
-        new DeclaredChange(1, AddPositionChangeType.LICENSEE),
-        new DeclaredChange(1, AddPositionChangeType.STORAGE_OPERATOR),
-        new DeclaredChange(3, AddPositionChangeType.ADMINISTRATOR)
-    );
+  void getSections_whenSavedChangeTypeNotOfferedForLicenceType_thenIgnored() {
+    when(licenceAssignmentApplicationService.getLicences(detail)).thenReturn(List.of(firstApplicationLicence));
+    when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence))
+        .thenReturn(List.of(AddPositionChangeType.STORAGE_OPERATOR, AddPositionChangeType.LICENSEE));
 
-    var result = licenceAssignmentApplicationTaskListService.getSections(
-        LICENCE_TYPE,
-        licenceIds,
-        declaredChanges,
-        user
-    );
+    var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
-    var changes = List.of("1:LICENSEE");
-    assertThat(result).containsExactly(
-        new TaskListSection("Tailor your application", 10, List.of(
-            new TaskListItem(
-                "Licences on this application",
-                TaskListLabel.COMPLETE,
-                ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(LICENCE_TYPE))
-            ),
-            new TaskListItem(
-                "Changes to P1",
-                TaskListLabel.COMPLETE,
-                changesUrl(firstLicence, licenceIds, changes)
-            )
-        )),
-        new TaskListSection("P1", 20, List.of(
-            notAvailableItem("Licensee", licenceIds, changes)
-        )),
-        new TaskListSection("Application questions", 30, List.of(
-            notAvailableItem("Application questions", licenceIds, changes),
-            notAvailableItem("Supporting information", licenceIds, changes)
-        )),
-        new TaskListSection("Submit", 40, List.of(
-            notAvailableItem("Review and submit", licenceIds, changes)
-        ))
-    );
+    assertThat(result.get(1)).isEqualTo(new TaskListSection("P1", 20, List.of(notAvailableItem("Licensee"))));
   }
 
   @Test
   void getSections_whenNoLicences_thenLicencesNotComplete() {
-    when(licenceAssignmentApplicationStartJourneyService.getLicencesOfType(List.of(), LICENCE_TYPE))
-        .thenReturn(List.of());
+    when(licenceAssignmentApplicationService.getLicences(detail)).thenReturn(List.of());
 
-    var result = licenceAssignmentApplicationTaskListService.getSections(LICENCE_TYPE, List.of(), List.of(), user);
+    var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
     assertThat(result.getFirst()).isEqualTo(
         new TaskListSection("Tailor your application", 10, List.of(
             new TaskListItem(
                 "Licences on this application",
                 TaskListLabel.NOT_COMPLETE,
-                ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(LICENCE_TYPE))
+                ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(detail))
             )
         ))
     );
   }
 
-  private String changesUrl(Licence licence, List<Integer> licenceIds, List<String> changes) {
-    return ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class)
-        .renderSelectChanges(LICENCE_TYPE, licence, licenceIds, changes));
+  private String changesUrl(Licence licence) {
+    return ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class).renderSelectChanges(detail, licence));
   }
 
-  private TaskListItem notAvailableItem(String text, List<Integer> licenceIds, List<String> changes) {
+  private TaskListItem notAvailableItem(String text) {
     return new TaskListItem(
         text,
         TaskListLabel.NOT_COMPLETE,
-        ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class)
-            .renderNotAvailable(LICENCE_TYPE, text, licenceIds, changes))
+        ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class).renderNotAvailable(detail, text))
     );
+  }
+
+  private static LicenceAssignmentApplicationLicence applicationLicence(Licence licence) {
+    var applicationLicence = new LicenceAssignmentApplicationLicence();
+    applicationLicence.setLicence(licence);
+    return applicationLicence;
   }
 }

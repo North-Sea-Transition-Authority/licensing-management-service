@@ -15,6 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 
@@ -26,17 +27,20 @@ public class LicenceAssignmentApplicationDetailsController {
   private final SelectApplicationTypeService selectApplicationTypeService;
   private final IndustryRoleService industryRoleService;
   private final LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
+  private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
   private final LicenceAssignmentApplicationDetailsFormValidator formValidator;
 
   LicenceAssignmentApplicationDetailsController(
       SelectApplicationTypeService selectApplicationTypeService,
       IndustryRoleService industryRoleService,
       LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService,
+      LicenceAssignmentApplicationService licenceAssignmentApplicationService,
       LicenceAssignmentApplicationDetailsFormValidator formValidator
   ) {
     this.selectApplicationTypeService = selectApplicationTypeService;
     this.industryRoleService = industryRoleService;
     this.licenceAssignmentApplicationStartJourneyService = licenceAssignmentApplicationStartJourneyService;
+    this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
     this.formValidator = formValidator;
   }
 
@@ -69,9 +73,16 @@ public class LicenceAssignmentApplicationDetailsController {
     if (!formValidator.isValid(form, bindingResult, availableOrganisationUnitIds)) {
       return getModelAndView(licenceType, form, user);
     }
-    //TODO LMS2-223: persist the application details
 
-    return ReverseRouter.redirect(on(LicenceAssignmentApplicationLicencesController.class).render(licenceType));
+    var detail = licenceAssignmentApplicationService.createDraft(
+        licenceType,
+        form.getOrganisationUnitId(),
+        form.getApplicationReference().getInputValue(),
+        form.getPlannedDate().getAsLocalDate().orElseThrow(),
+        user
+    );
+
+    return ReverseRouter.redirect(on(LicenceAssignmentApplicationLicencesController.class).render(detail));
   }
 
   private ModelAndView getModelAndView(

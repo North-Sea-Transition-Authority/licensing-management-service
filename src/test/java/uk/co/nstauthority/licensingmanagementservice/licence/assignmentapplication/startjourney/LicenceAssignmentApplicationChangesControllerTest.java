@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.startjourney;
 
 import static org.hamcrest.Matchers.samePropertyValuesAs;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,17 +14,23 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 import static uk.co.nstauthority.licensingmanagementservice.authentication.TestUserProvider.user;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
@@ -37,31 +44,41 @@ class LicenceAssignmentApplicationChangesControllerTest extends AbstractControll
 
   private final ServiceUserDetail organisationUser = ServiceUserDetailTestUtil.newBuilder().build();
 
+  private final LicenceAssignmentApplicationDetail detail = new LicenceAssignmentApplicationDetail(UUID.randomUUID());
+
   private final Licence licence = LicenceTestUtil.builder()
       .withId(1)
       .withLicenceType(LICENCE_TYPE)
       .withLicenceReference("P123")
       .build();
 
+  private final LicenceAssignmentApplicationLicence applicationLicence = new LicenceAssignmentApplicationLicence();
+
   @MockitoBean
-  private SelectApplicationTypeService selectApplicationTypeService;
+  private LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
 
   @BeforeEach
   void setUp() {
+    detail.setLicenceType(LICENCE_TYPE);
+    detail.setStatus(ApplicationStatus.DRAFT);
+    applicationLicence.setLicence(licence);
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
+    when(licenceAssignmentApplicationService.findDetailById(detail.getId())).thenReturn(Optional.of(detail));
+    when(licenceService.findLicenceByIdOrThrow(1)).thenReturn(licence);
   }
 
   @Test
-  void renderSelectChanges_whenLicenceOfType_thenRenderChangeTypesSelectedForLicence() throws Exception {
-    when(licenceService.findLicenceByIdOrThrow(1)).thenReturn(licence);
-    var licenceIds = List.of(1, 2);
-    var changes = List.of("1:LICENSEE", "2:FIELD_OPERATOR", "1:ADMINISTRATOR");
+  void renderSelectChanges_whenChangeTypesSaved_thenTheyAreTicked() throws Exception {
+    when(licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence))
+        .thenReturn(applicationLicence);
+    when(licenceAssignmentApplicationService.getChangeTypes(applicationLicence))
+        .thenReturn(List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR));
     var expectedForm = new LicenceAssignmentApplicationChangesForm();
     expectedForm.setChangeTypes(List.of("LICENSEE", "ADMINISTRATOR"));
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class)
-                .renderSelectChanges(LICENCE_TYPE, licence, licenceIds, changes)))
+                .renderSelectChanges(detail, licence)))
                 .with(user(organisationUser))
         )
         .andExpect(status().isOk())
@@ -72,53 +89,53 @@ class LicenceAssignmentApplicationChangesControllerTest extends AbstractControll
         .andExpect(model().attribute("changeTypeOptions", AddPositionChangeType.getAssignmentOptions(LICENCE_TYPE)))
         .andExpect(model().attribute(
             "backUrl",
-            ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class)
-                .render(LICENCE_TYPE, licenceIds, changes, null))
+            ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class).render(detail, null))
         ));
   }
 
   @Test
-  void renderSelectChanges_whenLicenceNotOfType_thenNotFound() throws Exception {
-    var landwardLicence = LicenceTestUtil.builder()
-        .withId(2)
-        .withLicenceType(LicenceType.LANDWARD_PRODUCTION)
-        .build();
-    when(licenceService.findLicenceByIdOrThrow(2)).thenReturn(landwardLicence);
+  void renderSelectChanges_whenLicenceNotOnApplication_thenNotFound() throws Exception {
+    when(licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence))
+        .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class)
-                .renderSelectChanges(LICENCE_TYPE, landwardLicence, List.of(), List.of())))
+                .renderSelectChanges(detail, licence)))
                 .with(user(organisationUser))
         )
         .andExpect(status().isNotFound());
   }
 
   @Test
-  void selectChanges_whenChangeTypesSelected_thenRedirectToTaskListWithLicenceChangesReplaced() throws Exception {
-    when(licenceService.findLicenceByIdOrThrow(1)).thenReturn(licence);
+  void selectChanges_whenChangeTypesSelected_thenSaveAndRedirectToTaskList() throws Exception {
+    when(licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence))
+        .thenReturn(applicationLicence);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class)
-                .selectChanges(LICENCE_TYPE, licence, List.of(1, 2), List.of("1:ADMINISTRATOR", "2:LICENSEE"),
-                    null, null)))
+                .selectChanges(detail, licence, null, null)))
                 .param("changeTypes", "LICENSEE", "FIELD_OPERATOR")
                 .with(user(organisationUser))
                 .with(csrf())
         )
         .andExpect(status().is3xxRedirection())
-        .andExpect(redirectedUrl(
-            "/licences/start-application/seaward-production/licence-assignment-application/task-list"
-                + "?licenceIds=1&licenceIds=2&changes=2:LICENSEE&changes=1:LICENSEE&changes=1:FIELD_OPERATOR"
-        ));
+        .andExpect(redirectedUrl(ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class)
+            .render(detail, null))));
+
+    verify(licenceAssignmentApplicationService).setChangeTypes(
+        applicationLicence,
+        List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.FIELD_OPERATOR)
+    );
   }
 
   @Test
   void selectChanges_whenNoChangeTypesSelected_thenRenderWithError() throws Exception {
-    when(licenceService.findLicenceByIdOrThrow(1)).thenReturn(licence);
+    when(licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence))
+        .thenReturn(applicationLicence);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class)
-                .selectChanges(LICENCE_TYPE, licence, List.of(), List.of(), null, null)))
+                .selectChanges(detail, licence, null, null)))
                 .with(user(organisationUser))
                 .with(csrf())
         )

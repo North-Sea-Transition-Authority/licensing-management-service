@@ -12,7 +12,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -32,40 +34,21 @@ class LicenceAssignmentApplicationTaskListService
   static final String SUBMIT = "Submit";
   static final String REVIEW_AND_SUBMIT = "Review and submit";
 
-  private final LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
+  private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
 
-  LicenceAssignmentApplicationTaskListService(
-      LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService
-  ) {
-    this.licenceAssignmentApplicationStartJourneyService = licenceAssignmentApplicationStartJourneyService;
+  LicenceAssignmentApplicationTaskListService(LicenceAssignmentApplicationService licenceAssignmentApplicationService) {
+    this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
   }
 
-  List<TaskListSection> getSections(
-      LicenceType licenceType,
-      List<Integer> licenceIds,
-      List<DeclaredChange> declaredChanges,
-      ServiceUserDetail user
-  ) {
-    var licences = licenceAssignmentApplicationStartJourneyService.getLicencesOfType(licenceIds, licenceType);
-    var validLicenceIds = licences.stream().map(Licence::getId).toList();
-    var validChanges = declaredChanges.stream()
-        .filter(change -> validLicenceIds.contains(change.licenceId()))
-        .filter(change -> change.changeType().isAvailableForAssignment(licenceType))
-        .distinct()
-        .sorted(Comparator.comparing(change -> change.changeType().getDisplayOrder()))
-        .toList();
-    var changeTypesByLicenceId = validChanges.stream()
-        .collect(Collectors.groupingBy(
-            DeclaredChange::licenceId,
-            Collectors.mapping(DeclaredChange::changeType, Collectors.toList())
+  List<TaskListSection> getSections(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
+    var applicationLicences = licenceAssignmentApplicationService.getLicences(detail);
+    var licences = applicationLicences.stream().map(LicenceAssignmentApplicationLicence::getLicence).toList();
+    var changeTypesByLicenceId = applicationLicences.stream()
+        .collect(Collectors.toMap(
+            applicationLicence -> applicationLicence.getLicence().getId(),
+            applicationLicence -> getChangeTypes(detail, applicationLicence)
         ));
-    var state = new TaskListState(
-        licenceType,
-        licences,
-        changeTypesByLicenceId,
-        validLicenceIds,
-        validChanges.stream().map(DeclaredChange::toParam).toList()
-    );
+    var state = new TaskListState(detail, licences, changeTypesByLicenceId);
 
     var sectionRequests = new ArrayList<TaskListSectionRequest>();
     sectionRequests.add(new TaskListSectionRequest(SectionType.TAILOR_YOUR_APPLICATION, state, null));
@@ -98,18 +81,28 @@ class LicenceAssignmentApplicationTaskListService
     });
   }
 
+  private List<AddPositionChangeType> getChangeTypes(
+      LicenceAssignmentApplicationDetail detail,
+      LicenceAssignmentApplicationLicence applicationLicence
+  ) {
+    return licenceAssignmentApplicationService.getChangeTypes(applicationLicence).stream()
+        .filter(changeType -> changeType.isAvailableForAssignment(detail.getLicenceType()))
+        .sorted(Comparator.comparing(AddPositionChangeType::getDisplayOrder))
+        .toList();
+  }
+
   private TaskListSection getTailorSection(TaskListState state) {
     var items = new ArrayList<TaskListItem>();
     items.add(new TaskListItem(
         LICENCES_ON_THIS_APPLICATION,
         TaskListLabel.notStartedOrComplete(!state.licences().isEmpty()),
-        ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(state.licenceType()))
+        ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(state.detail()))
     ));
     state.licences().forEach(licence -> items.add(new TaskListItem(
         "Changes to " + licence.getLicenceReference(),
         TaskListLabel.notStartedOrComplete(!state.changeTypesFor(licence).isEmpty()),
         ReverseRouter.route(on(LicenceAssignmentApplicationChangesController.class)
-            .renderSelectChanges(state.licenceType(), licence, state.licenceIds(), state.changes()))
+            .renderSelectChanges(state.detail(), licence))
     )));
     return new TaskListSection(TAILOR_YOUR_APPLICATION, SectionType.TAILOR_YOUR_APPLICATION.displayOrder, items);
   }
@@ -129,7 +122,7 @@ class LicenceAssignmentApplicationTaskListService
         text,
         TaskListLabel.NOT_COMPLETE,
         ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class)
-            .renderNotAvailable(state.licenceType(), text, state.licenceIds(), state.changes()))
+            .renderNotAvailable(state.detail(), text))
     );
   }
 
@@ -150,11 +143,9 @@ class LicenceAssignmentApplicationTaskListService
   }
 
   record TaskListState(
-      LicenceType licenceType,
+      LicenceAssignmentApplicationDetail detail,
       List<Licence> licences,
-      Map<Integer, List<AddPositionChangeType>> changeTypesByLicenceId,
-      List<Integer> licenceIds,
-      List<String> changes
+      Map<Integer, List<AddPositionChangeType>> changeTypesByLicenceId
   ) {
 
     List<AddPositionChangeType> changeTypesFor(Licence licence) {

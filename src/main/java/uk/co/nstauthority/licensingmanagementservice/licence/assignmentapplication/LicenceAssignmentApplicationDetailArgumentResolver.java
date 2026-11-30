@@ -6,12 +6,12 @@ import org.springframework.stereotype.Component;
 import uk.co.nstauthority.licensingmanagementservice.argumentresolver.HandlerMethodEntityResolver;
 
 @Component
-class LicenceAssignmentApplicationDetailArgumentResolver
+public class LicenceAssignmentApplicationDetailArgumentResolver
     implements HandlerMethodEntityResolver<LicenceAssignmentApplicationDetail> {
 
   private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
 
-  LicenceAssignmentApplicationDetailArgumentResolver(
+  public LicenceAssignmentApplicationDetailArgumentResolver(
       LicenceAssignmentApplicationService licenceAssignmentApplicationService
   ) {
     this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;

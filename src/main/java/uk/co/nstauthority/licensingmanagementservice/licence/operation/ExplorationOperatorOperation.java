@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.action.ChangeActionHandler;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.explorationoperator.ExplorationOperatorChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
@@ -99,13 +100,10 @@ public record ExplorationOperatorOperation(
     return OperationRoutes.changeForm(AddPositionChangeType.EXPLORATION_OPERATOR);
   }
 
-  /**
-   * Exploration operator changes can't be removed, undone or reinstated yet.
-   */
-  @Nullable
+
   @Override
   public Class<? extends ChangeActionHandler> changeActionHandlerType() {
-    return null;
+    return ExplorationOperatorChangeActionHandler.class;
   }
 
   public static class Builder {

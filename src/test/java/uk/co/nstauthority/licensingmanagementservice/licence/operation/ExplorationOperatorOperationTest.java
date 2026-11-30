@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.explorationoperator.ExplorationOperatorChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContextTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -219,5 +220,12 @@ class ExplorationOperatorOperationTest {
 
     assertThat(operation.getChangeView(positionChange, previousState, null, context, urls))
         .isEqualTo(expectedChangeView);
+  }
+
+  @Test
+  void changeActionHandlerType() {
+    var explorationOperatorOperation = LicenceOperation.newExplorationOperatorOperation().withOperator(2).build();
+    assertThat(explorationOperatorOperation.changeActionHandlerType())
+        .isEqualTo(ExplorationOperatorChangeActionHandler.class);
   }
 }

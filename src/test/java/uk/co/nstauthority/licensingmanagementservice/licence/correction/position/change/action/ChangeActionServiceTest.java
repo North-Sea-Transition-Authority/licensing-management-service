@@ -104,18 +104,6 @@ class ChangeActionServiceTest {
   }
 
   @Test
-  void getOperationOfLiveChange_whenFirstVisibleOperationHasNoHandler_thenNotFound() {
-    var liveChange = liveChangeWith(
-        LicenceOperation.newExplorationOperatorOperation().withOperator(1).build(),
-        ADMINISTRATOR_OPERATION
-    );
-
-    assertThatThrownBy(() -> changeActionService.getOperationOfLiveChange(liveChange))
-        .isInstanceOfSatisfying(ResponseStatusException.class,
-            exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-  }
-
-  @Test
   void getOperationOfStagedChange() {
     givenStagedChangeWith(HIDDEN_OPERATION, SUBAREA_OPERATION);
 

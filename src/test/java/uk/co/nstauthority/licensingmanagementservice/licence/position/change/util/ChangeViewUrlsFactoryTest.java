@@ -342,16 +342,17 @@ class ChangeViewUrlsFactoryTest {
             subareaCorrect, null, undo, null, subareaCorrect),
         Arguments.of("subarea, moved to added position", SUBAREA, ADDED_POSITION, operationsUpdated,
             subareaCorrect, null, undo, null, subareaCorrect),
+
         Arguments.of("exploration operator, live", EXPLORATION_OPERATOR, EXECUTED_POSITION, live,
-            explorationOperatorCorrecting, null, null, null, null),
+            explorationOperatorCorrecting, remove, null, null, null),
         Arguments.of("exploration operator, added", EXPLORATION_OPERATOR, EXECUTED_POSITION, added,
-            explorationOperatorExecuted, null, null, null, null),
+            explorationOperatorExecuted, null, undo, null, null),
         Arguments.of("exploration operator, operations updated", EXPLORATION_OPERATOR, EXECUTED_POSITION,
-            operationsUpdated, explorationOperatorCorrecting, null, null, null, null),
+            operationsUpdated, explorationOperatorCorrecting, null, undo, null, null),
         Arguments.of("exploration operator, removed", EXPLORATION_OPERATOR, EXECUTED_POSITION, removed,
-            null, null, null, null, null),
+            null, null, null, undo, null),
         Arguments.of("exploration operator, added position", EXPLORATION_OPERATOR, ADDED_POSITION, added,
-            explorationOperatorAdded, null, null, null, null)
+            explorationOperatorAdded, null, undo, null, null)
     );
   }
 

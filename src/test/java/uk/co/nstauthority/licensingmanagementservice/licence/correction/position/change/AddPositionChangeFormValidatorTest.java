@@ -39,6 +39,8 @@ class AddPositionChangeFormValidatorTest {
 
   private static final String SELECT_A_CHANGE_TYPE = "Select the type of change to add";
   private static final String SUBAREA_KEY = "block-id:subarea-id";
+  private static final boolean NO_RELINQUISHED_SUBAREAS = false;
+  private static final boolean HAS_RELINQUISHED_SUBAREAS = true;
 
   @Mock
   private LicencePositionChangeService licencePositionChangeService;
@@ -69,7 +71,13 @@ class AddPositionChangeFormValidatorTest {
   @Test
   void hasErrors_whenChangeTypeEmpty_thenErrorWithMessage() {
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -81,7 +89,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType("NOT_A_CHANGE_TYPE");
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -93,7 +107,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType(AddPositionChangeType.SET_EQUITY.name());
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -107,7 +127,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.CARBON_STORAGE), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -122,7 +148,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.CARBON_STORAGE), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
@@ -135,7 +167,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
@@ -146,7 +184,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType(AddPositionChangeType.ADMINISTRATOR.name());
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.CARBON_STORAGE), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -160,7 +204,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -175,7 +225,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
@@ -188,7 +244,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -206,7 +268,8 @@ class AddPositionChangeFormValidatorTest {
         errors,
         correctionForLicenceType(licenceType),
         positionStagedPayload,
-        Set.of()
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
     );
 
     assertThat(result).isTrue();
@@ -225,7 +288,8 @@ class AddPositionChangeFormValidatorTest {
         errors,
         correctionForLicenceType(LicenceType.CARBON_STORAGE),
         positionStagedPayload,
-        Set.of()
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
     );
 
     assertThat(result).isFalse();
@@ -243,7 +307,8 @@ class AddPositionChangeFormValidatorTest {
         errors,
         correctionForLicenceType(LicenceType.CARBON_STORAGE),
         positionStagedPayload,
-        Set.of()
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
     );
 
     assertThat(result).isTrue();
@@ -262,7 +327,8 @@ class AddPositionChangeFormValidatorTest {
         errors,
         correctionForLicenceType(licenceType),
         positionStagedPayload,
-        Set.of()
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
     );
 
     assertThat(result).isTrue();
@@ -281,7 +347,8 @@ class AddPositionChangeFormValidatorTest {
         errors,
         correctionForLicenceType(LicenceType.CARBON_STORAGE),
         positionStagedPayload,
-        Set.of()
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
     );
 
     assertThat(result).isFalse();
@@ -299,7 +366,8 @@ class AddPositionChangeFormValidatorTest {
         errors,
         correctionForLicenceType(LicenceType.CARBON_STORAGE),
         positionStagedPayload,
-        Set.of()
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
     );
 
     assertThat(result).isTrue();
@@ -315,7 +383,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(licenceType), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -330,7 +404,13 @@ class AddPositionChangeFormValidatorTest {
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -347,7 +427,13 @@ class AddPositionChangeFormValidatorTest {
     when(partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload)).thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -365,7 +451,13 @@ class AddPositionChangeFormValidatorTest {
     when(partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload)).thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(licenceType), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
@@ -377,7 +469,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType(AddPositionChangeType.SUBAREA.name());
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(licenceType), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -390,7 +488,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType(AddPositionChangeType.SUBAREA.name());
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(licenceType), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
@@ -402,7 +506,13 @@ class AddPositionChangeFormValidatorTest {
     form.setChangeType(AddPositionChangeType.SUBAREA_SET_EQUITY.name());
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(licenceType), positionStagedPayload, Set.of());
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -416,7 +526,68 @@ class AddPositionChangeFormValidatorTest {
     form.setSubarea(SUBAREA_KEY);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(licenceType), positionStagedPayload, Set.of(SUBAREA_KEY));
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(SUBAREA_KEY),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isFalse();
+    assertThat(errors.hasErrors()).isFalse();
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION" }, mode = EnumSource.Mode.EXCLUDE)
+  void hasErrors_whenSubareaEndAndLicenceNotProduction_thenErrorWithMessage(LicenceType licenceType) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_END.name());
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        HAS_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("changeType", Collections.singletonList(SELECT_A_CHANGE_TYPE)));
+  }
+
+  @Test
+  void hasErrors_whenSubareaEndAndNoRelinquishedSubareas_thenErrorWithMessage() {
+    form.setChangeType(AddPositionChangeType.SUBAREA_END.name());
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("changeType", Collections.singletonList(SELECT_A_CHANGE_TYPE)));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION" })
+  void hasErrors_whenSubareaEndAndRelinquishedSubareas_thenAlwaysAddableWithNoErrors(LicenceType licenceType) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_END.name());
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        HAS_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
@@ -430,7 +601,13 @@ class AddPositionChangeFormValidatorTest {
     form.setSubarea(subarea);
 
     var result = addPositionChangeFormValidator.hasErrors(
-        form, errors, correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION), positionStagedPayload, Set.of(SUBAREA_KEY));
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(SUBAREA_KEY),
+        NO_RELINQUISHED_SUBAREAS
+    );
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))

@@ -26,6 +26,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.definearea.PartialSurrenderDefineAreaController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.setequity.LicencePositionSetEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subarea.LicencePositionSubareaChangeStartController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.LicencePositionSubareaEndController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.LicencePositionSubareaSetEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaEquityOptionsService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityController;
@@ -44,17 +46,20 @@ public class LicencePositionAddChangeController {
   private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
   private final SubareaEquityOptionsService subareaEquityOptionsService;
+  private final SubareaEndCorrectionService subareaEndCorrectionService;
 
   public LicencePositionAddChangeController(
       AddPositionChangeFormValidator addPositionChangeFormValidator,
       CorrectionStagedPayloadService correctionStagedPayloadService,
       PartialSurrenderCorrectionService partialSurrenderCorrectionService,
-      SubareaEquityOptionsService subareaEquityOptionsService
+      SubareaEquityOptionsService subareaEquityOptionsService,
+      SubareaEndCorrectionService subareaEndCorrectionService
   ) {
     this.addPositionChangeFormValidator = addPositionChangeFormValidator;
     this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
     this.subareaEquityOptionsService = subareaEquityOptionsService;
+    this.subareaEndCorrectionService = subareaEndCorrectionService;
   }
 
   @GetMapping("/position/{licencePositionId}/add-change")
@@ -64,6 +69,7 @@ public class LicencePositionAddChangeController {
         correctionPosition.correction(),
         new AddPositionChangeForm(),
         subareaEquityOptionsService.getSubareaOptions(correctionPosition),
+        subareaEndCorrectionService.hasRelinquishedSubareas(correctionPosition),
         LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
     );
   }
@@ -78,18 +84,21 @@ public class LicencePositionAddChangeController {
     var correction = correctionPosition.correction();
     var positionStagedPayload = correctionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition);
     var subareaOptions = subareaEquityOptionsService.getSubareaOptions(correctionPosition);
+    var hasRelinquishedSubareas = subareaEndCorrectionService.hasRelinquishedSubareas(correctionPosition);
 
     if (addPositionChangeFormValidator.hasErrors(
         form,
         bindingResult,
         correction,
         positionStagedPayload,
-        subareaOptions.keySet()
+        subareaOptions.keySet(),
+        hasRelinquishedSubareas
     )) {
       return addChangeModelAndView(
           correction,
           form,
           subareaOptions,
+          hasRelinquishedSubareas,
           LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
       );
     }
@@ -113,6 +122,8 @@ public class LicencePositionAddChangeController {
           .renderForPosition(correctionPosition));
       case SUBAREA_SET_EQUITY -> ReverseRouter.redirect(on(LicencePositionSubareaSetEquityController.class)
           .renderForPosition(correctionPosition, form.getSubarea()));
+      case SUBAREA_END -> ReverseRouter.redirect(on(LicencePositionSubareaEndController.class)
+          .renderForPosition(correctionPosition));
     };
   }
 
@@ -120,13 +131,14 @@ public class LicencePositionAddChangeController {
       LicenceCorrection correction,
       AddPositionChangeForm form,
       Map<String, String> subareaOptions,
+      boolean hasRelinquishedSubareas,
       String backLinkUrl
   ) {
     return new ModelAndView("lms/licence/correction/change/addChange")
         .addObject("pageTitle", PAGE_TITLE)
         .addObject("pageCaption", correction.getLicence().getLicenceReference())
         .addObject("form", form)
-        .addObject("changeTypeOptions", availableChangeTypeOptions(correction))
+        .addObject("changeTypeOptions", availableChangeTypeOptions(correction, hasRelinquishedSubareas))
         .addObject("subareaSetEquityChangeType", AddPositionChangeType.SUBAREA_SET_EQUITY.name())
         .addObject("subareaOptions", subareaOptions)
         .addObject("backLinkUrl", backLinkUrl);
@@ -140,9 +152,13 @@ public class LicencePositionAddChangeController {
     ));
   }
 
-  private Map<String, String> availableChangeTypeOptions(LicenceCorrection correction) {
+  private Map<String, String> availableChangeTypeOptions(
+      LicenceCorrection correction,
+      boolean hasRelinquishedSubareas
+  ) {
     var availableChangeTypes = Arrays.stream(AddPositionChangeType.values())
         .filter(changeType -> changeType.isAvailableFor(correction.getLicence().getType()))
+        .filter(changeType -> AddPositionChangeType.SUBAREA_END != changeType || hasRelinquishedSubareas)
         .toList();
 
     return DisplayableEnumOptionUtil.getDisplayableOptions(availableChangeTypes);

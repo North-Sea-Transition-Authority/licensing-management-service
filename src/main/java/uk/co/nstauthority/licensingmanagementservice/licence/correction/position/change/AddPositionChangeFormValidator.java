@@ -39,7 +39,8 @@ public class AddPositionChangeFormValidator {
       Errors errors,
       LicenceCorrection correction,
       LicencePositionStagedPayload positionStagedPayload,
-      Set<String> subareaKeys
+      Set<String> subareaKeys,
+      boolean hasRelinquishedSubareas
   ) {
     ValidationUtils.rejectIfEmptyOrWhitespace(errors, CHANGE_TYPE_FIELD, "changeType.required",
         "Select the type of change to add");
@@ -50,7 +51,9 @@ public class AddPositionChangeFormValidator {
 
     var selected = parseChangeType(form.getChangeType());
 
-    if (selected == null || !selected.isAvailableFor(correction.getLicence().getType())) {
+    if (selected == null
+        || !selected.isAvailableFor(correction.getLicence().getType())
+        || (AddPositionChangeType.SUBAREA_END == selected && !hasRelinquishedSubareas)) {
       errors.rejectValue(CHANGE_TYPE_FIELD, "changeType.invalid", "Select the type of change to add");
     } else if (changeAlreadyExists(selected, positionStagedPayload)) {
       errors.rejectValue(CHANGE_TYPE_FIELD, "changeType.exists",
@@ -83,7 +86,7 @@ public class AddPositionChangeFormValidator {
       case PARTIAL_SURRENDER ->
           licencePositionChangeService.changeExists(livePositionId, PartialSurrenderOperation.class)
               || partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload);
-      case SUBAREA, SUBAREA_SET_EQUITY -> false;
+      case SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_END -> false;
       case STORAGE_OPERATOR -> licencePositionChangeService.changeExists(livePositionId, StorageOperatorOperation.class);
       case EXPLORATION_OPERATOR -> licencePositionChangeService.changeExists(livePositionId, ExplorationOperatorOperation.class);
       case LICENSEE -> licencePositionChangeService.changeExists(livePositionId, LicenseeOperation.class);

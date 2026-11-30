@@ -12,7 +12,8 @@ public enum AddPositionChangeType implements Displayable {
   LICENSEE(60, "Licensee change"),
   STORAGE_OPERATOR(70, "Storage operator change"),
   EXPLORATION_OPERATOR(80, "Exploration operator change"),
-  SUBAREA_SET_EQUITY(90, "Subarea set equity change")
+  SUBAREA_SET_EQUITY(90, "Subarea set equity change"),
+  SUBAREA_END(100, "Subarea end change")
   ;
 
   private final int displayOrder;
@@ -35,7 +36,7 @@ public enum AddPositionChangeType implements Displayable {
 
   public boolean isAvailableFor(LicenceType licenceType) {
     return switch (this) {
-      case ADMINISTRATOR, SUBAREA, SUBAREA_SET_EQUITY -> licenceType.isProduction();
+      case ADMINISTRATOR, SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_END -> licenceType.isProduction();
       case PARTIAL_SURRENDER, LICENSEE -> licenceType.isProduction() || LicenceType.CARBON_STORAGE == licenceType;
       case SET_EQUITY, TRANSFER_EQUITY, STORAGE_OPERATOR, EXPLORATION_OPERATOR -> LicenceType.CARBON_STORAGE.equals(licenceType);
     };

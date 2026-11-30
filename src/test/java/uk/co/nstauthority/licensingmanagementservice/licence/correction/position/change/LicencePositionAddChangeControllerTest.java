@@ -41,6 +41,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.definearea.PartialSurrenderDefineAreaController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.setequity.LicencePositionSetEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subarea.LicencePositionSubareaChangeStartController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.LicencePositionSubareaEndController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.LicencePositionSubareaSetEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaEquityOptionsService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityController;
@@ -63,6 +65,9 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   private SubareaEquityOptionsService subareaEquityOptionsService;
+
+  @MockitoBean
+  private SubareaEndCorrectionService subareaEndCorrectionService;
 
   private static final String SUBAREA_KEY = "block-id:subarea-id";
   private static final Map<String, String> SUBAREA_OPTIONS = Map.of(SUBAREA_KEY, "Block 30/1 - Subarea A");
@@ -187,10 +192,12 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
   }
 
   @Test
-  void renderForPosition_whenProduction_offersAdministratorPartialSurrenderSubareaLicenseeAndSubareaSetEquity() throws Exception {
+  void renderForPosition_whenProductionWithoutRelinquishedSubareas_thenSubareaEndNotOffered() throws Exception {
     var correction = givenCorrectionAllocatedToUser();
     var licencePosition = givenExecutedPosition(correction);
     when(subareaEquityOptionsService.getSubareaOptions(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(SUBAREA_OPTIONS);
+    when(subareaEndCorrectionService.hasRelinquishedSubareas(new CorrectionPosition.Executed(correction, licencePosition)))
+        .thenReturn(false);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionAddChangeController.class)
             .renderForPosition(new CorrectionPosition.Executed(correction, licencePosition))))
@@ -233,7 +240,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
 
     var form = new AddPositionChangeForm();
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -262,7 +275,8 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
         any(BindingResult.class),
         eq(correction),
         eq(positionStagedPayload),
-        eq(Set.of())
+        eq(Set.of()),
+        eq(false)
     )).thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -291,7 +305,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.EXPLORATION_OPERATOR.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -320,7 +340,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.LICENSEE.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -349,7 +375,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.ADMINISTRATOR.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -378,7 +410,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.SET_EQUITY.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -403,7 +441,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     form.setChangeType(AddPositionChangeType.TRANSFER_EQUITY.name());
 
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -462,7 +506,8 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
         any(BindingResult.class),
         eq(correction),
         eq(positionStagedPayload),
-        eq(Set.of())
+        eq(Set.of()),
+        eq(false)
     )).thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -494,7 +539,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -523,7 +574,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -547,7 +604,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.SUBAREA.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(Set.of())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -572,7 +635,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.SUBAREA_SET_EQUITY.name());
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(SUBAREA_OPTIONS.keySet())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(SUBAREA_OPTIONS.keySet()),
+        eq(false)
+    ))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -599,7 +668,13 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     form.setChangeType(AddPositionChangeType.SUBAREA_SET_EQUITY.name());
     form.setSubarea(SUBAREA_KEY);
     when(addPositionChangeFormValidator.hasErrors(
-        eq(form), any(BindingResult.class), eq(correction), eq(positionStagedPayload), eq(SUBAREA_OPTIONS.keySet())))
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(SUBAREA_OPTIONS.keySet()),
+        eq(false)
+    ))
         .thenReturn(false);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
@@ -609,5 +684,107 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(LicencePositionSubareaSetEquityController.class)
             .renderForPosition(new CorrectionPosition.Executed(correction, licencePosition), SUBAREA_KEY))));
+  }
+
+  @Test
+  void renderForPosition_whenProductionWithRelinquishedSubareas_thenOffersSubareaEnd() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = givenExecutedPosition(correction);
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
+    when(subareaEndCorrectionService.hasRelinquishedSubareas(correctionPosition)).thenReturn(true);
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionAddChangeController.class)
+            .renderForPosition(correctionPosition)))
+            .with(user(regulatorUser)))
+        .andExpectAll(
+            status().isOk(),
+            view().name(VIEW_NAME),
+            model().attribute(
+                "changeTypeOptions",
+                Map.of(
+                    "ADMINISTRATOR", "Administrator change",
+                    "PARTIAL_SURRENDER", "Partial surrender",
+                    "SUBAREA", "Subarea change",
+                    "LICENSEE", "Licensee change",
+                    "SUBAREA_SET_EQUITY", "Subarea set equity change",
+                    "SUBAREA_END", "Subarea end change"
+                )
+            )
+        );
+  }
+
+  @Test
+  void submitForPosition_whenSubareaEnd_redirectsToSubareaEndForm() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = givenExecutedPosition(correction);
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
+    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition))
+        .thenReturn(positionStagedPayload);
+    when(subareaEndCorrectionService.hasRelinquishedSubareas(correctionPosition)).thenReturn(true);
+
+    var form = new AddPositionChangeForm();
+    form.setChangeType(AddPositionChangeType.SUBAREA_END.name());
+    when(addPositionChangeFormValidator.hasErrors(
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(true)
+    ))
+        .thenReturn(false);
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
+            .submitForPosition(correctionPosition, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+            .renderForPosition(correctionPosition))));
+  }
+
+  @Test
+  void submitForPosition_whenInvalidWithRelinquishedSubareas_thenRendersFormOfferingSubareaEnd() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = givenExecutedPosition(correction);
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
+    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition))
+        .thenReturn(positionStagedPayload);
+    when(subareaEndCorrectionService.hasRelinquishedSubareas(correctionPosition)).thenReturn(true);
+
+    var form = new AddPositionChangeForm();
+    when(addPositionChangeFormValidator.hasErrors(
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(Set.of()),
+        eq(true)
+    ))
+        .thenReturn(true);
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
+            .submitForPosition(correctionPosition, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpectAll(
+            status().isOk(),
+            view().name(VIEW_NAME),
+            model().attribute(
+                "changeTypeOptions",
+                Map.of(
+                    "ADMINISTRATOR", "Administrator change",
+                    "PARTIAL_SURRENDER", "Partial surrender",
+                    "SUBAREA", "Subarea change",
+                    "LICENSEE", "Licensee change",
+                    "SUBAREA_SET_EQUITY", "Subarea set equity change",
+                    "SUBAREA_END", "Subarea end change"
+                )
+            )
+        );
   }
 }

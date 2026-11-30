@@ -1,15 +1,12 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity;
 
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
-import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 
 @Service
@@ -22,11 +19,11 @@ public class SubareaEquityOptionsService {
   }
 
   public Map<String, String> getSubareaOptions(CorrectionPosition correctionPosition) {
-    return toOptionMap(getOptions(correctionPosition.correction(), correctionPosition.positionId()));
+    return SubareaOption.toOptionMap(getOptions(correctionPosition.correction(), correctionPosition.positionId()));
   }
 
   SubareaOption getSubareaOptionOrThrow(CorrectionPosition correctionPosition, String subareaKey) {
-    return findOptionOrThrow(getOptions(correctionPosition.correction(), correctionPosition.positionId()), subareaKey);
+    return SubareaOption.findOrThrow(getOptions(correctionPosition.correction(), correctionPosition.positionId()), subareaKey);
   }
 
   private List<SubareaOption> getOptions(LicenceCorrection correction, UUID licencePositionId) {
@@ -36,23 +33,5 @@ public class SubareaEquityOptionsService {
             .stream()
             .map(subarea -> new SubareaOption(blockSubareas.block(), subarea)))
         .toList();
-  }
-
-  private static Map<String, String> toOptionMap(List<SubareaOption> options) {
-    return options.stream()
-        .sorted(Comparator.comparing(SubareaOption::label))
-        .collect(Collectors.toMap(
-            SubareaOption::key,
-            SubareaOption::label,
-            (firstLabel, duplicateLabel) -> firstLabel,
-            LinkedHashMap::new
-        ));
-  }
-
-  private static SubareaOption findOptionOrThrow(List<SubareaOption> options, String subareaKey) {
-    return options.stream()
-        .filter(option -> option.key().equals(subareaKey))
-        .findFirst()
-        .orElseThrow(() -> new LmsEntityNotFoundException("subarea", subareaKey));
   }
 }

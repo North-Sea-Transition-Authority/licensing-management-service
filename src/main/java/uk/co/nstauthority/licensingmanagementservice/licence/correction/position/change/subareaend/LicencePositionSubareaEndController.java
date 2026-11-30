@@ -1,0 +1,96 @@
+package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend;
+
+import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
+
+import java.util.Map;
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatus;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionLicenceIsType;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrection;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionIsNotRemovedInCorrection;
+import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
+import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
+import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+
+@Controller
+@RequestMapping("/licence-corrections/{correctionId}/position/{licencePositionId}/subarea-end")
+@InvokingUserCanViewCorrection
+@CorrectionHasStatus(LicenceCorrectionStatus.IN_PROGRESS)
+@CorrectionLicenceIsType({LicenceType.SEAWARD_PRODUCTION, LicenceType.LANDWARD_PRODUCTION})
+public class LicencePositionSubareaEndController {
+
+  private final SubareaEndCorrectionService subareaEndCorrectionService;
+  private final SubareaEndFormValidator subareaEndFormValidator;
+
+  LicencePositionSubareaEndController(
+      SubareaEndCorrectionService subareaEndCorrectionService,
+      SubareaEndFormValidator subareaEndFormValidator
+  ) {
+    this.subareaEndCorrectionService = subareaEndCorrectionService;
+    this.subareaEndFormValidator = subareaEndFormValidator;
+  }
+
+  @GetMapping
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView renderForPosition(CorrectionPosition correctionPosition) {
+    var subareaOptions = SubareaOption.toOptionMap(subareaEndCorrectionService.getRelinquishedSubareas(correctionPosition));
+
+    if (subareaOptions.isEmpty()) {
+      throw new LmsEntityNotFoundException(
+          "No relinquished subareas to end on position %s".formatted(correctionPosition.positionId())
+      );
+    }
+
+    return subareaEndModelAndView(correctionPosition, new SubareaEndForm(), subareaOptions);
+  }
+
+  @PostMapping
+  @LicencePositionIsNotRemovedInCorrection
+  ModelAndView submitForPosition(
+      CorrectionPosition correctionPosition,
+      @ModelAttribute("form") SubareaEndForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareas(correctionPosition);
+    var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
+
+    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet())) {
+      return subareaEndModelAndView(correctionPosition, form, subareaOptions);
+    }
+
+    subareaEndCorrectionService.commitSubareaEnd(
+        correctionPosition,
+        SubareaOption.findOrThrow(relinquishedSubareas, form.getSubarea())
+    );
+
+    NotificationBanner.newSuccessBannerWithHeader("Subarea end change added", redirectAttributes);
+    return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correctionPosition);
+  }
+
+  private ModelAndView subareaEndModelAndView(
+      CorrectionPosition correctionPosition,
+      SubareaEndForm form,
+      Map<String, String> subareaOptions
+  ) {
+    return new ModelAndView("lms/licence/correction/change/subareaend/subareaEnd")
+        .addObject("pageCaption", correctionPosition.correction().getLicence().getLicenceReference())
+        .addObject("form", form)
+        .addObject("subareaOptions", subareaOptions)
+        .addObject("backLinkUrl",
+            ReverseRouter.route(on(LicencePositionAddChangeController.class).renderForPosition(correctionPosition)));
+  }
+}

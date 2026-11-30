@@ -30,7 +30,8 @@ public class OrganisationUnitQueryService {
       = new OrganisationUnitProjectionRoot().isDuplicate().organisationUnitId().organisationGroups().organisationGroupId().root();
 
   public static final OrganisationUnitsProjectionRoot ORGANISATION_UNITS_GROUPS_PROJECTION_ROOT
-      = new OrganisationUnitsProjectionRoot().organisationUnitId().name().organisationGroups().organisationGroupId().root();
+      = new OrganisationUnitsProjectionRoot().organisationUnitId().name()
+          .organisationGroups().organisationGroupId().name().root();
 
   public static final OrganisationUnitsProjectionRoot ORGANISATION_UNITS_NAME_HISTORY_PROJECTION_ROOT
       = new OrganisationUnitsProjectionRoot().organisationUnitId().name()
@@ -152,6 +153,36 @@ public class OrganisationUnitQueryService {
             OrganisationUnit::getOrganisationUnitId,
             unit -> organisationGroupIdFromOrganisationUnit(unit).get()
         ));
+  }
+
+  public Map<Integer, String> getOrganisationGroupNamesByUnitIds(Collection<Integer> organisationUnitIds) {
+    if (organisationUnitIds.isEmpty()) {
+      return Map.of();
+    }
+
+    return organisationApi.getOrganisationUnitsByIds(
+            organisationUnitIds.stream().distinct().toList(),
+            ORGANISATION_UNITS_GROUPS_PROJECTION_ROOT,
+            new RequestPurpose("Get organisation group names by org unit ids"),
+            CorrelationIdUtil.getLogCorrelationId()
+        )
+        .stream()
+        .flatMap(unit -> organisationGroupNameFromOrganisationUnit(unit)
+            .map(groupName -> Map.entry(unit.getOrganisationUnitId(), groupName))
+            .stream())
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (first, duplicate) -> first));
+  }
+
+  private Optional<String> organisationGroupNameFromOrganisationUnit(OrganisationUnit organisationUnit) {
+    if (organisationUnit.getOrganisationGroups() == null) {
+      return Optional.empty();
+    }
+
+    return organisationUnit.getOrganisationGroups()
+        .stream()
+        .map(OrganisationGroup::getName)
+        .filter(Objects::nonNull)
+        .findFirst();
   }
 
   private Optional<Integer> organisationGroupIdFromOrganisationUnit(OrganisationUnit organisationUnit) {

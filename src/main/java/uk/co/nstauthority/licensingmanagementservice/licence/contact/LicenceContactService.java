@@ -133,7 +133,7 @@ public class LicenceContactService {
       LicenceContactFilterForm filterForm
   ) {
     var tableBuilder = SortableTableView.sortableTableBuilder()
-        .newWithHeadings("Licence", "Licensee", "Contact email");
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email");
 
     if (canManage) {
       tableBuilder.withActionHeading("Action");
@@ -148,8 +148,14 @@ public class LicenceContactService {
         .filter(licensee -> matchesFilter(licensee, emailByLicensee, groupOrgUnitIds, filterForm))
         .toList();
 
-    filteredLicensees
-        .forEach(licensee -> tableBuilder.addRow(toRow(licensee, nameByOrgUnitId, emailByLicensee, canManage)));
+    var groupNameByOrgUnitId = organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(
+        filteredLicensees.stream()
+            .map(LicenceResponsibleOrganisation::getResponsibleOrganisationId)
+            .distinct()
+            .toList());
+
+    filteredLicensees.forEach(licensee -> tableBuilder.addRow(
+        toRow(licensee, nameByOrgUnitId, groupNameByOrgUnitId, emailByLicensee, canManage)));
 
     return new LicenceContactsTableView(tableBuilder.build().toString(), filteredLicensees.size());
   }
@@ -207,12 +213,14 @@ public class LicenceContactService {
   private SortableTableRow toRow(
       LicenceResponsibleOrganisation licensee,
       Map<Integer, String> nameByOrgUnitId,
+      Map<Integer, String> groupNameByOrgUnitId,
       Map<LicenceResponsibleOrganisation, String> emailByLicensee,
       boolean canManage
   ) {
     var licenceId = licensee.getLicence().getId();
     var organisationId = licensee.getResponsibleOrganisationId();
     var licenceReference = licensee.getLicence().getLicenceReference();
+    var licenseeGroupName = groupNameByOrgUnitId.getOrDefault(organisationId, "");
     var licenseeName = nameByOrgUnitId.getOrDefault(organisationId, "");
     var contactEmail = emailByLicensee.get(licensee);
     var hasContact = StringUtils.isNotBlank(contactEmail);
@@ -223,6 +231,7 @@ public class LicenceContactService {
 
     var rowBuilder = SortableTableRow.builder()
         .withValue(licenceReference)
+        .withValue(licenseeGroupName)
         .withValue(licenseeName)
         .withValue(emailValue);
 

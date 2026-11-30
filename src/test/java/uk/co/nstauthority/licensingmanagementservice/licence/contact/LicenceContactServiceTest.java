@@ -32,6 +32,11 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.organisationgr
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
+import uk.co.nstauthority.licensingmanagementservice.fds.table.SortableTableRow;
+import uk.co.nstauthority.licensingmanagementservice.fds.table.SortableTableValue;
+import uk.co.nstauthority.licensingmanagementservice.fds.table.SortableTableView;
+import uk.co.nstauthority.licensingmanagementservice.fds.tag.Tag;
+import uk.co.nstauthority.licensingmanagementservice.fds.tag.TagColour;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -380,6 +385,8 @@ class LicenceContactServiceTest {
         .thenReturn(List.of());
     when(organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(List.of(55)))
         .thenReturn(List.of(ORG_UNIT));
+    when(organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(List.of(ORG_ID)))
+        .thenReturn(Map.of(ORG_ID, "Shell Group"));
 
     var filterForm = new LicenceContactFilterForm();
     filterForm.setLicenseeOrgGroupId(55);
@@ -388,8 +395,61 @@ class LicenceContactServiceTest {
 
     assertThat(tableView.tableJson())
         .contains(SHELL_U_K_LIMITED)
+        .contains("Shell Group")
         .doesNotContain("BP Exploration");
     assertThat(tableView.contactCount()).isEqualTo(1);
+  }
+
+  @Test
+  void getRegulatorContactsTable_showsLicenseeGroupOfEachLicensee() {
+    var shellLicensee = licensee();
+    var ungroupedLicensee = licenseeForOrg(otherLicence(), 20);
+    when(licenceResponsibleOrganisationService.getAll()).thenReturn(List.of(shellLicensee, ungroupedLicensee));
+    givenExtantLicences(shellLicensee, ungroupedLicensee);
+    when(organisationUnitQueryService.getOrganisationUnitNamesByIds(List.of(ORG_ID, 20)))
+        .thenReturn(Map.of(ORG_ID, SHELL_U_K_LIMITED, 20, "Independent Ltd"));
+    when(licenceContactRepository.findAllByLicensee_ResponsibleOrganisationIdIn(List.of(ORG_ID, 20)))
+        .thenReturn(List.of());
+    when(organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(List.of(ORG_ID, 20)))
+        .thenReturn(Map.of(ORG_ID, "Shell Group"));
+
+    var tableView = licenceContactService.getRegulatorContactsTable(false, new LicenceContactFilterForm());
+
+    var notAssigned = new SortableTableValue("", List.of(new Tag("Not assigned", TagColour.GREY)));
+    var expectedTable = SortableTableView.sortableTableBuilder()
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
+        .addRow(SortableTableRow.builder()
+            .withValue("P 123")
+            .withValue("Shell Group")
+            .withValue(SHELL_U_K_LIMITED)
+            .withValue(notAssigned)
+            .build())
+        .addRow(SortableTableRow.builder()
+            .withValue("P 456")
+            .withValue("")
+            .withValue("Independent Ltd")
+            .withValue(notAssigned)
+            .build())
+        .build();
+    assertThat(tableView).isEqualTo(new LicenceContactsTableView(expectedTable.toString(), 2));
+  }
+
+  @Test
+  void getIndustryContactsTable_showsLicenseeGroup() {
+    when(licenceOrganisationService.getUsersOrgUnits(user)).thenReturn(List.of(ORG_UNIT));
+    when(licenceResponsibleOrganisationService.getAllByResponsibleOrganisationIdIn(Set.of(ORG_ID)))
+        .thenReturn(List.of(licensee()));
+    givenExtantLicences(licensee());
+    when(licenceContactRepository.findAllByLicensee_ResponsibleOrganisationIdIn(Set.of(ORG_ID)))
+        .thenReturn(List.of());
+    when(organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(List.of(ORG_ID)))
+        .thenReturn(Map.of(ORG_ID, "Shell Group"));
+
+    var tableView = licenceContactService.getIndustryContactsTable(user, false, new LicenceContactFilterForm());
+
+    assertThat(tableView.tableJson())
+        .contains("Licensee group")
+        .contains("Shell Group");
   }
 
   @ParameterizedTest

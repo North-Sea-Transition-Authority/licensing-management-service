@@ -76,7 +76,7 @@ class LicenceContactControllerTest extends AbstractControllerTest {
   void renderManageContacts_whenRegulator_rendersAllContacts() throws Exception {
     var regulator = ServiceUserDetailTestUtil.newBuilder().withWuaId(400L).build();
     var tableJson = SortableTableView.sortableTableBuilder()
-        .newWithHeadings("Licence", "Licensee", "Contact email")
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
         .build()
         .toString();
     var form = new LicenceContactFilterForm();
@@ -102,7 +102,7 @@ class LicenceContactControllerTest extends AbstractControllerTest {
   @Test
   void renderManageContacts_whenNstaContactsManager_rendersManageableContacts() throws Exception {
     var tableJson = SortableTableView.sortableTableBuilder()
-        .newWithHeadings("Licence", "Licensee", "Contact email")
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
         .withActionHeading("Action")
         .build()
         .toString();
@@ -128,7 +128,7 @@ class LicenceContactControllerTest extends AbstractControllerTest {
   @Test
   void renderManageContacts_whenAuthorised_rendersTable() throws Exception {
     var tableJson = SortableTableView.sortableTableBuilder()
-        .newWithHeadings("Licence", "Licensee", "Contact email")
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
         .build()
         .toString();
     var form = new LicenceContactFilterForm();
@@ -152,7 +152,7 @@ class LicenceContactControllerTest extends AbstractControllerTest {
   void renderManageContacts_whenOrgMemberWithoutManagerRole_canView() throws Exception {
     var viewer = ServiceUserDetailTestUtil.newBuilder().withWuaId(250L).build();
     var tableJson = SortableTableView.sortableTableBuilder()
-        .newWithHeadings("Licence", "Licensee", "Contact email")
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
         .build()
         .toString();
     var form = new LicenceContactFilterForm();

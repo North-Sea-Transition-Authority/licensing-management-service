@@ -309,6 +309,43 @@ class OrganisationUnitQueryServiceTest {
   }
 
   @Test
+  void getOrganisationGroupNamesByUnitIds_whenUnitsGiven_returnsGroupNameOfEachGroupedUnit() {
+    var group = new OrganisationGroup();
+    group.setOrganisationGroupId(101);
+    group.setName("Shell Group");
+
+    var groupedUnit = new OrganisationUnit();
+    groupedUnit.setOrganisationUnitId(1);
+    groupedUnit.setOrganisationGroups(List.of(group));
+
+    var ungroupedUnit = new OrganisationUnit();
+    ungroupedUnit.setOrganisationUnitId(2);
+
+    var emptyGroupsUnit = new OrganisationUnit();
+    emptyGroupsUnit.setOrganisationUnitId(3);
+    emptyGroupsUnit.setOrganisationGroups(List.of());
+
+    when(organisationApi.getOrganisationUnitsByIds(
+        eq(List.of(1, 2, 3)),
+        eq(OrganisationUnitQueryService.ORGANISATION_UNITS_GROUPS_PROJECTION_ROOT),
+        any(),
+        any()
+    )).thenReturn(List.of(groupedUnit, ungroupedUnit, emptyGroupsUnit));
+
+    var result = organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(List.of(1, 2, 3, 1));
+
+    assertThat(result).isEqualTo(Map.of(1, "Shell Group"));
+  }
+
+  @Test
+  void getOrganisationGroupNamesByUnitIds_whenNoOrganisationUnitIds_doesNotCallTheEnergyPortal() {
+    var result = organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(List.of());
+
+    assertThat(result).isEmpty();
+    verifyNoInteractions(organisationApi);
+  }
+
+  @Test
   void getOrganisationNameHistoriesByIds_returnsTheCurrentNameAndNameHistoryOfEveryUnit() {
     var renamedUnit = new OrganisationUnit();
     renamedUnit.setOrganisationUnitId(1);

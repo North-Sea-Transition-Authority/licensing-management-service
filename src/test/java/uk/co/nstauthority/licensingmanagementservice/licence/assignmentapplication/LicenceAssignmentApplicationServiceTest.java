@@ -93,6 +93,16 @@ class LicenceAssignmentApplicationServiceTest {
   }
 
   @Test
+  void deleteDraft() {
+    detail.setStatus(ApplicationStatus.DRAFT);
+
+    licenceAssignmentApplicationService.deleteDraft(detail);
+
+    verify(licenceAssignmentApplicationDetailRepository).save(detail);
+    assertThat(detail.getStatus()).isEqualTo(ApplicationStatus.DELETED);
+  }
+
+  @Test
   void setLicences_whenSelectionChanges_thenRemovedLicencesAndTheirChangesAreDeletedAndOrderFollowsSelection() {
     var removedLicence = licence(1);
     var keptLicence = licence(2);

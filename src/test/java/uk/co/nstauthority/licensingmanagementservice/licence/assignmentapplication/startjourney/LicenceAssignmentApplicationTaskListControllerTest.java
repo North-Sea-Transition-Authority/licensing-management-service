@@ -63,7 +63,11 @@ class LicenceAssignmentApplicationTaskListControllerTest extends AbstractControl
         .andExpect(status().isOk())
         .andExpect(view().name("lms/licence/assignmentapplication/taskList"))
         .andExpect(model().attribute("pageCaption", "Seaward production"))
-        .andExpect(model().attribute("taskListSections", sections));
+        .andExpect(model().attribute("taskListSections", sections))
+        .andExpect(model().attribute(
+            "deleteApplicationUrl",
+            ReverseRouter.route(on(LicenceAssignmentApplicationDeleteController.class).renderForm(detail))
+        ));
   }
 
   @Test

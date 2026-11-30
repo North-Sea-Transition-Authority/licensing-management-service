@@ -183,7 +183,9 @@ A licence assignment application uses the same central rows as the other two typ
   nothing in §7 applies to it.
 - one `application_details` row, written when the applicant starts the application, with
   `version_number` 1, `status` `DRAFT`, `created_datetime`, `created_by_wua_id` and
-  `responsible_organisation_unit_id` set. The status is only ever `DRAFT` today.
+  `responsible_organisation_unit_id` set. The status is only ever `DRAFT` or `DELETED` today:
+  it can be started and deleted, but not yet submitted. Deleting the draft sets `status` to
+  `DELETED` and leaves every row in place (§11.6).
 
 ```
 licence_assignment_application_details              (same id as the application detail)
@@ -1137,7 +1139,8 @@ Deleting the whole application flips `status` to `DELETED` and leaves every chil
 So a `DELETED` application still has its full set of request rows, and those rows are not
 evidence the application was ever submitted. Only a first-version draft (`version_number` 1)
 can be deleted: an update draft (`version_number` greater than 1) cannot, for either
-application type.
+application type. Deleting a licence assignment draft works the same way: its licences and
+changes stay in place under the `DELETED` detail.
 
 The same applies to work programme decisions while the application is in `DRAFT_DECISION`:
 removing one physically deletes its `swp_record_of_decision_work_programme` row and its

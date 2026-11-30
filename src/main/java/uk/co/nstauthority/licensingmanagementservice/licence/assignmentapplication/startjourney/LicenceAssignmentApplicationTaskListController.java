@@ -34,7 +34,11 @@ public class LicenceAssignmentApplicationTaskListController {
 
     return new ModelAndView("lms/licence/assignmentapplication/taskList")
         .addObject("pageCaption", detail.getLicenceType().getDisplayName())
-        .addObject("taskListSections", licenceAssignmentApplicationTaskListService.getSections(detail, user));
+        .addObject("taskListSections", licenceAssignmentApplicationTaskListService.getSections(detail, user))
+        .addObject(
+            "deleteApplicationUrl",
+            ReverseRouter.route(on(LicenceAssignmentApplicationDeleteController.class).renderForm(detail))
+        );
   }
 
   @GetMapping("/not-available")

@@ -66,6 +66,12 @@ public class LicenceAssignmentApplicationService {
     return licenceAssignmentApplicationDetailRepository.save(detail);
   }
 
+  @Transactional
+  public void deleteDraft(LicenceAssignmentApplicationDetail detail) {
+    detail.setStatus(ApplicationStatus.DELETED);
+    licenceAssignmentApplicationDetailRepository.save(detail);
+  }
+
   public Optional<LicenceAssignmentApplicationDetail> findDetailById(UUID id) {
     return licenceAssignmentApplicationDetailRepository.findById(id);
   }

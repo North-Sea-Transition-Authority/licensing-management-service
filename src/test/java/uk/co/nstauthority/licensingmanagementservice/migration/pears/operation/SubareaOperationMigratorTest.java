@@ -111,10 +111,37 @@ class SubareaOperationMigratorTest {
     var changes = subareaOperationMigrator.migrate(history, notes);
 
     assertChangesMatch(changes, List.of(createChangeFrom(new SubareaEndOperation(
-        UUID.randomUUID(),
         ENDED_BLOCK_FEATURE_ID,
-        List.of(new SubareaDetails(ENDED_SUBAREA_FEATURE_ID, "DISCOVERY AREA", "NORTH"))
+        new SubareaDetails(ENDED_SUBAREA_FEATURE_ID, "DISCOVERY AREA", "NORTH")
     ))));
+  }
+
+  @Test
+  void migrate_whenABlockChangeDropsTwoSubareas_thenEachIsItsOwnSubareaEnding() {
+    var history = createHistoryFrom(createBlockChangeFrom(
+        createDroppedEntry(1),
+        createEntryFrom(
+            PearsOperation.EntryType.REMOVE,
+            1,
+            "HYDE",
+            createSubareaFrom(CARRIED_SUBAREA_SI_ID, "HYDE FIELD", ENDED_BLOCK_SI_ID),
+            null
+        )
+    ));
+    whenFeaturesAreResolved(Set.of(ENDED_SUBAREA_SI_ID, CARRIED_SUBAREA_SI_ID, ENDED_BLOCK_SI_ID));
+
+    var changes = subareaOperationMigrator.migrate(history, notes);
+
+    assertChangesMatch(changes, List.of(
+        createChangeFrom(new SubareaEndOperation(
+            ENDED_BLOCK_FEATURE_ID,
+            new SubareaDetails(ENDED_SUBAREA_FEATURE_ID, "DISCOVERY AREA", "NORTH")
+        )),
+        createChangeFrom(new SubareaEndOperation(
+            ENDED_BLOCK_FEATURE_ID,
+            new SubareaDetails(CARRIED_SUBAREA_FEATURE_ID, "HYDE FIELD", "HYDE")
+        ))
+    ));
   }
 
   @Test

@@ -75,7 +75,7 @@ class SubareaOperationMigrator implements PearsOperationMigrator {
   }
 
   /**
-   * One position's subarea changes: one per operation per block, in PEARS' own order.
+   * One position's subarea changes: one per operation per block, or one per subarea ended, in PEARS' own order.
    */
   private List<MigratedChange> positionChanges(
       PearsPosition position,
@@ -105,8 +105,7 @@ class SubareaOperationMigrator implements PearsOperationMigrator {
       }
 
       for (var group : entriesByGroup(entries, featureIdsBySiId, notes, at).values()) {
-        var operationForBlock = groupOperation(group, featureIdsBySiId, notes, at);
-        if (operationForBlock != null) {
+        for (var operationForBlock : groupOperations(group, featureIdsBySiId, notes, at)) {
           changes.add(MigratedChange.from(
               new PearsPositionKey(position.transactionId()),
               at,
@@ -120,10 +119,9 @@ class SubareaOperationMigrator implements PearsOperationMigrator {
   }
 
   /**
-   * One group's change, or null, with the reason noted, where its block or its subareas could not be resolved.
+   * One group's operations, or none, with the reason noted, where its block or its subareas could not be resolved.
    */
-  @Nullable
-  private static LicenceOperation groupOperation(
+  private static List<LicenceOperation> groupOperations(
       List<PearsOperation.SubareaEntry> group,
       Map<Integer, UUID> featureIdsBySiId,
       MigrationNotes notes,
@@ -132,13 +130,13 @@ class SubareaOperationMigrator implements PearsOperationMigrator {
     var blockFeatureId = groupBlockFeatureId(group, featureIdsBySiId);
     if (blockFeatureId == null) {
       notes.unmapped("subarea whose block could not be resolved", at.operationId());
-      return null;
+      return List.of();
     }
-    var operation = toOperation(blockFeatureId, group, featureIdsBySiId, notes, at);
-    if (operation == null) {
+    var operations = toOperations(blockFeatureId, group, featureIdsBySiId, notes, at);
+    if (operations.isEmpty()) {
       notes.unmapped("subarea change whose subareas could not be resolved", at.operationId());
     }
-    return operation;
+    return operations;
   }
 
   /**
@@ -222,7 +220,7 @@ class SubareaOperationMigrator implements PearsOperationMigrator {
     return null;
   }
 
-  private static LicenceOperation toOperation(
+  private static List<LicenceOperation> toOperations(
       UUID blockFeatureId,
       List<PearsOperation.SubareaEntry> entries,
       Map<Integer, UUID> featureIdsBySiId,
@@ -265,24 +263,26 @@ class SubareaOperationMigrator implements PearsOperationMigrator {
     }
 
     if (replacedToOutputs.isEmpty() && created.isEmpty()) {
-      return null;
+      return List.of();
     }
     if (replacedToOutputs.isEmpty()) {
-      return LicenceOperation.newSubareaCreateOperation()
+      return List.of(LicenceOperation.newSubareaCreateOperation()
           .withBlockFeatureId(blockFeatureId)
           .withCreatedSubareas(created)
-          .build();
+          .build());
     }
     if (!leavesSomethingBehind) {
-      return LicenceOperation.newSubareaEndOperation()
-          .withBlockFeatureId(blockFeatureId)
-          .withEndedSubareas(replacedToOutputs.keySet())
-          .build();
+      return replacedToOutputs.keySet().stream()
+          .<LicenceOperation>map(endedSubarea -> LicenceOperation.newSubareaEndOperation()
+              .withBlockFeatureId(blockFeatureId)
+              .withEndedSubarea(endedSubarea)
+              .build())
+          .toList();
     }
-    return LicenceOperation.newSubAreaOperation()
+    return List.of(LicenceOperation.newSubAreaOperation()
         .withBlockFeatureId(blockFeatureId)
         .withTransfers(transfers(replacedToOutputs, created))
-        .build();
+        .build());
   }
 
   /**

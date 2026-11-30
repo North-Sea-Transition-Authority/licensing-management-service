@@ -6,8 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 import tools.jackson.databind.json.JsonMapper;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContextTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -22,55 +20,50 @@ class SubareaEndOperationTest {
 
   @Test
   void constructor_whenIdNull_thenThrows() {
-    var endedSubareas = List.of(FIRST_SUBAREA);
-
-    assertThatThrownBy(() -> new SubareaEndOperation(null, BLOCK_FEATURE_ID, endedSubareas))
+    assertThatThrownBy(() -> new SubareaEndOperation(null, BLOCK_FEATURE_ID, FIRST_SUBAREA))
         .isInstanceOf(NullPointerException.class)
-        .hasMessageContaining("id");
+        .hasMessage("id must not be null");
   }
 
   @Test
   void constructor_whenBlockFeatureIdNull_thenThrows() {
-    var endedSubareas = List.of(FIRST_SUBAREA);
-
-    assertThatThrownBy(() -> new SubareaEndOperation(null, endedSubareas))
+    assertThatThrownBy(() -> new SubareaEndOperation(null, FIRST_SUBAREA))
         .isInstanceOf(NullPointerException.class)
-        .hasMessageContaining("blockFeatureId");
+        .hasMessage("blockFeatureId must not be null");
   }
 
-  @ParameterizedTest
-  @NullAndEmptySource
-  void constructor_whenEndedSubareasNullOrEmpty_thenEmpty(List<SubareaDetails> endedSubareas) {
-    var operation = new SubareaEndOperation(UUID.randomUUID(), BLOCK_FEATURE_ID, endedSubareas);
-
-    assertThat(operation.endedSubareas()).isEmpty();
+  @Test
+  void constructor_whenEndedSubareaNull_thenThrows() {
+    assertThatThrownBy(() -> new SubareaEndOperation(BLOCK_FEATURE_ID, null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("endedSubarea must not be null");
   }
 
   @Test
   void constructor_whenUsingConvenienceConstructor_thenGeneratesRandomId() {
-    var first = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
-    var second = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var first = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+    var second = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     assertThat(first.id()).isNotEqualTo(second.id());
   }
 
   @Test
   void type() {
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     assertThat(operation.type()).isEqualTo(LicenceOperation.SUBAREA_END);
   }
 
   @Test
   void displayName() {
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
-    assertThat(operation.displayName()).isEqualTo("Subareas ended");
+    assertThat(operation.displayName()).isEqualTo("Subarea ended");
   }
 
   @Test
   void validate() {
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     var result = operation.validate(PositionValidationContextTestUtil.newBuilder().build());
 
@@ -78,51 +71,34 @@ class SubareaEndOperationTest {
   }
 
   @Test
-  void featureIds_whenSubareasHaveFeatures_thenReturnsBlockAndDistinctSubareaFeatureIds() {
-    var operation = new SubareaEndOperation(
-        BLOCK_FEATURE_ID,
-        List.of(FIRST_SUBAREA, SECOND_SUBAREA, new SubareaDetails(FIRST_SUBAREA_FEATURE_ID, null, "A2"))
-    );
-
-    assertThat(operation.featureIds())
-        .containsExactlyInAnyOrder(BLOCK_FEATURE_ID, FIRST_SUBAREA_FEATURE_ID, SECOND_SUBAREA_FEATURE_ID);
-  }
-
-  @Test
-  void featureIds_whenASubareaHasNoFeature_thenItIsOmitted() {
-    var operation = new SubareaEndOperation(
-        BLOCK_FEATURE_ID,
-        List.of(FIRST_SUBAREA, new SubareaDetails(null, "Unscribed", "U"))
-    );
+  void featureIds_whenSubareaHasFeature_thenReturnsBlockAndSubareaFeatureIds() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     assertThat(operation.featureIds()).containsExactlyInAnyOrder(BLOCK_FEATURE_ID, FIRST_SUBAREA_FEATURE_ID);
   }
 
   @Test
+  void featureIds_whenSubareaHasNoFeature_thenItIsOmitted() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, new SubareaDetails(null, "Unscribed", "U"));
+
+    assertThat(operation.featureIds()).containsExactly(BLOCK_FEATURE_ID);
+  }
+
+  @Test
   void organisationIds() {
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     assertThat(operation.organisationUnitIds()).isEmpty();
   }
 
   @Test
-  void build_whenEndedSubareaRepeated_thenDeduplicated() {
+  void build() {
     var operation = LicenceOperation.newSubareaEndOperation()
         .withBlockFeatureId(BLOCK_FEATURE_ID)
-        .withEndedSubareas(List.of(FIRST_SUBAREA, FIRST_SUBAREA, SECOND_SUBAREA))
+        .withEndedSubarea(FIRST_SUBAREA)
         .build();
 
-    var expected = new SubareaEndOperation(operation.id(), BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA));
-    assertThat(operation).isEqualTo(expected);
-  }
-
-  @Test
-  void build_whenEndedSubareasNotGiven_thenEmpty() {
-    var operation = LicenceOperation.newSubareaEndOperation()
-        .withBlockFeatureId(BLOCK_FEATURE_ID)
-        .build();
-
-    var expected = new SubareaEndOperation(operation.id(), BLOCK_FEATURE_ID, List.of());
+    var expected = new SubareaEndOperation(operation.id(), BLOCK_FEATURE_ID, FIRST_SUBAREA);
     assertThat(operation).isEqualTo(expected);
   }
 
@@ -133,10 +109,7 @@ class SubareaEndOperationTest {
           "type": "subarea-end",
           "id": "00000000-0000-0000-0000-000000000001",
           "blockFeatureId": "%s",
-          "endedSubareas": [
-            {"featureId": "%s", "name": "Subarea A", "shortName": "A"},
-            {"featureId": null, "name": null, "shortName": "U"}
-          ]
+          "endedSubarea": {"featureId": "%s", "name": "Subarea A", "shortName": "A"}
         }""".formatted(BLOCK_FEATURE_ID, FIRST_SUBAREA_FEATURE_ID);
 
     var operation = JsonMapper.builder().findAndAddModules().build().readValue(json, LicenceOperation.class);
@@ -144,7 +117,7 @@ class SubareaEndOperationTest {
     var expected = new SubareaEndOperation(
         UUID.fromString("00000000-0000-0000-0000-000000000001"),
         BLOCK_FEATURE_ID,
-        List.of(FIRST_SUBAREA, new SubareaDetails(null, null, "U"))
+        FIRST_SUBAREA
     );
     assertThat(operation).isEqualTo(expected);
   }
@@ -152,7 +125,7 @@ class SubareaEndOperationTest {
   @Test
   void applyState() {
     var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA, SECOND_SUBAREA));
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     var result = operation.applyState(state);
 
@@ -161,9 +134,9 @@ class SubareaEndOperationTest {
   }
 
   @Test
-  void doInputsMatchPreviousStateOutputs_whenEndedSubareasHeldOnBlock_thenTrue() {
+  void doInputsMatchPreviousStateOutputs_whenEndedSubareaHeldOnBlock_thenTrue() {
     var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     var result = operation.doInputsMatchPreviousStateOutputs(state);
 
@@ -173,7 +146,7 @@ class SubareaEndOperationTest {
   @Test
   void doInputsMatchPreviousStateOutputs_whenEndedSubareaNotHeld_thenFalse() {
     var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(SECOND_SUBAREA));
-    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
     var result = operation.doInputsMatchPreviousStateOutputs(state);
 

@@ -1,6 +1,5 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.operation;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -12,25 +11,25 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 
 /**
- * Subareas leaving a block the licence keeps.
+ * A subarea leaving a block the licence keeps.
  *
- * @param blockFeatureId the block the subareas sat on
- * @param endedSubareas the subareas ended
+ * @param blockFeatureId the block the subarea sat on
+ * @param endedSubarea the subarea ended
  */
 public record SubareaEndOperation(
     UUID id,
     UUID blockFeatureId,
-    List<SubareaDetails> endedSubareas
+    SubareaDetails endedSubarea
 ) implements HiddenLicenceOperation, GeospatialLicenceOperation {
 
   public SubareaEndOperation {
     Objects.requireNonNull(id, "id must not be null");
     Objects.requireNonNull(blockFeatureId, "blockFeatureId must not be null");
-    endedSubareas = endedSubareas == null ? List.of() : List.copyOf(endedSubareas);
+    Objects.requireNonNull(endedSubarea, "endedSubarea must not be null");
   }
 
-  public SubareaEndOperation(UUID blockFeatureId, List<SubareaDetails> endedSubareas) {
-    this(UUID.randomUUID(), blockFeatureId, endedSubareas);
+  public SubareaEndOperation(UUID blockFeatureId, SubareaDetails endedSubarea) {
+    this(UUID.randomUUID(), blockFeatureId, endedSubarea);
   }
 
   @Override
@@ -40,7 +39,7 @@ public record SubareaEndOperation(
 
   @Override
   public String displayName() {
-    return "Subareas ended";
+    return "Subarea ended";
   }
 
   @Override
@@ -50,39 +49,37 @@ public record SubareaEndOperation(
 
   @Override
   public LicencePositionState applyState(LicencePositionState licencePositionState) {
-    return licencePositionState.withoutSubareas(blockFeatureId, endedSubareas);
+    return licencePositionState.withoutSubareas(blockFeatureId, List.of(endedSubarea));
   }
 
   @Override
   public Set<UUID> featureIds() {
-    return Stream.concat(Stream.of(blockFeatureId), SubareaDetails.featureIds(endedSubareas).stream())
+    return Stream.concat(Stream.of(blockFeatureId), SubareaDetails.featureIds(List.of(endedSubarea)).stream())
         .collect(Collectors.toSet());
   }
 
   @Override
   public boolean doInputsMatchPreviousStateOutputs(LicencePositionState licencePositionState) {
-    return licencePositionState.hasFeatures(List.of(blockFeatureId), endedSubareas);
+    return licencePositionState.hasFeatures(List.of(blockFeatureId), List.of(endedSubarea));
   }
 
   public static class Builder {
 
     private UUID blockFeatureId;
-    private Collection<SubareaDetails> endedSubareas;
+    private SubareaDetails endedSubarea;
 
     public Builder withBlockFeatureId(UUID blockFeatureId) {
       this.blockFeatureId = blockFeatureId;
       return this;
     }
 
-    public Builder withEndedSubareas(Collection<SubareaDetails> endedSubareas) {
-      this.endedSubareas = endedSubareas;
+    public Builder withEndedSubarea(SubareaDetails endedSubarea) {
+      this.endedSubarea = endedSubarea;
       return this;
     }
 
     public SubareaEndOperation build() {
-      return new SubareaEndOperation(
-          blockFeatureId,
-          endedSubareas == null ? List.of() : endedSubareas.stream().distinct().toList());
+      return new SubareaEndOperation(blockFeatureId, endedSubarea);
     }
   }
 }

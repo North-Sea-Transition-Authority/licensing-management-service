@@ -1304,11 +1304,11 @@ class LicencePositionSpatialServiceTest {
 
   private static LicenceOperation subareaEndOn(
       UUID blockFeatureId,
-      SubareaDetails... subareas
+      SubareaDetails subarea
   ) {
     return LicenceOperation.newSubareaEndOperation()
         .withBlockFeatureId(blockFeatureId)
-        .withEndedSubareas(List.of(subareas))
+        .withEndedSubarea(subarea)
         .build();
   }
 
@@ -1393,7 +1393,7 @@ class LicencePositionSpatialServiceTest {
             .build(),
         LicenceOperation.newSubareaEndOperation()
             .withBlockFeatureId(BLOCK_30_1.getId())
-            .withEndedSubareas(List.of(subarea))
+            .withEndedSubarea(subarea)
             .build()
     );
   }

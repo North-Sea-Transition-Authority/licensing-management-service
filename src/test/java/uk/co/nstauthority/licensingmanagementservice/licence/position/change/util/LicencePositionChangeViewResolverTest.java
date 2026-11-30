@@ -1962,7 +1962,7 @@ class LicencePositionChangeViewResolverTest {
             .build(),
         LicenceOperation.newSubareaEndOperation()
             .withBlockFeatureId(FIRST_FEATURE_ID)
-            .withEndedSubareas(List.of(new SubareaDetails(SECOND_FEATURE_ID, "Subarea A", "A")))
+            .withEndedSubarea(new SubareaDetails(SECOND_FEATURE_ID, "Subarea A", "A"))
             .build()
     );
   }

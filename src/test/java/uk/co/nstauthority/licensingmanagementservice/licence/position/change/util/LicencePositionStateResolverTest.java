@@ -558,7 +558,7 @@ class LicencePositionStateResolverTest {
         SECOND_POSITION,
         LicenceOperation.newSubareaEndOperation()
             .withBlockFeatureId(blockId)
-            .withEndedSubareas(List.of(subarea))
+            .withEndedSubarea(subarea)
             .build()
     );
 
@@ -758,7 +758,10 @@ class LicencePositionStateResolverTest {
         LicenceOperation.newBlockEndOperation().withEndedFeatureIds(Set.of(UUID.randomUUID())).build(),
         LicenceOperation.newSubAreaOperation().withBlockFeatureId(UUID.randomUUID()).build(),
         LicenceOperation.newSubareaCreateOperation().withBlockFeatureId(UUID.randomUUID()).build(),
-        LicenceOperation.newSubareaEndOperation().withBlockFeatureId(UUID.randomUUID()).build()
+        LicenceOperation.newSubareaEndOperation()
+            .withBlockFeatureId(UUID.randomUUID())
+            .withEndedSubarea(new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"))
+            .build()
     );
   }
 }

@@ -185,9 +185,9 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
                 "SET_EQUITY", "Set equity",
                 "TRANSFER_EQUITY", "Transfer equity",
                 "PARTIAL_SURRENDER", "Partial surrender",
-                "LICENSEE", "Licensee change",
-                "STORAGE_OPERATOR", "Storage operator change",
-                "EXPLORATION_OPERATOR", "Exploration operator change")),
+                "LICENSEE", "Licensee",
+                "STORAGE_OPERATOR", "Storage operator",
+                "EXPLORATION_OPERATOR", "Exploration operator")),
             model().attribute("backLinkUrl", LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correction, licencePosition.getId())));
   }
 
@@ -206,10 +206,10 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
             status().isOk(),
             view().name(VIEW_NAME),
             model().attribute("changeTypeOptions", Map.of(
-                "ADMINISTRATOR", "Administrator change",
+                "ADMINISTRATOR", "Licence administrator",
                 "PARTIAL_SURRENDER", "Partial surrender",
                 "SUBAREA", "Subarea change",
-                "LICENSEE", "Licensee change",
+                "LICENSEE", "Licensee",
                 "SUBAREA_SET_EQUITY", "Subarea set equity change")),
             model().attribute("subareaSetEquityChangeType", AddPositionChangeType.SUBAREA_SET_EQUITY.name()),
             model().attribute("subareaOptions", SUBAREA_OPTIONS));
@@ -702,10 +702,10 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
             model().attribute(
                 "changeTypeOptions",
                 Map.of(
-                    "ADMINISTRATOR", "Administrator change",
+                    "ADMINISTRATOR", "Licence administrator",
                     "PARTIAL_SURRENDER", "Partial surrender",
                     "SUBAREA", "Subarea change",
-                    "LICENSEE", "Licensee change",
+                    "LICENSEE", "Licensee",
                     "SUBAREA_SET_EQUITY", "Subarea set equity change",
                     "SUBAREA_END", "Subarea end change"
                 )
@@ -777,10 +777,10 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
             model().attribute(
                 "changeTypeOptions",
                 Map.of(
-                    "ADMINISTRATOR", "Administrator change",
+                    "ADMINISTRATOR", "Licence administrator",
                     "PARTIAL_SURRENDER", "Partial surrender",
                     "SUBAREA", "Subarea change",
-                    "LICENSEE", "Licensee change",
+                    "LICENSEE", "Licensee",
                     "SUBAREA_SET_EQUITY", "Subarea set equity change",
                     "SUBAREA_END", "Subarea end change"
                 )

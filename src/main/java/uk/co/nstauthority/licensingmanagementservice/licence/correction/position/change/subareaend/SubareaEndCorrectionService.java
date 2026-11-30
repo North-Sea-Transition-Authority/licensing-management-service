@@ -40,7 +40,7 @@ public class SubareaEndCorrectionService {
   }
 
   public boolean hasRelinquishedSubareas(CorrectionPosition correctionPosition) {
-    if (!AddPositionChangeType.SUBAREA_END.isAvailableFor(correctionPosition.correction().getLicence().getType())) {
+    if (!AddPositionChangeType.SUBAREA_END.isAvailableForCorrection(correctionPosition.correction().getLicence().getType())) {
       return false;
     }
     return !getRelinquishedSubareas(correctionPosition).isEmpty();

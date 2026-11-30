@@ -71,7 +71,7 @@ class LicenceAssignmentApplicationLicencesControllerTest extends AbstractControl
   }
 
   @Test
-  void submit_whenLicenceOfTypeAdded_thenRedirectToLicences() throws Exception {
+  void submit_whenLicenceOfTypeAdded_thenRedirectToTaskList() throws Exception {
     var licence = LicenceTestUtil.builder()
         .withId(1)
         .withLicenceType(LICENCE_TYPE)
@@ -87,8 +87,9 @@ class LicenceAssignmentApplicationLicencesControllerTest extends AbstractControl
                 .with(csrf())
         )
         .andExpect(status().is3xxRedirection())
-        .andExpect(redirectedUrl(ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class)
-            .render(LICENCE_TYPE))));
+        .andExpect(redirectedUrl(
+            "/licences/start-application/seaward-production/licence-assignment-application/task-list?licenceIds=1"
+        ));
   }
 
   @Test

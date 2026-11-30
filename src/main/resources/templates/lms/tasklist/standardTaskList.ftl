@@ -9,9 +9,10 @@
           <#list section.items() as item>
             <@fdsTaskList.taskListItem
               itemText=item.displayName()
-              itemUrl=springUrl(item.actionUrl())
+              itemUrl=item.actionUrl()?has_content?then(springUrl(item.actionUrl()), "")
               showTag=item.label()?has_content
               completed=item.label()?has_content && item.label().name() == 'COMPLETE'
+              cannotStart=item.label()?has_content && item.label().name() == 'CANNOT_START_YET'
               useNotCompletedLabels=true />
           </#list>
         </@fdsTaskList.taskListSection>

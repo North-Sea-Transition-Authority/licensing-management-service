@@ -215,7 +215,7 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Administrator change has already been added to this position")));
+            Collections.singletonList("Licence administrator has already been added to this position")));
   }
 
   @Test
@@ -255,7 +255,7 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Licensee change has already been added to this position")));
+            Collections.singletonList("Licensee has already been added to this position")));
   }
 
   @ParameterizedTest
@@ -314,7 +314,7 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Storage operator change has already been added to this position")));
+            Collections.singletonList("Storage operator has already been added to this position")));
   }
 
   @ParameterizedTest
@@ -373,7 +373,7 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Exploration operator change has already been added to this position")));
+            Collections.singletonList("Exploration operator has already been added to this position")));
   }
 
   @ParameterizedTest

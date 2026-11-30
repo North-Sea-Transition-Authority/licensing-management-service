@@ -124,6 +124,9 @@ public class LicencePositionAddChangeController {
           .renderForPosition(correctionPosition, form.getSubarea()));
       case SUBAREA_END -> ReverseRouter.redirect(on(LicencePositionSubareaEndController.class)
           .renderForPosition(correctionPosition));
+      case SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST, FIELD_OPERATOR, FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA,
+           PRODUCING_AND_PRE_PRODUCING_AREA ->
+          throw new IllegalStateException("%s cannot be added in a correction".formatted(changeType));
     };
   }
 
@@ -157,7 +160,7 @@ public class LicencePositionAddChangeController {
       boolean hasRelinquishedSubareas
   ) {
     var availableChangeTypes = Arrays.stream(AddPositionChangeType.values())
-        .filter(changeType -> changeType.isAvailableFor(correction.getLicence().getType()))
+        .filter(changeType -> changeType.isAvailableForCorrection(correction.getLicence().getType()))
         .filter(changeType -> AddPositionChangeType.SUBAREA_END != changeType || hasRelinquishedSubareas)
         .toList();
 

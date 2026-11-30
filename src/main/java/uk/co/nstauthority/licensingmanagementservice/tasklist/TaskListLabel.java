@@ -4,6 +4,7 @@ public enum TaskListLabel {
 
   NOT_COMPLETE,
   COMPLETE,
+  CANNOT_START_YET,
   ;
 
   public static TaskListLabel notStartedOrComplete(boolean complete) {

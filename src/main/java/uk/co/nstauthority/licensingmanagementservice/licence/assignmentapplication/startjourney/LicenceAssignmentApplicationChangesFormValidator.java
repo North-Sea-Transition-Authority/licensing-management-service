@@ -3,7 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicat
 import org.springframework.stereotype.Service;
 import org.springframework.validation.Errors;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
-import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 
 @Service
 class LicenceAssignmentApplicationChangesFormValidator {
@@ -13,7 +13,7 @@ class LicenceAssignmentApplicationChangesFormValidator {
       Errors errors,
       LicenceType licenceType
   ) {
-    var changeTypeOptions = LicenceAssignmentChangeType.getOptions(licenceType);
+    var changeTypeOptions = AddPositionChangeType.getAssignmentOptions(licenceType);
     var changeTypes = form.getChangeTypes();
 
     if (changeTypes.isEmpty() || !changeTypeOptions.keySet().containsAll(changeTypes)) {

@@ -60,7 +60,8 @@ public class LicenceAssignmentApplicationLicencesController {
       return getModelAndView(licenceType, form, selectedLicences);
     }
 
-    return ReverseRouter.redirect(on(LicenceAssignmentApplicationLicencesController.class).render(licenceType));
+    return ReverseRouter.redirect(on(LicenceAssignmentApplicationTaskListController.class)
+        .render(licenceType, form.getLicenceIds(), List.of(), null));
   }
 
   private void verifyLicenceAssignmentCanBeStarted(LicenceType licenceType) {

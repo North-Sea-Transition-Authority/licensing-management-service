@@ -94,7 +94,7 @@ public record SubareaSetEquityOperation(
 
   @Override
   public PositionValidationError validate(PositionValidationContext positionValidationContext) {
-    if (!AddPositionChangeType.SUBAREA_SET_EQUITY.isAvailableFor(positionValidationContext.licenceType())) {
+    if (!AddPositionChangeType.SUBAREA_SET_EQUITY.isAvailableForCorrection(positionValidationContext.licenceType())) {
       return PositionValidationError.forPosition(
           positionValidationContext,
           SubareaEquityPositionRule.PRODUCTION_LICENCE_ONLY

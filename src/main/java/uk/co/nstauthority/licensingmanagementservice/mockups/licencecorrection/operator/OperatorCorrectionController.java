@@ -142,7 +142,7 @@ public class OperatorCorrectionController {
 
   private static Map<String, String> changeTypeOptions(MockOperatorType operatorType) {
     var availableChangeTypes = Arrays.stream(AddPositionChangeType.values())
-        .filter(changeType -> changeType.isAvailableFor(operatorType.getLicenceType()))
+        .filter(changeType -> changeType.isAvailableForCorrection(operatorType.getLicenceType()))
         .toList();
     var options = new LinkedHashMap<>(DisplayableEnumOptionUtil.getDisplayableOptions(availableChangeTypes));
     options.put(OPERATOR_CHANGE_TYPE, "%s change".formatted(operatorType.getDisplayName()));

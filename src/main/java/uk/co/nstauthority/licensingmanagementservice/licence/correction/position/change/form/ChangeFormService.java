@@ -94,7 +94,7 @@ public class ChangeFormService {
   private static ChangeFormHandler<?> checkAvailable(LicenceCorrection correction, ChangeFormHandler<?> handler) {
     var licenceType = correction.getLicence().getType();
 
-    if (!handler.changeType().isAvailableFor(licenceType)) {
+    if (!handler.changeType().isAvailableForCorrection(licenceType)) {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN,
           "%s is not available for %s licences".formatted(handler.changeType(), licenceType)

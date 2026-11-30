@@ -19,9 +19,10 @@ schedule** — governs how application rows point at schedule rows (§7).
 
 | Term | Meaning |
 |---|---|
-| **Application** | A request from a licensee to change something about a licence. LMS has exactly two types (§3). |
+| **Application** | A request from a licensee to change something about a licence. LMS has three types (§3). |
 | **Extension and amendment application** (EAA) | "I want to extend a term, phase or work programme activity due date, or amend a work programme activity." An `applications` row with `application_type = 'SCHEDULE_AMENDMENT_APPLICATION'`. Referred to in code and table names as *SWP* (schedule work programme). |
 | **Continuation application** (CA) | "I want to continue into the next term or phase of my production licence." An `applications` row with `application_type = 'CONTINUATION_APPLICATION'`. |
+| **Licence assignment application** | "I want to change the licensees, equity, beneficial interests or operators on a licence." Covers one or more licences of one licence type. An `applications` row with `application_type = 'LICENCE_ASSIGNMENT_APPLICATION'` (§3.1). |
 | **Application version** (a.k.a. *application detail*) | The mutable part of an application — status, timestamps, responsible organisation, and all the answers given in the journey. One `application_details` row per version; there is one until an update is requested (§11.1). |
 | **Request** | A single thing being asked for within an application — one term extension, one work programme activity amendment, one requirement answer. Each has its own table. |
 | **Record of decision** (ROD) | The regulator's recorded outcome for an extension and amendment application. Lives in the `swp_record_of_decision*` tables (§5.7). |
@@ -29,8 +30,8 @@ schedule** — governs how application rows point at schedule rows (§7).
 
 Three structural facts drive almost every query:
 
-1. **Both application types share two central tables.** `applications` and `application_details`
-   hold every column the two types have in common, with an `application_type` column saying
+1. **All application types share two central tables.** `applications` and `application_details`
+   hold every column the types have in common, with an `application_type` column saying
    which type a row is. Columns only one type uses live in that type's own table, which shares
    its id with the central row (§2).
 2. **The application row is thin; the detail row holds the state.** This mirrors the
@@ -65,7 +66,7 @@ Three structural facts drive almost every query:
                        request + decision tables (§5)                requirement tables (§6)
 ```
 
-- Every application, of either type, is one `applications` row and one or more
+- Every application, of any type, is one `applications` row and one or more
   `application_details` rows. `application_type` on both says which type it is (§3).
 - Columns that only one type uses live in a **type-specific table that shares its id** with the
   central row: an extension and amendment detail's extra columns are in
@@ -73,12 +74,15 @@ Three structural facts drive almost every query:
   `licence_continuation_application_details`, under the same id as the `application_details`
   row. Continuation applications have no extra application-level columns, so there is no
   continuation table at that level.
-- Every application has a licence (`applications.licence_id`). Applications that relate to a
-  licence schedule, which today is both types, also have a `schedule_applications` row, under
+- Every extension and amendment or continuation application has a licence
+  (`applications.licence_id`). A licence assignment application covers several licences, so its
+  `licence_id` is null and its licences are in `licence_assignment_application_licences`
+  (§3.1, §11.3). Applications that relate to a
+  licence schedule, which today is every type except licence assignment, also have a `schedule_applications` row, under
   the same id, holding the schedule and `submitted_licence_schedule_detail_id`, a nullable
   pointer to the schedule version the application was most recently submitted against (§7.1). The
   schedule hangs off `licence_schedules`, **not** off a schedule version. A licence with no
-  schedule cannot have either type of application.
+  schedule cannot have either of those types of application.
 - Every journey answer lives in a child table keyed on the **application detail** id, except
   the two external contributor tables, which key on the **application** id so that a team and
   its membership survive across application versions (§9). Child tables keyed on a detail
@@ -94,12 +98,15 @@ flowchart TB
     LIC["<b>licences</b><br/>id · type · licence_reference"]
     LS["<b>licence_schedules</b><br/>id · licence_id<br/><i>stable anchor, carries no application data</i>"]
     LSD["<b>licence_schedule_details</b><br/>id · licence_schedule_id · status<br/>created_instant · created_by_wua_id · applied_instant · applied_by_wua_id<br/><i>one row per schedule version</i>"]
-    APP["<b>applications</b><br/>id · application_type · licence_id · application_reference · withdrawal_reason · withdrawn_datetime<br/><i>both types — thin root</i>"]
+    APP["<b>applications</b><br/>id · application_type · licence_id · application_reference · withdrawal_reason · withdrawn_datetime<br/><i>all types — thin root; licence_id null for licence assignment</i>"]
     SA["<b>schedule_applications</b><br/>id · licence_schedule_id · submitted_licence_schedule_detail_id<br/><i>same id as the application; both current types</i>"]
     SWPA["<b>schedule_work_programme_applications</b><br/>id · steward_wua_id<br/><i>same id as the application; extension and amendment, once a steward is allocated</i>"]
-    AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, both types</i>"]
+    AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
     LCAD["<b>licence_continuation_application_details</b><br/>id · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
+    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/><i>same id as the detail; licence assignment</i>"]
+    LAAL["<b>licence_assignment_application_licences</b><br/>id · application_detail_id · licence_id · display_order<br/><i>one row per licence on the application</i>"]
+    LAAC["<b>licence_assignment_application_changes</b><br/>id · application_licence_id · change_type<br/><i>one row per change declared for that licence</i>"]
     ECSWP["<b>swp_external_contributor_request</b><br/><i>keyed on the application, not the detail</i>"]
     ECC["<b>licence_continuation_external_contributor_request</b><br/><i>keyed on the application, not the detail</i>"]
 
@@ -123,7 +130,7 @@ flowchart TB
 
     LIC -- "1 : 1" --> LS
     LS -- "1 : many — the schedule version chain" --> LSD
-    LIC -- "1 : many" --> APP
+    LIC -- "1 : many, except licence assignment" --> APP
     APP -- "1 : 1, both current types" --> SA
     SA -. "licence_schedule_id" .-> LS
     APP -- "1 : 0..1, extension and amendment" --> SWPA
@@ -132,6 +139,10 @@ flowchart TB
     APP -- "1 : 1" --> ECC
     AD -- "1 : 1, extension and amendment" --> SWPAD
     AD -- "1 : 1, continuation" --> LCAD
+    AD -- "1 : 1, licence assignment" --> LAAD
+    LAAD -- "1 : many" --> LAAL
+    LAAL -- "1 : many" --> LAAC
+    LAAL -. "licence_id" .-> LIC
     SWPAD -- "1 : many" --> EAA
     LCAD -- "1 : many" --> CONT
     SA -. "submitted_licence_schedule_detail_id<br/>(set on each submission)" .-> LSD
@@ -139,7 +150,7 @@ flowchart TB
 
 ---
 
-## 3. The two application types
+## 3. The application types
 
 The application type is stored as `TEXT` in `applications.application_type` and repeated in
 `application_details.application_type`. The two always agree: `application_details` has a
@@ -151,13 +162,58 @@ application_type)`. The same string also appears outside these tables, in the te
 |---|---|---|---|---|
 | `SCHEDULE_AMENDMENT_APPLICATION` | Licence and work programme extension and amendment application | `LMS/EAA/` | `schedule_work_programme_application_details` | Landward production, Seaward production, Carbon storage |
 | `CONTINUATION_APPLICATION` | Licence continuation application | `LMS/CA/` | `licence_continuation_application_details` | Landward production, Seaward production |
+| `LICENCE_ASSIGNMENT_APPLICATION` | Licence assignment application | None yet: no assignment application can be submitted | `licence_assignment_application_details` | Landward production, Seaward production, Carbon storage |
 
 Note the mismatch between the stored name and everything user-facing: the value is
 `SCHEDULE_AMENDMENT_APPLICATION`, the reference prefix is `EAA`, the table prefix is `swp`,
 and the display name is "extension and amendment". All four refer to the same thing.
 
-Both types are additionally behind release feature flags, so availability in a given
+All types are additionally behind release feature flags, so availability in a given
 environment is not a property of the data.
+
+### 3.1 Licence assignment application
+
+A licence assignment application uses the same central rows as the other two types, with
+`application_type = 'LICENCE_ASSIGNMENT_APPLICATION'`:
+
+- one `applications` row. **`licence_id` is null**, because the application covers one or more
+  licences, held in `licence_assignment_application_licences` instead (§11.3).
+  `application_reference` is null: no assignment application can be submitted yet.
+- **no** `schedule_applications` row. The application is not made against a schedule, so
+  nothing in §7 applies to it.
+- one `application_details` row, written when the applicant starts the application, with
+  `version_number` 1, `status` `DRAFT`, `created_datetime`, `created_by_wua_id` and
+  `responsible_organisation_unit_id` set. The status is only ever `DRAFT` today.
+
+```
+licence_assignment_application_details              (same id as the application detail)
+  id                   UUID PK → application_details.id
+  licence_type         TEXT NOT NULL   one of the licence types in the table above
+  applicant_reference  TEXT NOT NULL   the applicant's own reference, not the NSTA reference
+  planned_date         DATE NOT NULL   when the applicant plans the change to take effect
+
+licence_assignment_application_licences             one row per licence on the application
+  id                     UUID PK
+  application_detail_id  UUID NOT NULL → licence_assignment_application_details.id  (FK enforced)
+  licence_id             INTEGER NOT NULL → licences.id                              (FK enforced)
+  display_order          INTEGER NOT NULL   1, 2, 3… in the order the applicant listed them
+  UNIQUE (application_detail_id, licence_id)
+
+licence_assignment_application_changes              one row per change declared for a licence
+  id                      UUID PK
+  application_licence_id  UUID NOT NULL → licence_assignment_application_licences.id  (FK enforced)
+  change_type             TEXT NOT NULL   e.g. LICENSEE, ADMINISTRATOR, FIELD_OPERATOR
+  UNIQUE (application_licence_id, change_type)
+```
+
+Every licence on the application is of the detail's `licence_type`. That is enforced in
+application code, not by a database constraint.
+
+When the applicant changes the licence list on a draft, rows for licences still listed are kept
+under the same id, rows for licences taken off are **physically deleted** together with their
+`licence_assignment_application_changes` rows, and new licences get new rows. Changing the
+selected changes for a licence works the same way. A licence with no change rows has had no
+changes declared yet.
 
 ---
 
@@ -272,10 +328,10 @@ An extension and amendment application is spread over the central tables, shared
 continuation applications, and its own type-specific tables, joined on id:
 
 ```
-applications                                          (both types)
+applications                                          (all types)
   id                                   UUID PK
   application_type                     TEXT NOT NULL  'SCHEDULE_AMENDMENT_APPLICATION'
-  licence_id                           INTEGER NOT NULL → licences.id  (the schedule's licence, §11.3)
+  licence_id                           INTEGER        → licences.id  (always set for this type: the schedule's licence, §11.3)
   application_reference                TEXT           UNIQUE, null until submission
   withdrawal_reason                    TEXT           always null for this type today (§4)
   withdrawn_datetime                   TIMESTAMPTZ    always null for this type today (§4)
@@ -296,7 +352,7 @@ allocated**, and reallocating updates it in place. No row means no steward: join
 left join.
 
 ```
-application_details                                   (both types)
+application_details                                   (all types)
   id                                   UUID PK
   application_id                       UUID NOT NULL  → applications.id
   application_type                     TEXT NOT NULL  'SCHEDULE_AMENDMENT_APPLICATION'
@@ -1023,22 +1079,28 @@ including the original submitted one, shows the new reference once it is submitt
 Two consequences: a `DELETED` draft never consumes a number, and references are allocated at
 submission time, so their order matches `submitted_datetime`, not the creation timestamp.
 
-### 11.3 `applications.licence_id` repeats the schedule's licence
+### 11.3 `applications.licence_id` repeats the schedule's licence, or is null
 
-Every application has a licence, so `applications.licence_id` is `NOT NULL`. For the two
-current types the application also has a schedule, and the schedule belongs to a licence
+`applications.licence_id` is nullable. For licence assignment applications it is always null,
+because one application covers several licences. Their licences are the
+`licence_assignment_application_licences` rows for the application detail (§3.1). A query that
+inner joins `applications` to `licences` on `licence_id` silently drops every licence
+assignment application, so filter on `application_type` or left join.
+
+For extension and amendment and continuation applications it is always set. Those applications
+also have a schedule, and the schedule belongs to a licence
 (`licence_schedules.licence_id`), so the licence is recorded twice. The two always agree: the
 licence is set from the schedule whenever the schedule is set, and neither changes after the
 application is created. That is enforced in application code, not by a database constraint.
 
-Use `applications.licence_id` to find an application's licence. Going through
-`schedule_applications` and `licence_schedules` gives the same answer for today's types but
-returns nothing for a future type that has no schedule.
+Use `applications.licence_id` to find the licence of one of these applications. Going through
+`schedule_applications` and `licence_schedules` gives the same answer for them but returns
+nothing for a licence assignment application, which has no schedule.
 
 ### 11.4 Foreign keys say which level, not always which type
 
 Every child table's foreign key column is named for what it points at:
-`application_detail_id` for the thirteen tables keyed on a detail, and `application_id` for the
+`application_detail_id` for the fourteen tables keyed on a detail, and `application_id` for the
 two external contributor request tables keyed on an application (§9).
 
 The detail-level columns point at the **type-specific** detail table, so the database
@@ -1118,10 +1180,11 @@ holds the same data columns plus:
 - `rev` — revision number, FK to `audit_revisions.rev`
 - `revtype` — `0` = insert, `1` = update, `2` = delete
 
-The two type-specific detail tables are the exception. A change to an application version
+The three type-specific detail tables are the exception. A change to an application version
 writes one row to `application_details_aud`, carrying `revtype` and the shared columns, and one
-row to `schedule_work_programme_application_details_aud` or
-`licence_continuation_application_details_aud` with the same `rev` and `id`, carrying only the
+row to `schedule_work_programme_application_details_aud`,
+`licence_continuation_application_details_aud` or `licence_assignment_application_details_aud`
+with the same `rev` and `id`, carrying only the
 type-specific columns and **no `revtype`**. Join the two on `(rev, id)` to see a full version of
 a detail. `schedule_applications_aud` and `schedule_work_programme_applications_aud` do have
 their own `revtype`.
@@ -1162,7 +1225,7 @@ continuation applications withdrawn before the column existed; use this query fo
 
 ## 13. Reference: current columns per table
 
-### Both types
+### All types
 
 **`applications`**
 `id`, `application_type`, `licence_id`, `application_reference`, `withdrawal_reason`,
@@ -1250,3 +1313,14 @@ continuation applications withdrawn before the column existed; use this query fo
 
 **`licence_continuation_external_contributor_request`**
 `id`, `application_id`, `add_external_contributors`
+
+### Licence assignment
+
+**`licence_assignment_application_details`**
+`id`, `licence_type`, `applicant_reference`, `planned_date`
+
+**`licence_assignment_application_licences`**
+`id`, `application_detail_id`, `licence_id`, `display_order`
+
+**`licence_assignment_application_changes`**
+`id`, `application_licence_id`, `change_type`

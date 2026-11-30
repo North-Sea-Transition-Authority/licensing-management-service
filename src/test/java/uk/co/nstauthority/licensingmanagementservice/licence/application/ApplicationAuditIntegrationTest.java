@@ -11,6 +11,10 @@ import org.hibernate.persister.entity.AbstractEntityPersister;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplication;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
@@ -31,6 +35,10 @@ class ApplicationAuditIntegrationTest {
       ScheduleWorkProgrammeApplicationDetail.class,
       LicenceContinuationApplication.class,
       LicenceContinuationApplicationDetail.class,
+      LicenceAssignmentApplication.class,
+      LicenceAssignmentApplicationDetail.class,
+      LicenceAssignmentApplicationLicence.class,
+      LicenceAssignmentApplicationChange.class,
       ApplicationSchedule.class
   })
   void auditEntity_whenEntityIsAudited_thenEveryPersistentPropertyIsAudited(Class<?> entityClass) {

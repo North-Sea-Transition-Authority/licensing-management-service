@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -15,13 +16,17 @@ import org.hibernate.Session;
 import org.hibernate.SessionEventListener;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationRepository;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceSchedule;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
@@ -50,6 +55,47 @@ class ApplicationPersistenceIntegrationTest {
 
   @Autowired
   private LicenceContinuationApplicationDetailRepository licenceContinuationApplicationDetailRepository;
+
+  @Autowired
+  private LicenceAssignmentApplicationService licenceAssignmentApplicationService;
+
+  @Test
+  void createDraft_whenDetailIsReloaded_thenApplicationHasNoLicence() {
+    var detail = createAssignmentDraft();
+    entityManager.flush();
+    entityManager.clear();
+
+    var reloaded = licenceAssignmentApplicationService.findDetailById(detail.getId()).orElseThrow();
+
+    assertThat(Arrays.asList(
+        reloaded.getLicenceAssignmentApplication().getLicence(),
+        reloaded.getLicenceType(),
+        reloaded.getApplicantReference(),
+        reloaded.getPlannedDate()
+    )).containsExactly(null, LicenceType.SEAWARD_PRODUCTION, "My reference", LocalDate.of(2027, 3, 1));
+  }
+
+  @Test
+  void setLicences_whenLicenceWithChangesIsRemoved_thenOnlyTheSelectedLicenceRemains() {
+    var removedLicence = persistLicenceSchedule(9790).getLicence();
+    var keptLicence = persistLicenceSchedule(9791).getLicence();
+    var detail = createAssignmentDraft();
+    licenceAssignmentApplicationService.setLicences(detail, List.of(removedLicence, keptLicence));
+    licenceAssignmentApplicationService.setChangeTypes(
+        licenceAssignmentApplicationService.getLicences(detail).getFirst(),
+        List.of(AddPositionChangeType.LICENSEE)
+    );
+    entityManager.flush();
+
+    licenceAssignmentApplicationService.setLicences(detail, List.of(keptLicence));
+    entityManager.flush();
+    entityManager.clear();
+
+    var licenceIds = licenceAssignmentApplicationService.getLicences(detail).stream()
+        .map(applicationLicence -> applicationLicence.getLicence().getId())
+        .toList();
+    assertThat(licenceIds).containsExactly(keptLicence.getId());
+  }
 
   @Test
   void countByVersionNumberAndSubmittedDatetimeBetween_whenBothTypesSubmittedInYear_thenEachCountsOnlyItsOwnType() {
@@ -213,6 +259,16 @@ class ApplicationPersistenceIntegrationTest {
     var licenceSchedule = LicenceScheduleTestUtil.createLicenceSchedule(null, licence);
     entityManager.persist(licenceSchedule);
     return licenceSchedule;
+  }
+
+  private LicenceAssignmentApplicationDetail createAssignmentDraft() {
+    return licenceAssignmentApplicationService.createDraft(
+        LicenceType.SEAWARD_PRODUCTION,
+        10,
+        "My reference",
+        LocalDate.of(2027, 3, 1),
+        ServiceUserDetailTestUtil.newBuilder().build()
+    );
   }
 
   private ScheduleWorkProgrammeApplication persistExtensionApplication(LicenceSchedule licenceSchedule) {

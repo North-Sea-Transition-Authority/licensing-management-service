@@ -1,0 +1,160 @@
+package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
+
+@ExtendWith(MockitoExtension.class)
+class LicenceAssignmentApplicationServiceTest {
+
+  private static final Instant NOW = Instant.parse("2026-11-27T10:00:00Z");
+
+  @Mock
+  private LicenceAssignmentApplicationRepository licenceAssignmentApplicationRepository;
+
+  @Mock
+  private LicenceAssignmentApplicationDetailRepository licenceAssignmentApplicationDetailRepository;
+
+  @Mock
+  private LicenceAssignmentApplicationLicenceRepository licenceAssignmentApplicationLicenceRepository;
+
+  @Mock
+  private LicenceAssignmentApplicationChangeRepository licenceAssignmentApplicationChangeRepository;
+
+  @Captor
+  private ArgumentCaptor<List<LicenceAssignmentApplicationLicence>> applicationLicencesCaptor;
+
+  @Captor
+  private ArgumentCaptor<List<LicenceAssignmentApplicationChange>> changesCaptor;
+
+  private LicenceAssignmentApplicationService licenceAssignmentApplicationService;
+
+  private final LicenceAssignmentApplicationDetail detail = new LicenceAssignmentApplicationDetail();
+
+  @BeforeEach
+  void setUp() {
+    licenceAssignmentApplicationService = new LicenceAssignmentApplicationService(
+        licenceAssignmentApplicationRepository,
+        licenceAssignmentApplicationDetailRepository,
+        licenceAssignmentApplicationLicenceRepository,
+        licenceAssignmentApplicationChangeRepository,
+        Clock.fixed(NOW, ZoneId.of("UTC"))
+    );
+  }
+
+  @Test
+  void createDraft() {
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+    var application = new LicenceAssignmentApplication();
+    when(licenceAssignmentApplicationRepository.save(any(LicenceAssignmentApplication.class))).thenReturn(application);
+    when(licenceAssignmentApplicationDetailRepository.save(any(LicenceAssignmentApplicationDetail.class)))
+        .then(returnsFirstArg());
+
+    var result = licenceAssignmentApplicationService.createDraft(
+        LicenceType.SEAWARD_PRODUCTION,
+        10,
+        "My reference",
+        LocalDate.of(2027, 3, 1),
+        user
+    );
+
+    var expected = new LicenceAssignmentApplicationDetail();
+    expected.setLicenceAssignmentApplication(application);
+    expected.setVersionNumber(1);
+    expected.setStatus(ApplicationStatus.DRAFT);
+    expected.setCreatedDatetime(NOW);
+    expected.setCreatedByWuaId(user.wuaId());
+    expected.setResponsibleOrganisationUnitId(10);
+    expected.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    expected.setApplicantReference("My reference");
+    expected.setPlannedDate(LocalDate.of(2027, 3, 1));
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void setLicences_whenSelectionChanges_thenRemovedLicencesAndTheirChangesAreDeletedAndOrderFollowsSelection() {
+    var removedLicence = licence(1);
+    var keptLicence = licence(2);
+    var addedLicence = licence(3);
+    var removedApplicationLicence = applicationLicence(removedLicence, 1);
+    var keptApplicationLicence = applicationLicence(keptLicence, 2);
+    var removedChange = new LicenceAssignmentApplicationChange(
+        removedApplicationLicence,
+        AddPositionChangeType.LICENSEE
+    );
+    when(licenceAssignmentApplicationLicenceRepository.findAllByApplicationDetailOrderByDisplayOrder(detail))
+        .thenReturn(List.of(removedApplicationLicence, keptApplicationLicence));
+    when(licenceAssignmentApplicationChangeRepository.findAllByApplicationLicenceIn(List.of(removedApplicationLicence)))
+        .thenReturn(List.of(removedChange));
+
+    licenceAssignmentApplicationService.setLicences(detail, List.of(addedLicence, keptLicence, addedLicence));
+
+    verify(licenceAssignmentApplicationChangeRepository).deleteAll(List.of(removedChange));
+    verify(licenceAssignmentApplicationLicenceRepository).deleteAll(List.of(removedApplicationLicence));
+    verify(licenceAssignmentApplicationLicenceRepository).saveAll(applicationLicencesCaptor.capture());
+    assertThat(applicationLicencesCaptor.getValue())
+        .usingRecursiveFieldByFieldElementComparator()
+        .containsExactly(applicationLicence(addedLicence, 1), applicationLicence(keptLicence, 2));
+    assertThat(applicationLicencesCaptor.getValue().get(1)).isSameAs(keptApplicationLicence);
+  }
+
+  @Test
+  void setChangeTypes_whenSelectionChanges_thenUnselectedAreDeletedAndOnlyNewOnesAreAdded() {
+    var applicationLicence = applicationLicence(licence(1), 1);
+    var administratorChange = new LicenceAssignmentApplicationChange(
+        applicationLicence,
+        AddPositionChangeType.ADMINISTRATOR
+    );
+    var licenseeChange = new LicenceAssignmentApplicationChange(applicationLicence, AddPositionChangeType.LICENSEE);
+    when(licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence(applicationLicence))
+        .thenReturn(List.of(administratorChange, licenseeChange));
+
+    licenceAssignmentApplicationService.setChangeTypes(
+        applicationLicence,
+        List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.FIELD_OPERATOR)
+    );
+
+    verify(licenceAssignmentApplicationChangeRepository).deleteAll(List.of(administratorChange));
+    verify(licenceAssignmentApplicationChangeRepository).saveAll(changesCaptor.capture());
+    assertThat(changesCaptor.getValue())
+        .usingRecursiveFieldByFieldElementComparator()
+        .containsExactly(new LicenceAssignmentApplicationChange(
+            applicationLicence,
+            AddPositionChangeType.FIELD_OPERATOR
+        ));
+  }
+
+  private Licence licence(int id) {
+    return LicenceTestUtil.builder()
+        .withId(id)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+  }
+
+  private LicenceAssignmentApplicationLicence applicationLicence(Licence licence, int displayOrder) {
+    var applicationLicence = new LicenceAssignmentApplicationLicence(detail, licence);
+    applicationLicence.setDisplayOrder(displayOrder);
+    return applicationLicence;
+  }
+}

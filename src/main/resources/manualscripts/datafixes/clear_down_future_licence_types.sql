@@ -200,6 +200,15 @@ DELETE FROM lms.licence_transactions
 WHERE id IN (SELECT licence_transaction_id FROM future_positions)
   AND NOT EXISTS (SELECT 1 FROM lms.licence_positions lp WHERE lp.licence_transaction_id = licence_transactions.id);
 
+-- Licence assignment applications only offer licences of their own licence type, none of which is held back, so
+-- these remove any rows that would otherwise block deleting the licences
+
+DELETE FROM lms.licence_assignment_application_changes
+WHERE application_licence_id IN (
+  SELECT id FROM lms.licence_assignment_application_licences WHERE licence_id IN (SELECT id FROM future_licences)
+);
+DELETE FROM lms.licence_assignment_application_licences WHERE licence_id IN (SELECT id FROM future_licences);
+
 -- The licences
 
 DELETE FROM lms.licence_contact WHERE licence_id IN (SELECT id FROM future_licences);

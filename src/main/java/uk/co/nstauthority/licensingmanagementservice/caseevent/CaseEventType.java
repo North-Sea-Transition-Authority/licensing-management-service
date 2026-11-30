@@ -12,6 +12,7 @@ public enum CaseEventType implements Displayable {
   DSP_UPLOADED("DSP uploaded"),
   DSP_CORRECTED("DSP corrected"),
   DSP_ADDENDUM_UPLOADED("DSP addendum uploaded"),
+  DSP_ADDENDUM_CORRECTED("DSP addendum corrected"),
   STEWARD_ALLOCATED("Steward allocated");
 
   private final String displayName;

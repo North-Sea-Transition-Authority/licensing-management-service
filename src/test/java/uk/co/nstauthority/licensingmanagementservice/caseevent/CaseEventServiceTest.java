@@ -29,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseAlloc
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
@@ -440,6 +441,61 @@ class CaseEventServiceTest {
     );
     assertThat(result.get(0).files().keySet())
         .containsExactly(CaseEventService.REPLACED_DSP_KEY, CaseEventService.CORRECTED_DSP_KEY);
+  }
+
+  @Test
+  void getCaseEventViews_whenAddendumCorrectedEvent_thenUsesAddendumLabels() {
+    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
+    var replacedFile = ApplicationFileTestUtil.createUploadFile();
+    var correctedFile = ApplicationFileTestUtil.createUploadFile();
+    var dspCorrectedEvent = new CaseEvent(APPLICATION_ID,
+        CaseEventType.DSP_ADDENDUM_CORRECTED, eventInstant, new CaseEventUser(10L, null, false),
+        new DspAddendumCorrectedPayload(List.of(replacedFile.getId()), List.of(correctedFile.getId())));
+
+    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
+        .thenReturn(List.of(dspCorrectedEvent));
+    stubCaseManagerUser();
+    when(fileService.findAll(List.of(replacedFile.getId(), correctedFile.getId())))
+        .thenReturn(List.of(correctedFile, replacedFile));
+
+    var result = caseEventService.getCaseEventViews(application, fileId -> "/download/" + fileId);
+
+    assertThat(result.get(0).files().keySet())
+        .containsExactly(CaseEventService.REPLACED_DSP_ADDENDUM_KEY, CaseEventService.CORRECTED_DSP_ADDENDUM_KEY);
+  }
+
+  @Test
+  void getAddendumFileIdGroups_whenAddendumWasCorrected_keepsOrderAndReplacesTheCorrectedGroup() {
+    var first = List.of(UUID.randomUUID(), UUID.randomUUID());
+    var second = List.of(UUID.randomUUID());
+    var third = List.of(UUID.randomUUID());
+    var correctedSecond = List.of(UUID.randomUUID(), UUID.randomUUID());
+    var user = new CaseEventUser(10L, null, false);
+    var events = List.of(
+        new CaseEvent(APPLICATION_ID,
+            CaseEventType.DSP_ADDENDUM_CORRECTED, Instant.parse("2026-09-27T12:00:00Z"), user,
+            new DspAddendumCorrectedPayload(second, correctedSecond)),
+        new CaseEvent(APPLICATION_ID,
+            CaseEventType.DSP_ADDENDUM_UPLOADED, Instant.parse("2026-09-26T12:00:00Z"), user,
+            new DspAddendumUploadedPayload(third)),
+        new CaseEvent(APPLICATION_ID,
+            CaseEventType.DSP_CORRECTED, Instant.parse("2026-09-25T12:00:00Z"), user,
+            new DspCorrectedPayload(List.of(UUID.randomUUID()), List.of(UUID.randomUUID()))),
+        new CaseEvent(APPLICATION_ID,
+            CaseEventType.DSP_ADDENDUM_UPLOADED, Instant.parse("2026-09-24T12:00:00Z"), user,
+            new DspAddendumUploadedPayload(second)),
+        new CaseEvent(APPLICATION_ID,
+            CaseEventType.DSP_ADDENDUM_UPLOADED, Instant.parse("2026-09-23T12:00:00Z"), user,
+            new DspAddendumUploadedPayload(first)),
+        new CaseEvent(APPLICATION_ID,
+            CaseEventType.APPLICATION_SUBMITTED, Instant.parse("2026-09-22T12:00:00Z"), user, null));
+
+    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
+        .thenReturn(events);
+
+    var result = caseEventService.getAddendumFileIdGroups(application);
+
+    assertThat(result).containsExactly(first, correctedSecond, third);
   }
 
   @Test

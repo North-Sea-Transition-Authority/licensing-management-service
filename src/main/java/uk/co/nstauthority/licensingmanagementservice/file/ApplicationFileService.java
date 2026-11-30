@@ -75,8 +75,13 @@ public class ApplicationFileService {
   @Transactional
   public List<UploadedFile> moveFiles(ApplicationFileUsage from, ApplicationFileUsage to) {
     var uploadedFiles = getUploadedFiles(from);
-    uploadedFiles.forEach(uploadedFile -> fileService.updateUsage(uploadedFile, builder -> buildFileUsage(builder, to)));
+    uploadedFiles.forEach(uploadedFile -> moveFile(uploadedFile, to));
     return uploadedFiles;
+  }
+
+  @Transactional
+  public void moveFile(UploadedFile file, ApplicationFileUsage to) {
+    fileService.updateUsage(file, builder -> buildFileUsage(builder, to));
   }
 
   public List<UploadedFileForm> getUploadedFileForms(Collection<UUID> fileIds) {

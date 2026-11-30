@@ -31,6 +31,7 @@ import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.fivium.fileuploadlibrary.fds.UploadedFileForm;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
@@ -213,6 +214,67 @@ class UploadDspServiceTest {
   }
 
   @Test
+  void correctAddendum_movesEveryFileOfTheReplacedAddendumAndRecordsCaseEvent() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.DSP_UPLOADED)
+        .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    var replacedFile = addendumFile("2026-01-01T10:00:00Z");
+    var otherReplacedFile = addendumFile("2026-01-01T10:00:01Z");
+    var replaced = new DspAddendum(List.of(replacedFile, otherReplacedFile));
+    var corrected = new ArrayList<UploadedFileForm>(List.of(
+        FileUploadTestUtil.getUploadedFileFormWithDescription("corrected.pdf", "Corrected addendum")));
+
+    service.correctAddendum(application, replaced, corrected);
+
+    var inOrder = inOrder(applicationFileService, caseEventService);
+    var supersededUsage = UploadDspFileUsage.supersededAddendumFromApplication(application);
+    inOrder.verify(applicationFileService).moveFile(replacedFile, supersededUsage);
+    inOrder.verify(applicationFileService).moveFile(otherReplacedFile, supersededUsage);
+    inOrder.verify(applicationFileService)
+        .saveDocuments(UploadDspFileUsage.addendumFromApplication(application), corrected);
+    inOrder.verify(caseEventService).recordCaseEvent(
+        CaseEventType.DSP_ADDENDUM_CORRECTED,
+        application,
+        new DspAddendumCorrectedPayload(
+            List.of(replacedFile.getId(), otherReplacedFile.getId()), List.of(FileUploadTestUtil.FILE_ID))
+    );
+    assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
+  }
+
+  @Test
+  void getAddendums_groupsFilesByUploadInTheOrderOfTheCaseEvents() {
+    var application = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .build()
+        .getScheduleWorkProgrammeApplication();
+    var first = addendumFile("2026-01-01T10:00:00Z");
+    var firstSibling = addendumFile("2026-01-01T10:00:01Z");
+    var correctedSecond = addendumFile("2026-02-01T10:00:00Z");
+    var third = addendumFile("2026-01-03T10:00:00Z");
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application)))
+        .thenReturn(List.of(third, correctedSecond, first, firstSibling));
+    when(caseEventService.getAddendumFileIdGroups(application)).thenReturn(List.of(
+        List.of(first.getId(), firstSibling.getId()),
+        List.of(correctedSecond.getId()),
+        List.of(third.getId())));
+
+    var result = service.getAddendums(application);
+
+    assertThat(result).containsExactly(
+        new DspAddendum(List.of(first, firstSibling)),
+        new DspAddendum(List.of(correctedSecond)),
+        new DspAddendum(List.of(third)));
+  }
+
+  private static UploadedFile addendumFile(String uploadedAt) {
+    var file = ApplicationFileTestUtil.createUploadFile();
+    file.setUploadedAt(Instant.parse(uploadedAt));
+    return file;
+  }
+
+  @Test
   void addAddendum_filesAddendumsAndRecordsCaseEvent() {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
@@ -257,6 +319,7 @@ class UploadDspServiceTest {
         .thenReturn(List.of(file));
     var addendumId = UUID.randomUUID();
     var addendum = mock(UploadedFile.class);
+    when(caseEventService.getAddendumFileIdGroups(application)).thenReturn(List.of(List.of(addendumId)));
     when(addendum.getId()).thenReturn(addendumId);
     when(addendum.getName()).thenReturn("addendum.pdf");
     when(addendum.getDescription()).thenReturn("Addendum");
@@ -284,10 +347,12 @@ class UploadDspServiceTest {
             "Final decision paper"
         )),
         List.of(new CurrentDspView.DspAddendumView(
-            "addendum.pdf",
-            ReverseRouter.route(on(UploadDspController.class)
-                .downloadAddendum(addendumId, applicationDetail.getId(), null, null)),
-            "Addendum",
+            addendumId,
+            List.of(new CurrentDspView.DspFileView(
+                "addendum.pdf",
+                ReverseRouter.route(on(UploadDspController.class)
+                    .downloadAddendum(addendumId, applicationDetail.getId(), null, null)),
+                "Addendum")),
             uploader.displayName(),
             DateFormatUtil.convertToDisplayTextWithTime(uploadedAt)
         )),

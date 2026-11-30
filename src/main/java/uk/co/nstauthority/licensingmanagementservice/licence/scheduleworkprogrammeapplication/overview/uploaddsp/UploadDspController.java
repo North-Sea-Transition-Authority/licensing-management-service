@@ -3,7 +3,9 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -74,17 +76,19 @@ public class UploadDspController {
       RedirectAttributes redirectAttributes
   ) {
     var hasDsp = hasExistingDsp(applicationDetail);
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    var addendums = hasDsp ? uploadDspService.getAddendums(application) : List.<DspAddendum>of();
+    var addendumIds = addendums.stream().map(DspAddendum::id).toList();
     if (hasDsp) {
-      discardUnselectedFiles(form);
+      discardUnselectedFiles(form, addendumIds);
     }
     var valid = hasDsp
-        ? uploadDspFormValidator.isValidUpdate(form, bindingResult)
+        ? uploadDspFormValidator.isValidUpdate(form, addendumIds, bindingResult)
         : uploadDspFormValidator.isValid(form, bindingResult);
     if (!valid) {
       return getModelAndView(applicationDetail, form);
     }
 
-    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     String outcome;
     if (!hasDsp) {
       uploadDspService.uploadDsp(applicationDetail, form);
@@ -93,7 +97,13 @@ public class UploadDspController {
       uploadDspService.addAddendum(application, form);
       outcome = "addendum uploaded";
     } else {
-      uploadDspService.correctDsp(application, form);
+      var replacedAddendumIndex = form.getReplacedAddendumIndex(addendumIds);
+      if (replacedAddendumIndex.isPresent()) {
+        var index = replacedAddendumIndex.get();
+        uploadDspService.correctAddendum(application, addendums.get(index), form.getCorrectedAddendumFiles(index));
+      } else {
+        uploadDspService.correctDsp(application, form);
+      }
       outcome = "corrected";
     }
 
@@ -175,20 +185,41 @@ public class UploadDspController {
           controller -> controller.deleteFile(null, applicationDetail.getId(), null, null),
           "form.dspAddendums"
       );
+      var currentDsp = uploadDspService.getCurrentDsp(applicationDetail);
+      var addendumCount = currentDsp.addendums().size();
+      while (form.getCorrectedAddendums().size() < addendumCount) {
+        form.getCorrectedAddendums().add(new ArrayList<>());
+      }
+      var correctedAddendumUploads = IntStream.range(0, addendumCount)
+          .mapToObj(index -> fileControllerHelperService.fileUploadComponentAttributes(
+              form.getCorrectedAddendumFiles(index),
+              this.getClass(),
+              controller -> controller.downloadAddendum(null, applicationDetail.getId(), null, null),
+              controller -> controller.deleteFile(null, applicationDetail.getId(), null, null),
+              "form.correctedAddendums[%d]".formatted(index)
+          ))
+          .toList();
       modelAndView
           .addObject("addendumUploadAttributes", addendumUploadAttributes)
-          .addObject("currentDsp", uploadDspService.getCurrentDsp(applicationDetail))
+          .addObject("correctedAddendumUploads", correctedAddendumUploads)
+          .addObject("currentDsp", currentDsp)
           .addObject("dspActionOptions", UploadDspAction.getOptionsWithHintText());
     }
     return modelAndView;
   }
 
   // Both uploads share one page; only the chosen action's files are used, so drop the other's.
-  private static void discardUnselectedFiles(UploadDspForm form) {
+  private static void discardUnselectedFiles(UploadDspForm form, List<UUID> addendumIds) {
     if (form.getDspAction() == UploadDspAction.ADD_ADDENDUM) {
       form.setFinalDecisionSupportPapers(new ArrayList<>());
+      form.setCorrectedAddendums(new ArrayList<>());
     } else if (form.getDspAction() == UploadDspAction.CORRECT) {
       form.setDspAddendums(new ArrayList<>());
+      if (form.getReplacedAddendumIndex(addendumIds).isPresent()) {
+        form.setFinalDecisionSupportPapers(new ArrayList<>());
+      } else {
+        form.setCorrectedAddendums(new ArrayList<>());
+      }
     }
   }
 

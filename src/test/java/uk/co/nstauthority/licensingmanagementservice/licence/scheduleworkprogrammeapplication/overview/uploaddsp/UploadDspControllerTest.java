@@ -31,6 +31,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.validation.Errors;
+import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.fivium.fileuploadlibrary.fds.FileUploadComponentAttributes;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.fivium.fileuploadlibrary.fds.FileDeleteResponse;
@@ -199,7 +200,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
     var applicationDetail = buildApplicationDetail(applicationDetailId, ApplicationStatus.DSP_UPLOADED);
 
     setupPassingInterceptors(applicationDetail);
-    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), any(Errors.class)))
+    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), anyList(), any(Errors.class)))
         .thenReturn(true);
 
     mockMvc.perform(
@@ -216,12 +217,42 @@ class UploadDspControllerTest extends AbstractControllerTest {
   }
 
   @Test
+  void save_whenCorrectingAddendumAndValid_correctsOnlyThatAddendumAndRedirectsToOverview() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId, ApplicationStatus.DSP_UPLOADED);
+    var addendums = List.of(
+        new DspAddendum(List.of(new UploadedFile(UUID.randomUUID()))),
+        new DspAddendum(List.of(new UploadedFile(UUID.randomUUID()), new UploadedFile(UUID.randomUUID()))));
+    var addendumIds = addendums.stream().map(DspAddendum::id).toList();
+
+    setupPassingInterceptors(applicationDetail);
+    when(uploadDspService.getAddendums(applicationDetail.getScheduleWorkProgrammeApplication())).thenReturn(addendums);
+    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), eq(addendumIds), any(Errors.class)))
+        .thenReturn(true);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(UploadDspController.class)
+                .save(applicationDetailId, null, null, null, null)))
+                .param("dspAction", UploadDspAction.CORRECT.name())
+                .param("replaceTarget", addendumIds.get(1).toString())
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+            .renderOverview(applicationDetailId, null, null, null))));
+
+    verify(uploadDspService).correctAddendum(applicationDetail.getScheduleWorkProgrammeApplication(), addendums.get(1), List.of());
+    verify(uploadDspService, never()).correctDsp(any(ScheduleWorkProgrammeApplication.class), any(UploadDspForm.class));
+  }
+
+  @Test
   void save_whenAddendumActionAndValid_addsAddendumAndRedirectsToOverview() throws Exception {
     var applicationDetailId = UUID.randomUUID();
     var applicationDetail = buildApplicationDetail(applicationDetailId, ApplicationStatus.DSP_UPLOADED);
 
     setupPassingInterceptors(applicationDetail);
-    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), any(Errors.class)))
+    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), anyList(), any(Errors.class)))
         .thenReturn(true);
 
     mockMvc.perform(
@@ -245,8 +276,10 @@ class UploadDspControllerTest extends AbstractControllerTest {
     var applicationDetail = buildApplicationDetail(applicationDetailId, ApplicationStatus.DSP_UPLOADED);
 
     setupPassingInterceptors(applicationDetail);
-    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), any(Errors.class)))
+    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), anyList(), any(Errors.class)))
         .thenReturn(false);
+    when(uploadDspService.getCurrentDsp(applicationDetail))
+        .thenReturn(new CurrentDspView("15 March 2024", List.of(), List.of(), null));
     mockFileUploadComponentAttributes();
 
     mockMvc.perform(

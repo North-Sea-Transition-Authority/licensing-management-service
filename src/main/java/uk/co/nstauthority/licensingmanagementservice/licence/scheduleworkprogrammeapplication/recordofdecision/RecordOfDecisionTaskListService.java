@@ -9,7 +9,6 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
@@ -25,6 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspFileUsage;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
@@ -48,6 +48,7 @@ public class RecordOfDecisionTaskListService {
   private final ScheduleWorkProgrammeApplicationService scheduleWorkProgrammeApplicationService;
   private final ApplicationDecisionDetailService applicationDecisionDetailService;
   private final CaseEventService caseEventService;
+  private final UploadDspService uploadDspService;
 
   @Autowired
   public RecordOfDecisionTaskListService(
@@ -57,7 +58,8 @@ public class RecordOfDecisionTaskListService {
       EnergyPortalUserService energyPortalUserService,
       ScheduleWorkProgrammeApplicationService scheduleWorkProgrammeApplicationService,
       ApplicationDecisionDetailService applicationDecisionDetailService,
-      CaseEventService caseEventService
+      CaseEventService caseEventService,
+      UploadDspService uploadDspService
   ) {
     this.taskListSectionServices = taskListSectionServices;
     this.applicationFileService = applicationFileService;
@@ -66,6 +68,7 @@ public class RecordOfDecisionTaskListService {
     this.scheduleWorkProgrammeApplicationService = scheduleWorkProgrammeApplicationService;
     this.applicationDecisionDetailService = applicationDecisionDetailService;
     this.caseEventService = caseEventService;
+    this.uploadDspService = uploadDspService;
   }
 
   public List<TaskListSection> getTaskListSections(RecordOfDecisionTaskListContext context, ServiceUserDetail user) {
@@ -123,10 +126,8 @@ public class RecordOfDecisionTaskListService {
     var cards = new ArrayList<SummaryCard>();
     cards.add(SummaryCard.filesSummaryCardWithHeading(SIGNED_DSP_HEADING, fileViews));
 
-    var addendumFileViews = applicationFileService.getUploadedFiles(
-            UploadDspFileUsage.addendumFromApplication(applicationDetail.getScheduleWorkProgrammeApplication()))
+    var addendumFileViews = uploadDspService.getOrderedAddendumFiles(applicationDetail.getScheduleWorkProgrammeApplication())
         .stream()
-        .sorted(Comparator.comparing(UploadedFile::getUploadedAt))
         .map(file -> SummaryFileView.newFromUploadedFile(
             file.getKey(),
             file,

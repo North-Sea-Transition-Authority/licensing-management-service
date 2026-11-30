@@ -29,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspFileUsage;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspService;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryKeyValue;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryValueType;
@@ -65,6 +66,9 @@ class RecordOfDecisionTaskListServiceTest {
   @Mock
   private CaseEventService caseEventService;
 
+  @Mock
+  private UploadDspService uploadDspService;
+
   private RecordOfDecisionTaskListService recordOfDecisionTaskListService;
   private ScheduleWorkProgrammeApplicationDetail applicationDetail;
 
@@ -80,7 +84,8 @@ class RecordOfDecisionTaskListServiceTest {
         energyPortalUserService,
         scheduleWorkProgrammeApplicationService,
         applicationDecisionDetailService,
-        caseEventService);
+        caseEventService,
+        uploadDspService);
   }
 
   @Test
@@ -169,8 +174,7 @@ class RecordOfDecisionTaskListServiceTest {
     addendum.setName("addendum.pdf");
     when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of(uploadedFile));
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application)))
-        .thenReturn(List.of(addendum));
+    when(uploadDspService.getOrderedAddendumFiles(application)).thenReturn(List.of(addendum));
 
     var result = recordOfDecisionTaskListService.getSignedDspSummaryItem(applicationDetail);
 

@@ -1,5 +1,20 @@
 <#include '../../layout/layout.ftl'>
 
+<#-- fileUpload rebinds spring status to its own path, so restore the parent radio's binding afterwards -->
+<#macro dspFileUpload attributes legend nestingPath>
+    <@fdsFieldset.fieldset legendHeading=legend legendHeadingClass="govuk-fieldset__legend--s">
+        <@fdsFileUpload.fileUpload
+            path=attributes.path()
+            allowedExtensions=attributes.allowedExtensions()
+            uploadUrl=attributes.uploadUrl()
+            downloadUrl=attributes.downloadUrl()
+            deleteUrl=attributes.deleteUrl()
+            existingFiles=attributes.existingFiles()
+            maxAllowedSize=attributes.maxAllowedSize()/>
+    </@fdsFieldset.fieldset>
+    <@spring.bind nestingPath/>
+</#macro>
+
 <@defaultPage
 htmlTitle=pageTitle
 pageHeading=pageTitle
@@ -30,10 +45,12 @@ backLinkUrl=springUrl(backUrl)>
                 <@fdsSummaryList.summaryListRowNoAction keyText="DSP addendums">
                     <#list currentDsp.addendums() as addendum>
                         <div class="govuk-!-margin-bottom-2">
-                            <div><a class="govuk-link" href="${springUrl(addendum.downloadUrl())}">${addendum.name()}</a></div>
-                            <#if addendum.description()?has_content>
-                                <div class="govuk-body-s govuk-!-margin-bottom-0">${addendum.description()}</div>
-                            </#if>
+                            <#list addendum.files() as file>
+                                <div><a class="govuk-link" href="${springUrl(file.downloadUrl())}">${file.name()}</a></div>
+                                <#if file.description()?has_content>
+                                    <div class="govuk-body-s govuk-!-margin-bottom-0">${file.description()}</div>
+                                </#if>
+                            </#list>
                             <div class="govuk-body-s govuk-!-margin-bottom-0">${addendum.uploadedBy()}</div>
                             <div class="govuk-body-s govuk-!-margin-bottom-0">${addendum.uploadedAt()}</div>
                         </div>
@@ -57,23 +74,36 @@ backLinkUrl=springUrl(backUrl)>
                             itemMap={key : displayName}
                             itemHintText=hintText
                             isFirstItem=firstItem>
-                            <#if key == "CORRECT">
-                                <#assign uploadAttributes=fileUploadAttributes uploadLegend="Upload the corrected DSP"/>
+                            <#if key == "CORRECT" && currentDsp.addendums()?has_content>
+                                <@fdsRadio.radioGroup
+                                    path="form.replaceTarget"
+                                    labelText="Which document do you want to replace?"
+                                    hiddenContent=true
+                                    nestingPath="form.dspAction"
+                                    fieldsetHeadingSize="h3"
+                                    fieldsetHeadingClass="govuk-fieldset__legend--s">
+                                    <@fdsRadio.radioItem
+                                        path="form.replaceTarget"
+                                        itemMap={"FINAL_DSP": "Final DSP"}
+                                        itemHintText=currentDsp.files()[0].name()
+                                        isFirstItem=true>
+                                        <@dspFileUpload attributes=fileUploadAttributes legend="Upload the corrected DSP" nestingPath="form.replaceTarget"/>
+                                    </@fdsRadio.radioItem>
+                                    <#list currentDsp.addendums() as addendum>
+                                        <@fdsRadio.radioItem
+                                            path="form.replaceTarget"
+                                            itemMap={"${addendum.id()}": "DSP addendum " + (addendum?index + 1)}
+                                            itemHintText=addendum.fileNames()>
+                                            <@dspFileUpload attributes=correctedAddendumUploads[addendum?index] legend="Upload the corrected DSP addendum" nestingPath="form.replaceTarget"/>
+                                        </@fdsRadio.radioItem>
+                                    </#list>
+                                </@fdsRadio.radioGroup>
+                                <@spring.bind "form.dspAction"/>
+                            <#elseif key == "CORRECT">
+                                <@dspFileUpload attributes=fileUploadAttributes legend="Upload the corrected DSP" nestingPath="form.dspAction"/>
                             <#else>
-                                <#assign uploadAttributes=addendumUploadAttributes uploadLegend="Upload the DSP addendum"/>
+                                <@dspFileUpload attributes=addendumUploadAttributes legend="Upload the DSP addendum" nestingPath="form.dspAction"/>
                             </#if>
-                            <@fdsFieldset.fieldset legendHeading=uploadLegend legendHeadingClass="govuk-fieldset__legend--s">
-                                <@fdsFileUpload.fileUpload
-                                    path=uploadAttributes.path()
-                                    allowedExtensions=uploadAttributes.allowedExtensions()
-                                    uploadUrl=uploadAttributes.uploadUrl()
-                                    downloadUrl=uploadAttributes.downloadUrl()
-                                    deleteUrl=uploadAttributes.deleteUrl()
-                                    existingFiles=uploadAttributes.existingFiles()
-                                    maxAllowedSize=uploadAttributes.maxAllowedSize()/>
-                            </@fdsFieldset.fieldset>
-                            <#-- fileUpload rebinds spring status to its own path, so restore the parent radio's binding -->
-                            <@spring.bind "form.dspAction"/>
                             <#assign firstItem=false/>
                         </@fdsRadio.radioItem>
                     </#list>

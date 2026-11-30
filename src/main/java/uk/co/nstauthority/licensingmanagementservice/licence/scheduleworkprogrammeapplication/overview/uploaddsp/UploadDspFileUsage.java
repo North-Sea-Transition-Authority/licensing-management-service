@@ -26,6 +26,14 @@ public record UploadDspFileUsage(
     );
   }
 
+  public static UploadDspFileUsage supersededAddendumFromApplication(ScheduleWorkProgrammeApplication application) {
+    return new UploadDspFileUsage(
+        application.getId().toString(),
+        FileUsageType.FINAL_DECISION_SUPPORT_PAPER_ADDENDUM.getUsageType(),
+        "superseded-final-decision-support-paper-addendum"
+    );
+  }
+
   public static UploadDspFileUsage addendumFromApplication(ScheduleWorkProgrammeApplication application) {
     return new UploadDspFileUsage(
         application.getId().toString(),

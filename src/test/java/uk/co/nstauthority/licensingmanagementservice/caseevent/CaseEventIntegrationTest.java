@@ -23,6 +23,7 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseEvent
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
@@ -196,7 +197,8 @@ class CaseEventIntegrationTest {
         Arguments.of(CaseEventType.APPLICATION_UPDATE_SUBMITTED, new CaseUpdateSubmittedPayload(2)),
         Arguments.of(CaseEventType.DSP_UPLOADED, new DspUploadedPayload(List.of(UUID.randomUUID(), UUID.randomUUID()))),
         Arguments.of(CaseEventType.DSP_CORRECTED, new DspCorrectedPayload(List.of(UUID.randomUUID()), List.of(UUID.randomUUID()))),
-        Arguments.of(CaseEventType.DSP_ADDENDUM_UPLOADED, new DspAddendumUploadedPayload(List.of(UUID.randomUUID())))
+        Arguments.of(CaseEventType.DSP_ADDENDUM_UPLOADED, new DspAddendumUploadedPayload(List.of(UUID.randomUUID()))),
+        Arguments.of(CaseEventType.DSP_ADDENDUM_CORRECTED, new DspAddendumCorrectedPayload(List.of(UUID.randomUUID()), List.of(UUID.randomUUID())))
     );
   }
 

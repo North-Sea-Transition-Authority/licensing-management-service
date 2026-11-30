@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseEvent
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
@@ -44,6 +46,8 @@ public class CaseEventService {
   static final String REPLACED_DSP_KEY = "Replaced DSP";
   static final String CORRECTED_DSP_KEY = "Corrected DSP";
   static final String DSP_ADDENDUM_KEY = "DSP addendum";
+  static final String REPLACED_DSP_ADDENDUM_KEY = "Replaced DSP addendum";
+  static final String CORRECTED_DSP_ADDENDUM_KEY = "Corrected DSP addendum";
 
   private final CaseEventRepository caseEventRepository;
   private final UserDetailService userDetailService;
@@ -110,6 +114,20 @@ public class CaseEventService {
         .toList();
   }
 
+  // Oldest first; a corrected addendum takes the place of the one it replaced.
+  public List<List<UUID>> getAddendumFileIdGroups(Application application) {
+    var groups = new ArrayList<List<UUID>>();
+    for (var caseEvent : findCaseEvents(application).reversed()) {
+      var payload = caseEvent.getPayload();
+      if (payload instanceof DspAddendumUploadedPayload(var fileIds)) {
+        groups.add(fileIds);
+      } else if (payload instanceof DspAddendumCorrectedPayload(var replacedIds, var correctedIds)) {
+        groups.replaceAll(group -> Collections.disjoint(group, replacedIds) ? group : correctedIds);
+      }
+    }
+    return groups;
+  }
+
   public boolean isFileOnApplicationEvent(UUID fileId, Application application) {
     return findCaseEvents(application).stream()
         .anyMatch(caseEvent -> getFileIdsByLabel(caseEvent.getPayload()).values().stream()
@@ -142,6 +160,12 @@ public class CaseEventService {
         var fileIdsByLabel = new LinkedHashMap<String, List<UUID>>();
         fileIdsByLabel.put(REPLACED_DSP_KEY, replacedFileIds);
         fileIdsByLabel.put(CORRECTED_DSP_KEY, correctedFileIds);
+        yield fileIdsByLabel;
+      }
+      case DspAddendumCorrectedPayload(var replacedFileIds, var correctedFileIds) -> {
+        var fileIdsByLabel = new LinkedHashMap<String, List<UUID>>();
+        fileIdsByLabel.put(REPLACED_DSP_ADDENDUM_KEY, replacedFileIds);
+        fileIdsByLabel.put(CORRECTED_DSP_ADDENDUM_KEY, correctedFileIds);
         yield fileIdsByLabel;
       }
       case DspAddendumUploadedPayload(var fileIds) -> Map.of(DSP_ADDENDUM_KEY, fileIds);

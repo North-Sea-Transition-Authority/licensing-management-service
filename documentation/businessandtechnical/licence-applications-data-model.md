@@ -216,13 +216,25 @@ and `correctedFileIds`, and the case events tab shows each file as a download li
 decision has been submitted (`ISSUE_DECISION`) the DSP can no longer be replaced.
 
 **Adding a DSP addendum.** In the same statuses a further document can be filed alongside the
-DSP without replacing it. Any number of addendums can be added. An addendum does not move the
-status and does not change `decision_date`, the current DSP or any recorded decision answer, and
-it is never superseded. A "DSP addendum uploaded" case event
+DSP without replacing it. Any number of addendums can be added, and one upload of several files is
+one addendum. An addendum does not move the status and does not change `decision_date`, the
+current DSP or any recorded decision answer. It stays current until it is itself corrected, as
+described below. A "DSP addendum uploaded" case event
 (`case_events.event_type = 'DSP_ADDENDUM_UPLOADED'`) is recorded against the application,
 attributed to the user who added it. Its payload is JSON with `type` `dsp-addendum-uploaded`
 and `fileIds`, the ids of the addendum files, and the case events tab shows each as a download
-link.
+link. The files in that payload are what make up the addendum.
+
+**Correcting a DSP addendum.** In the same statuses an addendum can be replaced in the same way,
+leaving the final DSP and every other addendum untouched. All the files of the replaced addendum
+are kept and re-filed as superseded (section 10), and the corrected files, one or more, are filed
+as an addendum in its place. A "DSP addendum corrected" case event
+(`case_events.event_type = 'DSP_ADDENDUM_CORRECTED'`) is recorded, attributed to the user who made
+the correction. Its payload is JSON with `type` `dsp-addendum-corrected`; `replacedFileIds` holds
+every file of the replaced addendum and `correctedFileIds` the files that replace them. Addendums
+are numbered "DSP addendum 1", "DSP addendum 2" and so on in the order they were first uploaded.
+That order is rebuilt from these case events, with each correction taking the place of the addendum
+it replaced, so a corrected addendum keeps its number.
 
 **The two families do not use the same portion of this lifecycle.**
 
@@ -897,7 +909,8 @@ longer in the list.
 A final decision support paper that a correction has replaced keeps its usage id and usage type
 but has `document_type` `superseded-final-decision-support-paper`; the current one has
 `document_type` `final-decision-support-paper`. A DSP addendum has `document_type`
-`final-decision-support-paper-addendum`.
+`final-decision-support-paper-addendum`; one that a correction has replaced keeps its usage id and
+usage type but has `document_type` `superseded-final-decision-support-paper-addendum`.
 
 DSP files and addendums are filed under the application id, so they are not copied when a new
 detail version is created.

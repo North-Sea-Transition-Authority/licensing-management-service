@@ -3,6 +3,8 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.Errors;
 import uk.co.fivium.fileuploadlibrary.fds.UploadedFileForm;
@@ -31,16 +33,31 @@ public class UploadDspFormValidator {
     return !errors.hasErrors();
   }
 
-  boolean isValidUpdate(UploadDspForm form, Errors errors) {
+  boolean isValidUpdate(UploadDspForm form, List<UUID> addendumIds, Errors errors) {
     if (form.getDspAction() == null) {
       errors.rejectValue("dspAction", "dspAction.required", "Select what you want to do");
     } else if (form.getDspAction() == UploadDspAction.ADD_ADDENDUM) {
       validateFiles(form.getDspAddendums(), errors, "dspAddendums", "Upload the DSP addendum");
     } else {
-      validateFiles(form.getFinalDecisionSupportPapers(), errors, "finalDecisionSupportPapers", "Upload the corrected DSP");
+      validateCorrection(form, addendumIds, errors);
     }
 
     return !errors.hasErrors();
+  }
+
+  private void validateCorrection(UploadDspForm form, List<UUID> addendumIds, Errors errors) {
+    var replacedAddendumIndex = form.getReplacedAddendumIndex(addendumIds);
+    if (replacedAddendumIndex.isPresent()) {
+      var index = replacedAddendumIndex.get();
+      FileValidationUtil.validator()
+          .withMinimumNumberOfFiles(1, "Upload the corrected DSP addendum")
+          .validate(errors, form.getCorrectedAddendumFiles(index), "correctedAddendums[%d]".formatted(index));
+    } else if (UploadDspForm.FINAL_DSP_TARGET.equals(form.getReplaceTarget())
+        || (addendumIds.isEmpty() && StringUtils.isBlank(form.getReplaceTarget()))) {
+      validateFiles(form.getFinalDecisionSupportPapers(), errors, "finalDecisionSupportPapers", "Upload the corrected DSP");
+    } else {
+      errors.rejectValue("replaceTarget", "replaceTarget.required", "Select which document you want to replace");
+    }
   }
 
   private void validateFiles(List<UploadedFileForm> files, Errors errors, String path, String missingFilesMessage) {

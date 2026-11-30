@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.fivium.fileuploadlibrary.fds.UploadedFileForm;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
@@ -113,23 +115,29 @@ public class UploadDspService {
         ))
         .toList();
 
-    var addendumFiles = applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application))
-        .stream()
-        .sorted(Comparator.comparing(UploadedFile::getUploadedAt))
-        .toList();
+    var addendums = getAddendums(application);
     var latestDspFile = files.stream().max(Comparator.comparing(UploadedFile::getUploadedAt));
 
-    var uploaders = getUploaders(Stream.concat(latestDspFile.stream(), addendumFiles.stream()).toList());
+    var addendumFiles = addendums.stream().flatMap(addendum -> addendum.files().stream());
+    var uploaders = getUploaders(Stream.concat(latestDspFile.stream(), addendumFiles).toList());
 
-    var addendumViews = addendumFiles.stream()
-        .map(file -> new DspAddendumView(
-            file.getName(),
-            ReverseRouter.route(on(UploadDspController.class)
-                .downloadAddendum(file.getId(), applicationDetail.getId(), null, null)),
-            file.getDescription(),
-            getUploaderName(file, uploaders),
-            DateFormatUtil.convertToDisplayTextWithTime(file.getUploadedAt())
-        ))
+    var addendumViews = addendums.stream()
+        .map(addendum -> {
+          var uploadedFile = addendum.files().getFirst();
+          return new DspAddendumView(
+              addendum.id(),
+              addendum.files().stream()
+                  .map(file -> new DspFileView(
+                      file.getName(),
+                      ReverseRouter.route(on(UploadDspController.class)
+                          .downloadAddendum(file.getId(), applicationDetail.getId(), null, null)),
+                      file.getDescription()
+                  ))
+                  .toList(),
+              getUploaderName(uploadedFile, uploaders),
+              DateFormatUtil.convertToDisplayTextWithTime(uploadedFile.getUploadedAt())
+          );
+        })
         .toList();
 
     var uploadedBy = latestDspFile
@@ -161,6 +169,46 @@ public class UploadDspService {
         application,
         new DspCorrectedPayload(replacedFileIds, getFileIds(form.getFinalDecisionSupportPapers()))
     );
+  }
+
+  @Transactional
+  public void correctAddendum(
+      ScheduleWorkProgrammeApplication application,
+      DspAddendum replacedAddendum,
+      List<UploadedFileForm> correctedFiles) {
+    var supersededUsage = UploadDspFileUsage.supersededAddendumFromApplication(application);
+    replacedAddendum.files().forEach(file -> applicationFileService.moveFile(file, supersededUsage));
+    applicationFileService.saveDocuments(UploadDspFileUsage.addendumFromApplication(application), correctedFiles);
+
+    caseEventService.recordCaseEvent(
+        CaseEventType.DSP_ADDENDUM_CORRECTED,
+        application,
+        new DspAddendumCorrectedPayload(
+            replacedAddendum.files().stream().map(UploadedFile::getId).toList(),
+            getFileIds(correctedFiles))
+    );
+  }
+
+  // Each upload is one addendum, numbered by when it was first uploaded; a correction keeps its place.
+  public List<DspAddendum> getAddendums(ScheduleWorkProgrammeApplication application) {
+    var filesById = applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application))
+        .stream()
+        .collect(Collectors.toMap(UploadedFile::getId, Function.identity()));
+    if (filesById.isEmpty()) {
+      return List.of();
+    }
+
+    return caseEventService.getAddendumFileIdGroups(application).stream()
+        .map(fileIds -> fileIds.stream().map(filesById::get).filter(Objects::nonNull).toList())
+        .filter(files -> !files.isEmpty())
+        .map(DspAddendum::new)
+        .toList();
+  }
+
+  public List<UploadedFile> getOrderedAddendumFiles(ScheduleWorkProgrammeApplication application) {
+    return getAddendums(application).stream()
+        .flatMap(addendum -> addendum.files().stream())
+        .toList();
   }
 
   @Transactional

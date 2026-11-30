@@ -388,6 +388,34 @@
   </@fdsSummaryList.summaryListCard>
 </#macro>
 
+<#macro subareaEndRows change>
+  <@fdsSummaryList.summaryListRowNoAction keyText="Licence block">
+    ${change.blockName()}
+  </@fdsSummaryList.summaryListRowNoAction>
+  <@fdsSummaryList.summaryListRowNoAction keyText="Subarea ended">
+    ${change.subareaName()}
+  </@fdsSummaryList.summaryListRowNoAction>
+</#macro>
+
+<#macro subareaEndChange change summaryListId="subarea-end" correction="">
+  <#assign headingText>
+    <@changeHeading change=change headingText="Subarea end change" correction=correction/>
+  </#assign>
+
+  <#assign cardActions>
+    <@changeCardActions screenReaderText="subarea end change" urls=change.urls()/>
+  </#assign>
+
+  <@fdsSummaryList.summaryListCard
+    headingText=headingText
+    summaryListId=summaryListId
+    cardActionsContent=cardActions
+  >
+    <@correctionRows correction=correction/>
+    <@subareaEndRows change=change/>
+  </@fdsSummaryList.summaryListCard>
+</#macro>
+
 <#macro changeRows change>
   <#if change.type() == "licence-administrator">
     <@organisationRows change=change/>
@@ -399,6 +427,8 @@
     <@partialSurrenderRows change=change/>
   <#elseif change.type() == "subarea">
     <@subareaRows change=change/>
+  <#elseif change.type() == "subarea-end">
+    <@subareaEndRows change=change/>
   <#elseif change.type() == "subarea-set-equity">
     <@subareaEquityRows change=change/>
   </#if>
@@ -449,6 +479,8 @@
     <@partialSurrenderChange change=change summaryListId=summaryListId correction=correction/>
   <#elseif change.type() == "subarea">
     <@subAreaChange change=change summaryListId=summaryListId correction=correction/>
+  <#elseif change.type() == "subarea-end">
+    <@subareaEndChange change=change summaryListId=summaryListId correction=correction/>
   <#elseif change.type() == "subarea-set-equity">
     <@subareaEquityChange change=change summaryListId=summaryListId correction=correction/>
   </#if>

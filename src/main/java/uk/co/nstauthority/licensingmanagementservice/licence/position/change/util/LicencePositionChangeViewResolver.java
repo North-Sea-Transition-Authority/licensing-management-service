@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
@@ -151,6 +152,10 @@ public final class LicencePositionChangeViewResolver {
       case SubareaOperation subarea -> "%s – %s".formatted(
           operation.displayName(),
           Optional.ofNullable(featuresById.get(subarea.blockFeatureId())).map(FeatureSummary::name).orElse(UNKNOWN_BLOCK)
+      );
+      case SubareaEndOperation subareaEnd -> "%s – %s".formatted(
+          operation.displayName(),
+          Optional.ofNullable(featuresById.get(subareaEnd.blockFeatureId())).map(FeatureSummary::name).orElse(UNKNOWN_BLOCK)
       );
       case SubareaSetEquityOperation subareaSetEquity ->
           "%s – %s".formatted(operation.displayName(), subareaSetEquity.subareaLabel(featuresById));

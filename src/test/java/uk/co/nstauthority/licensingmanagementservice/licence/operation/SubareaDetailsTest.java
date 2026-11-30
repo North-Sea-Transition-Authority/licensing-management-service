@@ -90,4 +90,23 @@ class SubareaDetailsTest {
         Arguments.of("SHAPE A", "Subarea SHAPE A")
     );
   }
+
+  @ParameterizedTest
+  @MethodSource("featureAndAttributeNames")
+  void featureAndAttributeName(String name, String expected) {
+    var subareaDetails = new SubareaDetails(UUID.randomUUID(), name, "A");
+
+    var result = subareaDetails.featureAndAttributeName();
+
+    assertThat(result).isEqualTo(expected);
+  }
+
+  private static Stream<Arguments> featureAndAttributeNames() {
+    return Stream.of(
+        Arguments.of(null, "A"),
+        Arguments.of("", "A"),
+        Arguments.of("   ", "A"),
+        Arguments.of("SHAPE A", "SHAPE A (A)")
+    );
+  }
 }

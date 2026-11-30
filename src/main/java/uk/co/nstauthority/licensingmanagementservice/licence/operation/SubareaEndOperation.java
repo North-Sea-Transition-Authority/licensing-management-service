@@ -1,14 +1,26 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.operation;
 
+import static uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil.UNKNOWN_BLOCK;
+
+import jakarta.annotation.Nullable;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.action.ChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEndChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
 
 /**
  * A subarea leaving a block the licence keeps.
@@ -20,7 +32,7 @@ public record SubareaEndOperation(
     UUID id,
     UUID blockFeatureId,
     SubareaDetails endedSubarea
-) implements HiddenLicenceOperation, GeospatialLicenceOperation {
+) implements VisibleLicenceOperation, GeospatialLicenceOperation {
 
   public SubareaEndOperation {
     Objects.requireNonNull(id, "id must not be null");
@@ -39,7 +51,13 @@ public record SubareaEndOperation(
 
   @Override
   public String displayName() {
-    return "Subarea ended";
+    return "Subarea end change";
+  }
+
+  @Nullable
+  @Override
+  public Class<? extends ChangeActionHandler> changeActionHandlerType() {
+    return null;
   }
 
   @Override
@@ -52,6 +70,29 @@ public record SubareaEndOperation(
     return licencePositionState
         .withoutSubareas(blockFeatureId, List.of(endedSubarea))
         .withoutRelinquishedSubarea(blockFeatureId, endedSubarea);
+  }
+
+  @Override
+  public LicencePositionChangeView getChangeView(
+      PositionChange change,
+      LicencePositionState previousState,
+      @Nullable LocalDate currentPositionDate,
+      LicencePositionChangeViewContext context,
+      ChangeViewUrls urls
+  ) {
+    return new SubareaEndChangeView(
+        Optional.ofNullable(context.featuresById().get(blockFeatureId))
+            .map(FeatureSummary::name)
+            .orElse(UNKNOWN_BLOCK),
+        endedSubarea.featureAndAttributeName(),
+        change.changeType(),
+        urls
+    );
+  }
+
+  @Override
+  public OperationRoutes getOperationUrls() {
+    return OperationRoutes.none();
   }
 
   @Override

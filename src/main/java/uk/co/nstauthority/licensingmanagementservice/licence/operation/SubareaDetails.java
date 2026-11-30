@@ -36,6 +36,10 @@ public record SubareaDetails(
     return name.toUpperCase().startsWith("SUBAREA ") ? name : "Subarea %s".formatted(name);
   }
 
+  public String featureAndAttributeName() {
+    return StringUtils.isBlank(name) ? shortName : "%s (%s)".formatted(name, shortName);
+  }
+
   public String keyForBlockFeatureId(UUID blockFeatureId) {
     var subareaReference = featureId != null ? featureId.toString() : shortName;
     return blockFeatureId + ":" + subareaReference;

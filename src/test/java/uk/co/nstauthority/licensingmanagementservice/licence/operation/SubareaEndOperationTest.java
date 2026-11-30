@@ -5,11 +5,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContextTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.ChangeUrlTarget;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChangeTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEndChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummaryTestUtil;
 
 class SubareaEndOperationTest {
 
@@ -59,7 +67,7 @@ class SubareaEndOperationTest {
   void displayName() {
     var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
-    assertThat(operation.displayName()).isEqualTo("Subarea ended");
+    assertThat(operation.displayName()).isEqualTo("Subarea end change");
   }
 
   @Test
@@ -180,5 +188,57 @@ class SubareaEndOperationTest {
     var result = operation.doInputsMatchPreviousStateOutputs(state);
 
     assertThat(result).isFalse();
+  }
+
+  @Test
+  void getChangeView_whenBlockKnown_thenShowsBlockAndEndedSubarea() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+    var context = new LicencePositionChangeViewContext(
+        Map.of(),
+        Map.of(BLOCK_FEATURE_ID, FeatureSummaryTestUtil.featureSummary("30/1", BigDecimal.ONE))
+    );
+    var positionChange = PositionChangeTestUtil.newBuilder().build();
+    var urls = ChangeViewUrls.none();
+
+    var result = operation.getChangeView(positionChange, LicencePositionState.EMPTY, null, context, urls);
+
+    var expected = new SubareaEndChangeView("30/1", "Subarea A (A)", positionChange.changeType(), urls);
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Test
+  void getChangeView_whenBlockUnknown_thenUnknownBlock() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+    var context = new LicencePositionChangeViewContext(Map.of(), Map.of());
+    var positionChange = PositionChangeTestUtil.newBuilder().build();
+    var urls = ChangeViewUrls.none();
+
+    var result = operation.getChangeView(positionChange, LicencePositionState.EMPTY, null, context, urls);
+
+    var expected = new SubareaEndChangeView(
+        LicencePositionChangeUtil.UNKNOWN_BLOCK,
+        "Subarea A (A)",
+        positionChange.changeType(),
+        urls
+    );
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Test
+  void changeActionHandlerType() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+
+    assertThat(operation.changeActionHandlerType()).isNull();
+  }
+
+  @Test
+  void getOperationUrls() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+    var target = new ChangeUrlTarget(null, PositionChangeTestUtil.newBuilder().build());
+
+    var routes = operation.getOperationUrls();
+
+    assertThat(routes.correct(target)).isNull();
+    assertThat(routes.view(target)).isNull();
   }
 }

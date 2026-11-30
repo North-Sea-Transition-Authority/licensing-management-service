@@ -13,7 +13,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 /**
  * An operation that is shown on a position as a change view.
  *
- * <p>The block, subarea creation and subarea end operations the PEARS migration produces are {@link HiddenLicenceOperation}s
+ * <p>The block and subarea creation operations the PEARS migration produces are {@link HiddenLicenceOperation}s
  * instead: they are carried across so the spatial timeline is right, and nothing has been designed for showing them on a
  * position yet.
  */

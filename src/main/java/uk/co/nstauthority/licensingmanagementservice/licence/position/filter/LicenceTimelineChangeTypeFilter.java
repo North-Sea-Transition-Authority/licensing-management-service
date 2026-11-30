@@ -14,7 +14,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
  * operations a position's changes are made of.
  *
  * <p>Only {@link VisibleLicenceOperation}s, the types shown as change cards, can be filtered on. The block and subarea
- * operations the PEARS migration produces have no card, so they are never offered, even when they share a change with
+ * creation operations the PEARS migration produces have no card, so they are never offered, even when they share a change with
  * an operation that does.
  */
 public final class LicenceTimelineChangeTypeFilter {
@@ -26,6 +26,7 @@ public final class LicenceTimelineChangeTypeFilter {
       LicenceOperation.TRANSFER_EQUITY,
       LicenceOperation.PARTIAL_SURRENDER,
       LicenceOperation.SUBAREA,
+      LicenceOperation.SUBAREA_END,
       LicenceOperation.SUBAREA_SET_EQUITY
   );
 

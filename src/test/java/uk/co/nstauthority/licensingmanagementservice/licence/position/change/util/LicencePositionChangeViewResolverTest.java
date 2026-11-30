@@ -1896,6 +1896,20 @@ class LicencePositionChangeViewResolverTest {
   }
 
   @Test
+  void getOrderableChangeLabels_whenSubareaEndChange_thenLabelsByBlock() {
+    var changeId = UUID.randomUUID();
+    var subareaEndOperation = LicenceOperation.newSubareaEndOperation()
+        .withBlockFeatureId(FIRST_FEATURE_ID)
+        .withEndedSubarea(new SubareaDetails(SECOND_FEATURE_ID, "Subarea A", "A"))
+        .build();
+    var change = new PositionChange(changeId.toString(), 1, null, List.of(subareaEndOperation));
+
+    var result = LicencePositionChangeViewResolver.getOrderableChangeLabels(List.of(change), FEATURES_BY_ID);
+
+    assertThat(result).containsExactly(entry(changeId, "Subarea end change – 30/1a"));
+  }
+
+  @Test
   void getOrderableChangeLabels_excludesNonOrderableChanges() {
     var orderableChangeId = UUID.randomUUID();
     var orderableChange = new PositionChange(
@@ -1959,10 +1973,6 @@ class LicencePositionChangeViewResolverTest {
         LicenceOperation.newSubareaCreateOperation()
             .withBlockFeatureId(FIRST_FEATURE_ID)
             .withCreatedSubareas(List.of(new SubareaDetails(SECOND_FEATURE_ID, "Subarea A", "A")))
-            .build(),
-        LicenceOperation.newSubareaEndOperation()
-            .withBlockFeatureId(FIRST_FEATURE_ID)
-            .withEndedSubarea(new SubareaDetails(SECOND_FEATURE_ID, "Subarea A", "A"))
             .build()
     );
   }

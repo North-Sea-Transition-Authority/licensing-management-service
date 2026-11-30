@@ -59,6 +59,12 @@ class LicenceTimelineChangeTypeFilterTest {
                         .withTransferTo(1)
                         .withEquity(new BigDecimal("100"))
                         .build()))
+                    .build(),
+                PositionChangeTestUtil.newBuilder()
+                    .withOperations(List.of(LicenceOperation.newSubareaEndOperation()
+                        .withBlockFeatureId(UUID.randomUUID())
+                        .withEndedSubarea(new SubareaDetails(UUID.randomUUID(), "Subarea B", "B"))
+                        .build()))
                     .build()
             ))
             .build()
@@ -73,6 +79,7 @@ class LicenceTimelineChangeTypeFilterTest {
     expected.put(LicenceOperation.TRANSFER_EQUITY, "Transfer equity");
     expected.put(LicenceOperation.PARTIAL_SURRENDER, "Partial surrender");
     expected.put(LicenceOperation.SUBAREA, "Subarea change");
+    expected.put(LicenceOperation.SUBAREA_END, "Subarea end change");
     expected.put(LicenceOperation.SUBAREA_SET_EQUITY, "Subarea set equity");
     assertThat(result).containsExactlyEntriesOf(expected);
   }

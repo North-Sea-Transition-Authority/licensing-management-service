@@ -40,6 +40,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceOverviewService;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceSummaryCardView;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEndChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.AdministratorStateView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.BeneficialInterestView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.BlockStateView;
@@ -344,6 +346,77 @@ class LicencePositionControllerTest extends AbstractControllerTest {
                 containsString("Shell plc"),
                 containsString("data-gis-described-feature-id=\"%s\"".formatted(blockId)),
                 containsString("data-gis-described-feature-id=\"%s\"".formatted(subareaId))
+            ))
+        );
+  }
+
+  @Test
+  void renderLicencePosition_whenSubareaRelinquishedAndSubareaEndChange_thenTagAndCardRendered() throws Exception {
+    var position = LicencePositionTestUtil.newBuilder().withId(POSITION_ID).withLicence(LICENCE).build();
+    var blockId = UUID.randomUUID();
+    var stateView = new LicencePositionStateView(
+        new AdministratorStateView("admin organisation"),
+        new LicenseeStateView(List.of()),
+        "",
+        "",
+        List.of(),
+        List.of(),
+        List.of(new BlockStateView(
+            "Block 21/1",
+            "100.00 km²",
+            new SummaryMapView(List.of(blockId), 4230, blockId),
+            List.of(new SubareaStateView("Subarea Alpha", null, null, List.of(), true))
+        ))
+    );
+    var subareaEndChangeView = new SubareaEndChangeView(
+        "21/1",
+        "Subarea Bravo (B)",
+        null,
+        ChangeViewUrls.none()
+    );
+    var pageView = new LicencePositionPageView(
+        List.of(new LicencePositionTimelineView(
+            POSITION_ID,
+            "url1",
+            "REF-2",
+            "5 June 2026",
+            false,
+            null,
+            false,
+            null,
+            null,
+            false,
+            null,
+            null,
+            false
+        )),
+        position.getFormattedPositionDate(),
+        position.getLicence().getLicenceReference(),
+        List.of(subareaEndChangeView),
+        stateView,
+        false,
+        POSITION_ID,
+        false,
+        LicencePositionPageView.Actions.none(),
+        LICENCE.getType(),
+        List.of(),
+        FILTER_OPTIONS,
+        true
+    );
+
+    when(licencePositionService.findById(POSITION_ID)).thenReturn(Optional.of(position));
+    when(licencePositionViewService.getPositionPageView(position, LicenceTimelineFilter.empty())).thenReturn(pageView);
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionController.class)
+            .renderLicencePosition(LICENCE, position, null, null)))
+            .with(user(regulatorUser)))
+        .andExpectAll(
+            status().isOk(),
+            content().string(allOf(
+                containsString("Relinquished"),
+                containsString("Subarea end change"),
+                containsString("Subarea ended"),
+                containsString("Subarea Bravo (B)")
             ))
         );
   }

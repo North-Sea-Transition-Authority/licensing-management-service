@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseAllocationPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
@@ -35,7 +37,7 @@ class CaseEventViewTest {
     var eventInstant = Instant.parse("2026-09-24T10:15:30Z");
     var view = new CaseEventView(
         CaseEventType.STEWARD_ALLOCATED,
-        Map.of(CaseEventService.ALLOCATED_TO_KEY, "John Steward"),
+        Map.of(CaseAllocationPayload.ALLOCATED_TO_KEY, "John Steward"),
         "Jane Smith",
         eventInstant
     );
@@ -45,7 +47,7 @@ class CaseEventViewTest {
     var expected = SummaryCard.simpleSummaryCardWithHeading(
         "Steward allocated",
         SummaryDataView.newBuilder()
-            .addStringValue(CaseEventService.ALLOCATED_TO_KEY, "John Steward")
+            .addStringValue(CaseAllocationPayload.ALLOCATED_TO_KEY, "John Steward")
             .addStringValue(CaseEventView.EVENT_BY_KEY, "Jane Smith")
             .addStringValue(CaseEventView.DATE_KEY, DateFormatUtil.convertToDisplayTextWithTime(eventInstant))
             .build()
@@ -61,7 +63,7 @@ class CaseEventViewTest {
     var view = new CaseEventView(
         CaseEventType.DSP_UPLOADED,
         Map.of(),
-        Map.of(CaseEventService.DSP_KEY, List.of(fileView)),
+        Map.of(DspUploadedPayload.DSP_KEY, List.of(fileView)),
         "Jane Smith",
         eventInstant
     );
@@ -71,7 +73,7 @@ class CaseEventViewTest {
     var expected = SummaryCard.simpleSummaryCardWithHeading(
         "DSP uploaded",
         SummaryDataView.newBuilder()
-            .addFileValue(CaseEventService.DSP_KEY, List.of(fileView))
+            .addFileValue(DspUploadedPayload.DSP_KEY, List.of(fileView))
             .addStringValue(CaseEventView.EVENT_BY_KEY, "Jane Smith")
             .addStringValue(CaseEventView.DATE_KEY, DateFormatUtil.convertToDisplayTextWithTime(eventInstant))
             .build()

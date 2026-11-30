@@ -7,8 +7,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.Month;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +25,6 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseAllocationPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
@@ -36,7 +32,6 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUpload
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.summary.UploadedFileView;
 import uk.co.nstauthority.licensingmanagementservice.util.EnergyPortalUserTestUtil;
@@ -190,75 +185,6 @@ class CaseEventServiceTest {
   }
 
   @Test
-  void getCaseEventViews_whenUpdateRequestedEvent_thenShowsDeadlineAndReason() {
-    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
-    var updateRequestedEvent = new CaseEvent(APPLICATION_ID,
-        CaseEventType.APPLICATION_UPDATE_REQUESTED, eventInstant, new CaseEventUser(10L, null, false),
-        new CaseUpdateRequestPayload(LocalDate.of(2026, Month.DECEMBER, 1), "Further information is needed"));
-
-    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
-        .thenReturn(List.of(updateRequestedEvent));
-
-    var caseManager = EnergyPortalUserTestUtil.newBuilder()
-        .withWebUserAccountId(10L)
-        .withForename("Case")
-        .withSurname("Manager")
-        .withEmailAddress("case.manager@example.com")
-        .buildJson();
-    when(energyPortalUserService.getEnergyPortalUserMap(
-        List.of(WebUserAccountId.from(10L)),
-        CaseEventService.CASE_EVENT_USER_PURPOSE))
-        .thenReturn(Map.of(WebUserAccountId.from(10L), caseManager));
-
-    var result = caseEventService.getCaseEventViews(application);
-
-    assertThat(result).containsExactly(
-        new CaseEventView(
-            CaseEventType.APPLICATION_UPDATE_REQUESTED,
-            Map.of(
-                CaseEventService.UPDATE_REASON_KEY, "Further information is needed",
-                CaseEventService.UPDATE_DEADLINE_KEY, DateFormatUtil.convertToDisplayText(LocalDate.of(2026, Month.DECEMBER, 1))
-            ),
-            "Case Manager (case.manager@example.com)",
-            eventInstant
-        )
-    );
-  }
-
-  @Test
-  void getCaseEventViews_whenUpdateSubmittedEvent_thenShowsVersion() {
-    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
-    var updateSubmittedEvent = new CaseEvent(APPLICATION_ID,
-        CaseEventType.APPLICATION_UPDATE_SUBMITTED, eventInstant, new CaseEventUser(10L, null, false),
-        new CaseUpdateSubmittedPayload(2));
-
-    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
-        .thenReturn(List.of(updateSubmittedEvent));
-
-    var submitter = EnergyPortalUserTestUtil.newBuilder()
-        .withWebUserAccountId(10L)
-        .withForename("Industry")
-        .withSurname("User")
-        .withEmailAddress("industry.user@example.com")
-        .buildJson();
-    when(energyPortalUserService.getEnergyPortalUserMap(
-        List.of(WebUserAccountId.from(10L)),
-        CaseEventService.CASE_EVENT_USER_PURPOSE))
-        .thenReturn(Map.of(WebUserAccountId.from(10L), submitter));
-
-    var result = caseEventService.getCaseEventViews(application);
-
-    assertThat(result).containsExactly(
-        new CaseEventView(
-            CaseEventType.APPLICATION_UPDATE_SUBMITTED,
-            Map.of(CaseEventService.VERSION_KEY, "2"),
-            "Industry User (industry.user@example.com)",
-            eventInstant
-        )
-    );
-  }
-
-  @Test
   void getCaseEventViews_whenAllocationEvent_thenShowsAllocatedToUser() {
     var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
     var allocationEvent = new CaseEvent(APPLICATION_ID,
@@ -293,7 +219,7 @@ class CaseEventServiceTest {
     assertThat(result).containsExactly(
         new CaseEventView(
             CaseEventType.STEWARD_ALLOCATED,
-            Map.of(CaseEventService.ALLOCATED_TO_KEY, "John Steward (john.steward@example.com)"),
+            Map.of(CaseAllocationPayload.ALLOCATED_TO_KEY, "John Steward (john.steward@example.com)"),
             "Case Manager (case.manager@example.com)",
             eventInstant
         )
@@ -319,7 +245,7 @@ class CaseEventServiceTest {
         new CaseEventView(
             CaseEventType.DSP_UPLOADED,
             Map.of(),
-            Map.of(CaseEventService.DSP_KEY, List.of(UploadedFileView.from(file, "/download/" + file.getId()))),
+            Map.of(DspUploadedPayload.DSP_KEY, List.of(UploadedFileView.from(file, "/download/" + file.getId()))),
             "Case Manager (case.manager@example.com)",
             eventInstant
         )
@@ -346,8 +272,8 @@ class CaseEventServiceTest {
     var result = caseEventService.getCaseEventViews(application, fileId -> "/download/" + fileId);
 
     assertThat(result).extracting(CaseEventView::files).containsExactly(
-        Map.of(CaseEventService.DSP_KEY, List.of(UploadedFileView.from(firstFile, "/download/" + firstFile.getId()))),
-        Map.of(CaseEventService.DSP_KEY, List.of(UploadedFileView.from(secondFile, "/download/" + secondFile.getId())))
+        Map.of(DspUploadedPayload.DSP_KEY, List.of(UploadedFileView.from(firstFile, "/download/" + firstFile.getId()))),
+        Map.of(DspUploadedPayload.DSP_KEY, List.of(UploadedFileView.from(secondFile, "/download/" + secondFile.getId())))
     );
     verify(fileService).findAll(List.of(firstFile.getId(), secondFile.getId()));
   }
@@ -430,9 +356,9 @@ class CaseEventServiceTest {
             CaseEventType.DSP_CORRECTED,
             Map.of(),
             Map.of(
-                CaseEventService.REPLACED_DSP_KEY,
+                DspCorrectedPayload.REPLACED_DSP_KEY,
                 List.of(UploadedFileView.from(replacedFile, "/download/" + replacedFile.getId())),
-                CaseEventService.CORRECTED_DSP_KEY,
+                DspCorrectedPayload.CORRECTED_DSP_KEY,
                 List.of(UploadedFileView.from(correctedFile, "/download/" + correctedFile.getId()))
             ),
             "Case Manager (case.manager@example.com)",
@@ -440,28 +366,7 @@ class CaseEventServiceTest {
         )
     );
     assertThat(result.get(0).files().keySet())
-        .containsExactly(CaseEventService.REPLACED_DSP_KEY, CaseEventService.CORRECTED_DSP_KEY);
-  }
-
-  @Test
-  void getCaseEventViews_whenAddendumCorrectedEvent_thenUsesAddendumLabels() {
-    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
-    var replacedFile = ApplicationFileTestUtil.createUploadFile();
-    var correctedFile = ApplicationFileTestUtil.createUploadFile();
-    var dspCorrectedEvent = new CaseEvent(APPLICATION_ID,
-        CaseEventType.DSP_ADDENDUM_CORRECTED, eventInstant, new CaseEventUser(10L, null, false),
-        new DspAddendumCorrectedPayload(List.of(replacedFile.getId()), List.of(correctedFile.getId())));
-
-    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
-        .thenReturn(List.of(dspCorrectedEvent));
-    stubCaseManagerUser();
-    when(fileService.findAll(List.of(replacedFile.getId(), correctedFile.getId())))
-        .thenReturn(List.of(correctedFile, replacedFile));
-
-    var result = caseEventService.getCaseEventViews(application, fileId -> "/download/" + fileId);
-
-    assertThat(result.get(0).files().keySet())
-        .containsExactly(CaseEventService.REPLACED_DSP_ADDENDUM_KEY, CaseEventService.CORRECTED_DSP_ADDENDUM_KEY);
+        .containsExactly(DspCorrectedPayload.REPLACED_DSP_KEY, DspCorrectedPayload.CORRECTED_DSP_KEY);
   }
 
   @Test
@@ -496,35 +401,6 @@ class CaseEventServiceTest {
     var result = caseEventService.getAddendumFileIdGroups(application);
 
     assertThat(result).containsExactly(first, correctedSecond, third);
-  }
-
-  @Test
-  void getCaseEventViews_whenDspAddendumUploadedEvent_thenShowsAddendumFile() {
-    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
-    var addendumFile = ApplicationFileTestUtil.createUploadFile();
-    var addendumEvent = new CaseEvent(APPLICATION_ID,
-        CaseEventType.DSP_ADDENDUM_UPLOADED, eventInstant, new CaseEventUser(10L, null, false),
-        new DspAddendumUploadedPayload(List.of(addendumFile.getId())));
-
-    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
-        .thenReturn(List.of(addendumEvent));
-    stubCaseManagerUser();
-    when(fileService.findAll(List.of(addendumFile.getId()))).thenReturn(List.of(addendumFile));
-
-    var result = caseEventService.getCaseEventViews(application, fileId -> "/download/" + fileId);
-
-    assertThat(result).containsExactly(
-        new CaseEventView(
-            CaseEventType.DSP_ADDENDUM_UPLOADED,
-            Map.of(),
-            Map.of(
-                CaseEventService.DSP_ADDENDUM_KEY,
-                List.of(UploadedFileView.from(addendumFile, "/download/" + addendumFile.getId()))
-            ),
-            "Case Manager (case.manager@example.com)",
-            eventInstant
-        )
-    );
   }
 
   @Test

@@ -4,27 +4,35 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
+/**
+ * Payloads are stored as JSON, so methods here must not be named like getters (get/is prefix)
+ * or Jackson will write their results into the stored payload.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
-    @JsonSubTypes.Type(value = CaseNotePayload.class, name = "case-note"),
-    @JsonSubTypes.Type(value = CaseAllocationPayload.class, name = "case-allocation"),
-    @JsonSubTypes.Type(value = CaseUpdateRequestPayload.class, name = "case-update-request"),
-    @JsonSubTypes.Type(value = CaseUpdateSubmittedPayload.class, name = "case-update-submitted"),
-    @JsonSubTypes.Type(value = DspUploadedPayload.class, name = "dsp-uploaded"),
-    @JsonSubTypes.Type(value = DspCorrectedPayload.class, name = "dsp-corrected"),
-    @JsonSubTypes.Type(value = DspAddendumUploadedPayload.class, name = "dsp-addendum-uploaded"),
-    @JsonSubTypes.Type(value = DspAddendumCorrectedPayload.class, name = "dsp-addendum-corrected")
+    @JsonSubTypes.Type(value = CommonCaseEventPayload.class),
+    @JsonSubTypes.Type(value = ScheduleWorkProgrammeCaseEventPayload.class)
 })
 public sealed interface CaseEventPayload permits
-    CaseNotePayload,
-    CaseAllocationPayload,
-    CaseUpdateRequestPayload,
-    CaseUpdateSubmittedPayload,
-    DspUploadedPayload,
-    DspCorrectedPayload,
-    DspAddendumUploadedPayload,
-    DspAddendumCorrectedPayload {
+    CommonCaseEventPayload,
+    ScheduleWorkProgrammeCaseEventPayload {
+
+  default Map<String, String> details(CaseEventDisplayContext context) {
+    return new LinkedHashMap<>();
+  }
+
+  default Map<String, List<UUID>> fileIdsByLabel() {
+    return new LinkedHashMap<>();
+  }
+
+  default List<Long> referencedWuaIds() {
+    return List.of();
+  }
 }

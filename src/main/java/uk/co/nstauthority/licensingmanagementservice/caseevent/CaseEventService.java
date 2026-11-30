@@ -17,19 +17,12 @@ import uk.co.fivium.fileuploadlibrary.core.FileService;
 import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.nstauthority.licensingmanagementservice.audit.AuditRevisionUtil;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseAllocationPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseEventDisplayContext;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseEventPayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddendumUploadedPayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
-import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
-import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.summary.UploadedFileView;
 
@@ -38,16 +31,6 @@ public class CaseEventService {
 
   static final String CASE_EVENT_USER_PURPOSE = "Fetch user names for application case events";
   static final String SYSTEM_USER_DISPLAY_NAME = "System";
-  static final String ALLOCATED_TO_KEY = "Allocated to";
-  static final String UPDATE_REASON_KEY = "Update reason";
-  static final String UPDATE_DEADLINE_KEY = "Update deadline";
-  static final String VERSION_KEY = "Version";
-  static final String DSP_KEY = "DSP";
-  static final String REPLACED_DSP_KEY = "Replaced DSP";
-  static final String CORRECTED_DSP_KEY = "Corrected DSP";
-  static final String DSP_ADDENDUM_KEY = "DSP addendum";
-  static final String REPLACED_DSP_ADDENDUM_KEY = "Replaced DSP addendum";
-  static final String CORRECTED_DSP_ADDENDUM_KEY = "Corrected DSP addendum";
 
   private final CaseEventRepository caseEventRepository;
   private final UserDetailService userDetailService;
@@ -102,15 +85,15 @@ public class CaseEventService {
     }
 
     // One call to the Energy Portal for every user, rather than one per event.
-    var usersByWuaId = energyPortalUserService.getEnergyPortalUserMap(
+    var displayContext = new CaseEventDisplayContext(energyPortalUserService.getEnergyPortalUserMap(
         getUserWuaIds(caseEvents),
         CASE_EVENT_USER_PURPOSE
-    );
+    ));
 
     var filesById = getFilesById(caseEvents);
 
     return caseEvents.stream()
-        .map(caseEvent -> createViewFrom(caseEvent, usersByWuaId, filesById, downloadUrlByFileId))
+        .map(caseEvent -> createViewFrom(caseEvent, displayContext, filesById, downloadUrlByFileId))
         .toList();
   }
 
@@ -153,28 +136,8 @@ public class CaseEventService {
         .collect(Collectors.toMap(UploadedFile::getId, Function.identity()));
   }
 
-  private static Map<String, List<UUID>> getFileIdsByLabel(CaseEventPayload payload) {
-    return switch (payload) {
-      case DspUploadedPayload(var fileIds) -> Map.of(DSP_KEY, fileIds);
-      case DspCorrectedPayload(var replacedFileIds, var correctedFileIds) -> {
-        var fileIdsByLabel = new LinkedHashMap<String, List<UUID>>();
-        fileIdsByLabel.put(REPLACED_DSP_KEY, replacedFileIds);
-        fileIdsByLabel.put(CORRECTED_DSP_KEY, correctedFileIds);
-        yield fileIdsByLabel;
-      }
-      case DspAddendumCorrectedPayload(var replacedFileIds, var correctedFileIds) -> {
-        var fileIdsByLabel = new LinkedHashMap<String, List<UUID>>();
-        fileIdsByLabel.put(REPLACED_DSP_ADDENDUM_KEY, replacedFileIds);
-        fileIdsByLabel.put(CORRECTED_DSP_ADDENDUM_KEY, correctedFileIds);
-        yield fileIdsByLabel;
-      }
-      case DspAddendumUploadedPayload(var fileIds) -> Map.of(DSP_ADDENDUM_KEY, fileIds);
-      case CaseNotePayload ignored -> Map.of();
-      case CaseAllocationPayload ignored -> Map.of();
-      case CaseUpdateRequestPayload ignored -> Map.of();
-      case CaseUpdateSubmittedPayload ignored -> Map.of();
-      case null -> Map.of();
-    };
+  private static Map<String, List<UUID>> getFileIdsByLabel(@Nullable CaseEventPayload payload) {
+    return payload == null ? new LinkedHashMap<>() : payload.fileIdsByLabel();
   }
 
   private List<WebUserAccountId> getUserWuaIds(List<CaseEvent> caseEvents) {
@@ -189,8 +152,8 @@ public class CaseEventService {
   private static List<Long> getWuaIdsOnEvent(CaseEvent caseEvent) {
     var wuaIds = new ArrayList<Long>();
     wuaIds.add(getDisplayUserWuaId(caseEvent));
-    if (caseEvent.getPayload() instanceof CaseAllocationPayload(Long allocatedToWuaId)) {
-      wuaIds.add(allocatedToWuaId);
+    if (caseEvent.getPayload() != null) {
+      wuaIds.addAll(caseEvent.getPayload().referencedWuaIds());
     }
     return wuaIds;
   }
@@ -211,47 +174,36 @@ public class CaseEventService {
 
   private CaseEventView createViewFrom(
       CaseEvent caseEvent,
-      Map<WebUserAccountId, EnergyPortalUserJson> usersByWuaId,
+      CaseEventDisplayContext displayContext,
       Map<UUID, UploadedFile> filesById,
       Function<UUID, String> downloadUrlByFileId
   ) {
     return new CaseEventView(
         caseEvent.getEventType(),
-        getDetails(caseEvent.getPayload(), usersByWuaId),
+        getDetails(caseEvent.getPayload(), displayContext),
         getFiles(caseEvent.getPayload(), filesById, downloadUrlByFileId),
-        getEventBy(caseEvent, usersByWuaId),
+        getEventBy(caseEvent, displayContext),
         caseEvent.getEventInstant()
     );
   }
 
-  private static String getEventBy(CaseEvent caseEvent, Map<WebUserAccountId, EnergyPortalUserJson> usersByWuaId) {
+  private static String getEventBy(CaseEvent caseEvent, CaseEventDisplayContext displayContext) {
     if (caseEvent.isSystem()) {
       return SYSTEM_USER_DISPLAY_NAME;
     }
 
-    return getUserDisplayText(getDisplayUserWuaId(caseEvent), usersByWuaId);
+    return displayContext.userDisplayText(getDisplayUserWuaId(caseEvent));
   }
 
   private static Map<String, String> getDetails(
-      CaseEventPayload payload,
-      Map<WebUserAccountId, EnergyPortalUserJson> usersByWuaId
+      @Nullable CaseEventPayload payload,
+      CaseEventDisplayContext displayContext
   ) {
-    var details = new LinkedHashMap<String, String>();
-    if (payload instanceof CaseAllocationPayload(Long allocatedToWuaId)) {
-      details.put(ALLOCATED_TO_KEY, getUserDisplayText(allocatedToWuaId, usersByWuaId));
-    }
-    if (payload instanceof CaseUpdateRequestPayload(var updateDeadlineDate, var updateReason)) {
-      details.put(UPDATE_DEADLINE_KEY, DateFormatUtil.convertToDisplayText(updateDeadlineDate));
-      details.put(UPDATE_REASON_KEY, updateReason);
-    }
-    if (payload instanceof CaseUpdateSubmittedPayload(var versionNumber)) {
-      details.put(VERSION_KEY, String.valueOf(versionNumber));
-    }
-    return details;
+    return payload == null ? new LinkedHashMap<>() : payload.details(displayContext);
   }
 
   private static Map<String, List<UploadedFileView>> getFiles(
-      CaseEventPayload payload,
+      @Nullable CaseEventPayload payload,
       Map<UUID, UploadedFile> filesById,
       Function<UUID, String> downloadUrlByFileId
   ) {
@@ -267,15 +219,6 @@ public class CaseEventService {
       }
     });
     return files;
-  }
-
-  private static String getUserDisplayText(Long wuaId, Map<WebUserAccountId, EnergyPortalUserJson> usersByWuaId) {
-    var user = usersByWuaId.get(WebUserAccountId.from(wuaId));
-    if (user == null) {
-      return null;
-    }
-
-    return "%s (%s)".formatted(user.displayName(), user.emailAddress());
   }
 
   private static Long getDisplayUserWuaId(CaseEvent caseEvent) {

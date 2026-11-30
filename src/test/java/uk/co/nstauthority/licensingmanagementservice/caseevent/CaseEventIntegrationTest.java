@@ -3,9 +3,11 @@ package uk.co.nstauthority.licensingmanagementservice.caseevent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.persistence.EntityManager;
+import java.lang.reflect.RecordComponent;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -114,6 +116,36 @@ class CaseEventIntegrationTest {
       assertThat(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(application.getId()))
           .extracting(CaseEvent::getPayload)
           .containsExactly(payload);
+
+      status.setRollbackOnly();
+    });
+  }
+
+  @ParameterizedTest
+  @MethodSource("payloads")
+  void payload_isSavedWithOnlyItsTypeAndRecordComponents(CaseEventType eventType, CaseEventPayload payload) {
+    transactionTemplate.executeWithoutResult(status -> {
+      var application = persistApplication(persistLicenceSchedule());
+      caseEventRepository.save(new CaseEvent(
+          application.getId(),
+          eventType,
+          Instant.parse("2026-09-01T09:00:00Z"),
+          CaseEventUser.system(),
+          payload
+      ));
+      em.flush();
+
+      @SuppressWarnings("unchecked")
+      List<String> storedKeys = em.createNativeQuery(
+              "SELECT jsonb_object_keys(payload) FROM lms.case_events WHERE application_id = :applicationId")
+          .setParameter("applicationId", application.getId())
+          .getResultList();
+
+      var expectedKeys = Stream.concat(
+          Stream.of("type"),
+          Arrays.stream(payload.getClass().getRecordComponents()).map(RecordComponent::getName)
+      ).toList();
+      assertThat(storedKeys).containsExactlyInAnyOrderElementsOf(expectedKeys);
 
       status.setRollbackOnly();
     });

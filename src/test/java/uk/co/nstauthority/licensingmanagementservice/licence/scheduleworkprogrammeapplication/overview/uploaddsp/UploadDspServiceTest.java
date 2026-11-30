@@ -84,9 +84,10 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     applicationDetail.setDecisionDate(LocalDate.of(2024, Month.MARCH, 15));
 
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of());
 
     var form = service.getFormForApplication(applicationDetail);
@@ -99,8 +100,9 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
 
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of());
 
     var form = service.getFormForApplication(applicationDetail);
@@ -113,8 +115,9 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
 
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of());
 
     var form = service.getFormForApplication(applicationDetail);
@@ -127,6 +130,7 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var form = new UploadDspForm();
     form.getDecisionDate().setDate(LocalDate.of(2024, Month.MARCH, 15));
 
@@ -134,7 +138,7 @@ class UploadDspServiceTest {
 
     assertThat(applicationDetail.getDecisionDate()).isEqualTo(LocalDate.of(2024, Month.MARCH, 15));
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
-    verify(applicationLetterService).createDocumentInstance(applicationDetail.getScheduleWorkProgrammeApplication());
+    verify(applicationLetterService).createDocumentInstance(application);
     verify(detailRepository).save(applicationDetail);
   }
 
@@ -143,6 +147,7 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var form = new UploadDspForm();
     form.getDecisionDate().setDate(LocalDate.of(2024, Month.MARCH, 15));
     var papers = new ArrayList<UploadedFileForm>(List.of(
@@ -152,7 +157,7 @@ class UploadDspServiceTest {
     service.uploadDsp(applicationDetail, form);
 
     verify(applicationFileService).saveDocuments(
-        UploadDspFileUsage.fromApplication(applicationDetail),
+        UploadDspFileUsage.fromApplication(application),
         papers
     );
   }
@@ -162,6 +167,7 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var form = new UploadDspForm();
     form.getDecisionDate().setDate(LocalDate.of(2024, Month.MARCH, 15));
     form.setFinalDecisionSupportPapers(List.of(
@@ -171,7 +177,7 @@ class UploadDspServiceTest {
 
     verify(caseEventService).recordCaseEvent(
         CaseEventType.DSP_UPLOADED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         new DspUploadedPayload(List.of(FileUploadTestUtil.FILE_ID))
     );
   }
@@ -182,23 +188,24 @@ class UploadDspServiceTest {
         .withId(UUID.randomUUID())
         .withStatus(ApplicationStatus.DSP_UPLOADED)
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var form = new UploadDspForm();
     var papers = new ArrayList<UploadedFileForm>(List.of(
         FileUploadTestUtil.getUploadedFileFormWithDescription("corrected.pdf", "Corrected paper")));
     form.setFinalDecisionSupportPapers(papers);
-    var fileUsage = UploadDspFileUsage.fromApplication(applicationDetail);
-    var supersededFileUsage = UploadDspFileUsage.supersededFromApplication(applicationDetail);
+    var fileUsage = UploadDspFileUsage.fromApplication(application);
+    var supersededFileUsage = UploadDspFileUsage.supersededFromApplication(application);
     var replacedFile = ApplicationFileTestUtil.createUploadFile();
     when(applicationFileService.moveFiles(fileUsage, supersededFileUsage)).thenReturn(List.of(replacedFile));
 
-    service.correctDsp(applicationDetail, form);
+    service.correctDsp(application, form);
 
     var inOrder = inOrder(applicationFileService, caseEventService);
     inOrder.verify(applicationFileService).moveFiles(fileUsage, supersededFileUsage);
     inOrder.verify(applicationFileService).saveDocuments(fileUsage, papers);
     inOrder.verify(caseEventService).recordCaseEvent(
         CaseEventType.DSP_CORRECTED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         new DspCorrectedPayload(List.of(replacedFile.getId()), List.of(FileUploadTestUtil.FILE_ID))
     );
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
@@ -211,19 +218,20 @@ class UploadDspServiceTest {
         .withId(UUID.randomUUID())
         .withStatus(ApplicationStatus.DSP_UPLOADED)
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var form = new UploadDspForm();
     var addendums = new ArrayList<UploadedFileForm>(List.of(
         FileUploadTestUtil.getUploadedFileFormWithDescription("addendum.pdf", "Addendum")));
     form.setDspAddendums(addendums);
 
-    service.addAddendum(applicationDetail, form);
+    service.addAddendum(application, form);
 
     var inOrder = inOrder(applicationFileService, caseEventService);
     inOrder.verify(applicationFileService)
-        .saveDocuments(UploadDspFileUsage.addendumFromApplication(applicationDetail), addendums);
+        .saveDocuments(UploadDspFileUsage.addendumFromApplication(application), addendums);
     inOrder.verify(caseEventService).recordCaseEvent(
         CaseEventType.DSP_ADDENDUM_UPLOADED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         new DspAddendumUploadedPayload(List.of(FileUploadTestUtil.FILE_ID))
     );
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
@@ -235,6 +243,7 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     applicationDetail.setDecisionDate(LocalDate.of(2024, Month.MARCH, 15));
     var fileId = UUID.randomUUID();
     var uploadedAt = Instant.parse("2024-03-16T10:15:00Z");
@@ -244,7 +253,7 @@ class UploadDspServiceTest {
     when(file.getDescription()).thenReturn("Final decision paper");
     when(file.getUploadedBy()).thenReturn("5");
     when(file.getUploadedAt()).thenReturn(uploadedAt);
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of(file));
     var addendumId = UUID.randomUUID();
     var addendum = mock(UploadedFile.class);
@@ -253,7 +262,7 @@ class UploadDspServiceTest {
     when(addendum.getDescription()).thenReturn("Addendum");
     when(addendum.getUploadedBy()).thenReturn("5");
     when(addendum.getUploadedAt()).thenReturn(uploadedAt);
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application)))
         .thenReturn(List.of(addendum));
     var uploader = EnergyPortalUserJson.from(EnergyPortalUserTestUtil.newBuilder()
         .withWebUserAccountId(5L)

@@ -127,21 +127,23 @@ class RecordOfDecisionTaskListServiceTest {
 
   @Test
   void submit() {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     recordOfDecisionTaskListService.submit(applicationDetail);
 
     verify(scheduleWorkProgrammeApplicationService).decisionRecorded(applicationDetail);
     verify(applicationDecisionDetailService)
-        .completeDraftDecision(applicationDetail.getScheduleWorkProgrammeApplication());
+        .completeDraftDecision(application);
     verify(caseEventService).recordCaseEvent(
         CaseEventType.DECISION_RECORDED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         null
     );
   }
 
   @Test
   void getSignedDspSummaryItem_whenNoFiles_returnsEmpty() {
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of());
 
     assertThat(recordOfDecisionTaskListService.getSignedDspSummaryItem(applicationDetail)).isEmpty();
@@ -149,9 +151,10 @@ class RecordOfDecisionTaskListServiceTest {
 
   @Test
   void getSignedDspSummaryItem_whenFilesExist_returnsSummaryItem() {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var uploadedFile = new UploadedFile(UUID.randomUUID());
     uploadedFile.setName("signed-dsp.pdf");
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of(uploadedFile));
 
     assertThat(recordOfDecisionTaskListService.getSignedDspSummaryItem(applicationDetail)).isPresent();
@@ -159,13 +162,14 @@ class RecordOfDecisionTaskListServiceTest {
 
   @Test
   void getSignedDspSummaryItem_whenAddendumsExist_addsAddendumsCard() {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var uploadedFile = new UploadedFile(UUID.randomUUID());
     uploadedFile.setName("signed-dsp.pdf");
     var addendum = new UploadedFile(UUID.randomUUID());
     addendum.setName("addendum.pdf");
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application)))
         .thenReturn(List.of(uploadedFile));
-    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(applicationDetail)))
+    when(applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application)))
         .thenReturn(List.of(addendum));
 
     var result = recordOfDecisionTaskListService.getSignedDspSummaryItem(applicationDetail);

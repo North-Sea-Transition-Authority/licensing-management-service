@@ -106,7 +106,7 @@ public class RecordOfDecisionTaskListService {
   // TODO: placeholder for the signed DSP
   public Optional<SummaryItem> getSignedDspSummaryItem(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
     var uploadedFiles = applicationFileService.getUploadedFiles(
-        UploadDspFileUsage.fromApplication(applicationDetail));
+        UploadDspFileUsage.fromApplication(applicationDetail.getScheduleWorkProgrammeApplication()));
 
     if (uploadedFiles.isEmpty()) {
       return Optional.empty();
@@ -124,7 +124,7 @@ public class RecordOfDecisionTaskListService {
     cards.add(SummaryCard.filesSummaryCardWithHeading(SIGNED_DSP_HEADING, fileViews));
 
     var addendumFileViews = applicationFileService.getUploadedFiles(
-            UploadDspFileUsage.addendumFromApplication(applicationDetail))
+            UploadDspFileUsage.addendumFromApplication(applicationDetail.getScheduleWorkProgrammeApplication()))
         .stream()
         .sorted(Comparator.comparing(UploadedFile::getUploadedAt))
         .map(file -> SummaryFileView.newFromUploadedFile(

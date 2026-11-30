@@ -2,7 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileUsage;
 import uk.co.nstauthority.licensingmanagementservice.file.FileUsageType;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 
 public record UploadDspFileUsage(
     String usageId,
@@ -10,28 +10,25 @@ public record UploadDspFileUsage(
     String documentType
 ) implements ApplicationFileUsage {
 
-  public static UploadDspFileUsage fromApplication(
-      ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+  public static UploadDspFileUsage fromApplication(ScheduleWorkProgrammeApplication application) {
     return new UploadDspFileUsage(
-        applicationDetail.getId().toString(),
+        application.getId().toString(),
         FileUsageType.FINAL_DECISION_SUPPORT_PAPER.getUsageType(),
         "final-decision-support-paper"
     );
   }
 
-  public static UploadDspFileUsage supersededFromApplication(
-      ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+  public static UploadDspFileUsage supersededFromApplication(ScheduleWorkProgrammeApplication application) {
     return new UploadDspFileUsage(
-        applicationDetail.getId().toString(),
+        application.getId().toString(),
         FileUsageType.FINAL_DECISION_SUPPORT_PAPER.getUsageType(),
         "superseded-final-decision-support-paper"
     );
   }
 
-  public static UploadDspFileUsage addendumFromApplication(
-      ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+  public static UploadDspFileUsage addendumFromApplication(ScheduleWorkProgrammeApplication application) {
     return new UploadDspFileUsage(
-        applicationDetail.getId().toString(),
+        application.getId().toString(),
         FileUsageType.FINAL_DECISION_SUPPORT_PAPER_ADDENDUM.getUsageType(),
         "final-decision-support-paper-addendum"
     );

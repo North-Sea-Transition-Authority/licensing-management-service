@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -17,7 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
@@ -28,6 +31,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.InvokingUserCanAccessScheduleApplication;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.ScheduleAmendmentApplicationHasStatus;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationActionEndPointInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileUsage;
 import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -35,6 +39,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action.ScheduleWorkProgrammeApplicationActionItem;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspFileUsage;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -142,10 +147,11 @@ class RecordOfDecisionTaskListControllerTest extends AbstractControllerTest {
   }
 
   @Test
-  void downloadSignedDsp_returnsFileFromHelperService() throws Exception {
+  void downloadSignedDsp_downloadsAgainstApplicationDspUsage() throws Exception {
     var applicationDetailId = UUID.randomUUID();
     var fileId = UUID.randomUUID();
     var applicationDetail = buildApplicationDetail(applicationDetailId);
+    ArgumentCaptor<Supplier<ApplicationFileUsage>> usageCaptor = ArgumentCaptor.captor();
 
     setupPassingInterceptors(applicationDetail);
     when(fileControllerHelperService.download(eq(fileId), any(), eq(USER)))
@@ -156,6 +162,32 @@ class RecordOfDecisionTaskListControllerTest extends AbstractControllerTest {
                 .downloadSignedDsp(fileId, applicationDetailId, null, null)))
                 .with(user(USER)))
         .andExpect(status().isOk());
+
+    verify(fileControllerHelperService).download(eq(fileId), usageCaptor.capture(), eq(USER));
+    assertThat(usageCaptor.getValue().get())
+        .isEqualTo(UploadDspFileUsage.fromApplication(applicationDetail.getScheduleWorkProgrammeApplication()));
+  }
+
+  @Test
+  void downloadDspAddendum_downloadsAgainstApplicationAddendumUsage() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var fileId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId);
+    ArgumentCaptor<Supplier<ApplicationFileUsage>> usageCaptor = ArgumentCaptor.captor();
+
+    setupPassingInterceptors(applicationDetail);
+    when(fileControllerHelperService.download(eq(fileId), any(), eq(USER)))
+        .thenReturn(ResponseEntity.ok(new InputStreamResource(new ByteArrayInputStream(new byte[0]))));
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(RecordOfDecisionTaskListController.class)
+                .downloadDspAddendum(fileId, applicationDetailId, null, null)))
+                .with(user(USER)))
+        .andExpect(status().isOk());
+
+    verify(fileControllerHelperService).download(eq(fileId), usageCaptor.capture(), eq(USER));
+    assertThat(usageCaptor.getValue().get())
+        .isEqualTo(UploadDspFileUsage.addendumFromApplication(applicationDetail.getScheduleWorkProgrammeApplication()));
   }
 
   private ScheduleWorkProgrammeApplicationDetail buildApplicationDetail(UUID applicationDetailId) {

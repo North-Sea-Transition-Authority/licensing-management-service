@@ -885,8 +885,8 @@ LMS. The mapping is:
 | Section | `usage_id` | `usage_type` |
 |---|---|---|
 | Extension and amendment — supporting documents | application **detail** id | `SCHEDULE-AMENDMENT-APP-SUPPORTING-DOCUMENT` |
-| Extension and amendment — final decision support papers | application **detail** id | `FINAL-DECISION-SUPPORT-PAPER` |
-| Extension and amendment — DSP addendums | application **detail** id | `FINAL-DECISION-SUPPORT-PAPER-ADDENDUM` |
+| Extension and amendment — final decision support papers | **application** id | `FINAL-DECISION-SUPPORT-PAPER` |
+| Extension and amendment — DSP addendums | **application** id | `FINAL-DECISION-SUPPORT-PAPER-ADDENDUM` |
 | Continuation — other requirement documents | application **detail** id | `CONTINUATION-OTHER-REQUIREMENT-DOCUMENT` |
 | Continuation — additional supporting documents | application **detail** id | `CONTINUATION-ADDITIONAL-SUPPORTING-DOCUMENT` |
 | Continuation — issued letter | **application** id | `APPLICATION-CONTINUATION-LETTER` |
@@ -898,6 +898,9 @@ A final decision support paper that a correction has replaced keeps its usage id
 but has `document_type` `superseded-final-decision-support-paper`; the current one has
 `document_type` `final-decision-support-paper`. A DSP addendum has `document_type`
 `final-decision-support-paper-addendum`.
+
+DSP files and addendums are filed under the application id, so they are not copied when a new
+detail version is created.
 
 Files filed under an application **detail** id for supporting documents and continuation
 other requirement documents are copied, not moved, when a new detail version is created (see

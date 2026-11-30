@@ -84,21 +84,21 @@ public class UploadDspController {
       return getModelAndView(applicationDetail, form);
     }
 
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     String outcome;
     if (!hasDsp) {
       uploadDspService.uploadDsp(applicationDetail, form);
       outcome = "uploaded";
     } else if (form.getDspAction() == UploadDspAction.ADD_ADDENDUM) {
-      uploadDspService.addAddendum(applicationDetail, form);
+      uploadDspService.addAddendum(application, form);
       outcome = "addendum uploaded";
     } else {
-      uploadDspService.correctDsp(applicationDetail, form);
+      uploadDspService.correctDsp(application, form);
       outcome = "corrected";
     }
 
-    var applicationReference = applicationDetail.getScheduleWorkProgrammeApplication().getApplicationReference();
     NotificationBanner.newSuccessBanner()
-        .withHeadingContent(String.format("DSP %s on %s", outcome, applicationReference))
+        .withHeadingContent(String.format("DSP %s on %s", outcome, application.getApplicationReference()))
         .applyTo(redirectAttributes);
 
     return ReverseRouter.redirect(on(ScheduleWorkProgrammeApplicationOverviewController.class)
@@ -112,9 +112,10 @@ public class UploadDspController {
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       ServiceUserDetail userDetail
   ) {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     return fileControllerHelperService.download(
         fileId,
-        () -> UploadDspFileUsage.fromApplication(applicationDetail),
+        () -> UploadDspFileUsage.fromApplication(application),
         userDetail
     );
   }
@@ -126,9 +127,10 @@ public class UploadDspController {
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       ServiceUserDetail userDetail
   ) {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     return fileControllerHelperService.download(
         fileId,
-        () -> UploadDspFileUsage.addendumFromApplication(applicationDetail),
+        () -> UploadDspFileUsage.addendumFromApplication(application),
         userDetail
     );
   }

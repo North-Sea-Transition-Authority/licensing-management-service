@@ -28,6 +28,7 @@ import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.CurrentDspView.DspAddendumView;
@@ -68,7 +69,7 @@ public class UploadDspService {
     }
 
     var uploadedFiles = applicationFileService.getUploadedFiles(
-        UploadDspFileUsage.fromApplication(applicationDetail))
+        UploadDspFileUsage.fromApplication(applicationDetail.getScheduleWorkProgrammeApplication()))
         .stream()
         .map(FileUploadLibraryUtils::asForm)
         .toList();
@@ -81,25 +82,27 @@ public class UploadDspService {
   public void uploadDsp(
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       UploadDspForm form) {
-    applicationLetterService.createDocumentInstance(applicationDetail.getScheduleWorkProgrammeApplication());
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    applicationLetterService.createDocumentInstance(application);
     form.getDecisionDate().getAsLocalDate().ifPresent(applicationDetail::setDecisionDate);
     applicationDetail.setStatus(ApplicationStatus.DSP_UPLOADED);
     detailRepository.save(applicationDetail);
 
     applicationFileService.saveDocuments(
-        UploadDspFileUsage.fromApplication(applicationDetail),
+        UploadDspFileUsage.fromApplication(application),
         form.getFinalDecisionSupportPapers()
     );
 
     caseEventService.recordCaseEvent(
         CaseEventType.DSP_UPLOADED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         new DspUploadedPayload(getFileIds(form.getFinalDecisionSupportPapers()))
     );
   }
 
   public CurrentDspView getCurrentDsp(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
-    var files = applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(applicationDetail));
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    var files = applicationFileService.getUploadedFiles(UploadDspFileUsage.fromApplication(application));
 
     var fileViews = files.stream()
         .map(file -> new DspFileView(
@@ -110,7 +113,7 @@ public class UploadDspService {
         ))
         .toList();
 
-    var addendumFiles = applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(applicationDetail))
+    var addendumFiles = applicationFileService.getUploadedFiles(UploadDspFileUsage.addendumFromApplication(application))
         .stream()
         .sorted(Comparator.comparing(UploadedFile::getUploadedAt))
         .toList();
@@ -144,12 +147,10 @@ public class UploadDspService {
   }
 
   @Transactional
-  public void correctDsp(
-      ScheduleWorkProgrammeApplicationDetail applicationDetail,
-      UploadDspForm form) {
-    var fileUsage = UploadDspFileUsage.fromApplication(applicationDetail);
+  public void correctDsp(ScheduleWorkProgrammeApplication application, UploadDspForm form) {
+    var fileUsage = UploadDspFileUsage.fromApplication(application);
     var replacedFileIds = applicationFileService
-        .moveFiles(fileUsage, UploadDspFileUsage.supersededFromApplication(applicationDetail))
+        .moveFiles(fileUsage, UploadDspFileUsage.supersededFromApplication(application))
         .stream()
         .map(UploadedFile::getId)
         .toList();
@@ -157,23 +158,21 @@ public class UploadDspService {
 
     caseEventService.recordCaseEvent(
         CaseEventType.DSP_CORRECTED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         new DspCorrectedPayload(replacedFileIds, getFileIds(form.getFinalDecisionSupportPapers()))
     );
   }
 
   @Transactional
-  public void addAddendum(
-      ScheduleWorkProgrammeApplicationDetail applicationDetail,
-      UploadDspForm form) {
+  public void addAddendum(ScheduleWorkProgrammeApplication application, UploadDspForm form) {
     applicationFileService.saveDocuments(
-        UploadDspFileUsage.addendumFromApplication(applicationDetail),
+        UploadDspFileUsage.addendumFromApplication(application),
         form.getDspAddendums()
     );
 
     caseEventService.recordCaseEvent(
         CaseEventType.DSP_ADDENDUM_UPLOADED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        application,
         new DspAddendumUploadedPayload(getFileIds(form.getDspAddendums()))
     );
   }

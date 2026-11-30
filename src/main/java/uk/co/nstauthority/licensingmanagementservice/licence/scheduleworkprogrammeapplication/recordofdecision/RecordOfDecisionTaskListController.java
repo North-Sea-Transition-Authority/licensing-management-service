@@ -89,9 +89,10 @@ public class RecordOfDecisionTaskListController {
       @PathVariable UUID scheduleWorkProgrammeApplicationDetailId,
       ScheduleWorkProgrammeApplicationDetail scheduleWorkProgrammeApplicationDetail,
       ServiceUserDetail serviceUserDetail) {
+    var application = scheduleWorkProgrammeApplicationDetail.getScheduleWorkProgrammeApplication();
     return fileControllerHelperService.download(
         fileId,
-        () -> UploadDspFileUsage.fromApplication(scheduleWorkProgrammeApplicationDetail),
+        () -> UploadDspFileUsage.fromApplication(application),
         serviceUserDetail);
   }
 
@@ -101,9 +102,10 @@ public class RecordOfDecisionTaskListController {
       @PathVariable UUID scheduleWorkProgrammeApplicationDetailId,
       ScheduleWorkProgrammeApplicationDetail scheduleWorkProgrammeApplicationDetail,
       ServiceUserDetail serviceUserDetail) {
+    var application = scheduleWorkProgrammeApplicationDetail.getScheduleWorkProgrammeApplication();
     return fileControllerHelperService.download(
         fileId,
-        () -> UploadDspFileUsage.addendumFromApplication(scheduleWorkProgrammeApplicationDetail),
+        () -> UploadDspFileUsage.addendumFromApplication(application),
         serviceUserDetail);
   }
 }

@@ -79,8 +79,10 @@ WHERE document_instance_id IN (SELECT id FROM future_document_instances);
 DELETE FROM lms.document_library_document_instances WHERE id IN (SELECT id FROM future_document_instances);
 
 DELETE FROM lms.file_upload_library_uploaded_files
-WHERE (usage_type IN ('SCHEDULE-AMENDMENT-APP-SUPPORTING-DOCUMENT', 'FINAL-DECISION-SUPPORT-PAPER')
+WHERE (usage_type = 'SCHEDULE-AMENDMENT-APP-SUPPORTING-DOCUMENT'
        AND usage_id IN (SELECT id::text FROM future_swp_application_details))
+   OR (usage_type IN ('FINAL-DECISION-SUPPORT-PAPER', 'FINAL-DECISION-SUPPORT-PAPER-ADDENDUM')
+       AND usage_id IN (SELECT id::text FROM future_swp_applications))
    OR (usage_type IN ('CONTINUATION-OTHER-REQUIREMENT-DOCUMENT', 'CONTINUATION-ADDITIONAL-SUPPORTING-DOCUMENT')
        AND usage_id IN (SELECT id::text FROM future_continuation_application_details))
    OR (usage_type = 'APPLICATION-CONTINUATION-LETTER'

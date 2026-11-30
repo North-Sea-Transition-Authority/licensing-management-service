@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -14,7 +15,10 @@ import java.time.Month;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,8 +36,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceC
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.StorageOperatorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
@@ -50,8 +52,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.transactio
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadRepository;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
@@ -63,7 +65,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Upd
 import uk.co.nstauthority.licensingmanagementservice.licence.transaction.LicenceTransaction;
 
 @ExtendWith(MockitoExtension.class)
-class LicencePositionStagedPayloadServiceTest {
+class CorrectionStagedPayloadServiceTest {
 
   private static final Licence LICENCE = LicenceTestUtil.builder().build();
   private static final LicenceCorrection LICENCE_CORRECTION = LicenceCorrectionTestUtil.newBuilder()
@@ -74,7 +76,6 @@ class LicencePositionStagedPayloadServiceTest {
   private static final LicencePosition LICENCE_POSITION = LicencePositionTestUtil.newBuilder()
       .withLicence(LICENCE)
       .build();
-  private static final LicencePositionStagedPayload POSITION_STAGED_PAYLOAD = LicencePositionStagedPayloadTestUtil.newBuilder().build();
   private static final Integer ADMINISTRATOR_ID = 116;
   private static final String MOVED_CHANGE_ID = UUID.randomUUID().toString();
 
@@ -87,17 +88,22 @@ class LicencePositionStagedPayloadServiceTest {
   @Mock
   private LicencePositionService licencePositionService;
 
-  @InjectMocks
+  @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+
+  @InjectMocks
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Captor
   private ArgumentCaptor<LicencePositionStagedPayload> licencePositionStagedPayloadCaptor;
 
+  @Captor
+  private ArgumentCaptor<ToIntFunction<List<LicencePositionChangeType>>> nextChangeOrderCaptor;
 
   @Test
   void addNewPosition_whenNoExistingPositions_savesAddPositionStagedPayloadWithOrderOne() {
     var newPositionId =
-        licencePositionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
+        correctionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     var saved = licencePositionStagedPayloadCaptor.getValue();
@@ -122,7 +128,7 @@ class LicencePositionStagedPayloadServiceTest {
   void addNewPosition_whenGivenATransactionId_thenThePayloadUsesIt() {
     var transactionId = UUID.randomUUID();
 
-    licencePositionStagedPayloadService.addNewPosition(
+    correctionStagedPayloadService.addNewPosition(
         LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE, transactionId);
 
     assertThat(captureSavedPayload().licenceTransactionId()).isEqualTo(transactionId.toString());
@@ -132,7 +138,7 @@ class LicencePositionStagedPayloadServiceTest {
   void addNewPosition_whenLivePositionsExist_setsOrderFromLiveMax() {
     givenExecutedPositions(executedPosition(UUID.randomUUID(), POSITION_DATE, 3, "REF-LIVE"));
 
-    licencePositionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
+    correctionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
 
     assertThat(captureSavedPayload().effectiveDateOrder()).isEqualTo(4);
   }
@@ -144,7 +150,7 @@ class LicencePositionStagedPayloadServiceTest {
         draftStagedPayloadWith(POSITION_DATE, 2)
     );
 
-    licencePositionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
+    correctionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
 
     assertThat(captureSavedPayload().effectiveDateOrder()).isEqualTo(3);
   }
@@ -153,7 +159,7 @@ class LicencePositionStagedPayloadServiceTest {
   void addNewPosition_whenDraftPositionForDifferentDate_isExcludedFromOrder() {
     givenPositionStagedPayloads(draftStagedPayloadWith(POSITION_DATE.plusDays(1), 9));
 
-    licencePositionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
+    correctionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
 
     assertThat(captureSavedPayload().effectiveDateOrder()).isEqualTo(1);
   }
@@ -163,7 +169,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(executedPosition(UUID.randomUUID(), POSITION_DATE, 2, "REF-LIVE"));
     givenPositionStagedPayloads(draftStagedPayloadWith(POSITION_DATE, 5));
 
-    licencePositionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
+    correctionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
 
     assertThat(captureSavedPayload().effectiveDateOrder()).isEqualTo(6);
   }
@@ -182,15 +188,9 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(relocated);
     givenPositionStagedPayloads(relocateOntoDate);
 
-    licencePositionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
+    correctionStagedPayloadService.addNewPosition(LICENCE_CORRECTION, POSITION_DATE, CORRECTION_REFERENCE);
 
     assertThat(captureSavedPayload().effectiveDateOrder()).isEqualTo(2);
-  }
-
-  @Test
-  void undoPositionStagedPayload_deletesPositionStagedPayload() {
-    licencePositionStagedPayloadService.undoPositionStagedPayload(POSITION_STAGED_PAYLOAD);
-    verify(licencePositionStagedPayloadRepository).delete(POSITION_STAGED_PAYLOAD);
   }
 
   @Test
@@ -208,7 +208,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionStagedPayloadRepository.findByLicenceCorrection(LICENCE_CORRECTION))
         .thenReturn(List.of(other, match));
 
-    assertThat(licencePositionStagedPayloadService.getPositionStagedPayloadContainingChange(LICENCE_CORRECTION, changeId))
+    assertThat(correctionStagedPayloadService.getPositionStagedPayloadContainingChange(LICENCE_CORRECTION, changeId))
         .isEqualTo(match);
   }
 
@@ -229,7 +229,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionStagedPayloadRepository.findByLicenceCorrection(LICENCE_CORRECTION))
         .thenReturn(List.of(removedPosition, match));
 
-    assertThat(licencePositionStagedPayloadService.getPositionStagedPayloadContainingChange(LICENCE_CORRECTION, changeId))
+    assertThat(correctionStagedPayloadService.getPositionStagedPayloadContainingChange(LICENCE_CORRECTION, changeId))
         .isEqualTo(match);
   }
 
@@ -238,7 +238,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionStagedPayloadRepository.findByLicenceCorrection(LICENCE_CORRECTION)).thenReturn(List.of());
 
     assertThatThrownBy(() ->
-        licencePositionStagedPayloadService.getPositionStagedPayloadContainingChange(LICENCE_CORRECTION, "missing"))
+        correctionStagedPayloadService.getPositionStagedPayloadContainingChange(LICENCE_CORRECTION, "missing"))
         .isInstanceOf(LmsEntityNotFoundException.class);
   }
 
@@ -254,33 +254,8 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionStagedPayloadRepository.findByLicenceCorrection(LICENCE_CORRECTION))
         .thenReturn(List.of(addedStagedPayload, updateStagedPayload, removeStagedPayload));
 
-    assertThat(licencePositionStagedPayloadService.getPositionStagedPayloads(LICENCE_CORRECTION))
+    assertThat(correctionStagedPayloadService.getPositionStagedPayloads(LICENCE_CORRECTION))
         .containsExactly(addedStagedPayload, updateStagedPayload, removeStagedPayload);
-  }
-
-  @Test
-  void getRemovedPositionIds_returnsOnlyTheTargetsOfRemovePositionStagedPayloads() {
-    var removedPosition = LicencePositionTestUtil.newBuilder().build();
-    var updatedPosition = LicencePositionTestUtil.newBuilder().build();
-
-    var removeStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withChangeType(LicencePositionStagedPayloadChangeType.REMOVE_POSITION)
-        .withTargetLicencePosition(removedPosition)
-        .withPayload(null)
-        .build();
-    var updateStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-        .withTargetLicencePosition(updatedPosition)
-        .build();
-    var addStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withChangeType(LicencePositionStagedPayloadChangeType.ADD_POSITION)
-        .withTargetLicencePosition(null)
-        .build();
-
-    var result = LicencePositionStagedPayloadService.getRemovedPositionIds(
-        List.of(removeStagedPayload, updateStagedPayload, addStagedPayload));
-
-    assertThat(result).containsExactly(removedPosition.getId());
   }
 
   @Test
@@ -291,7 +266,7 @@ class LicencePositionStagedPayloadServiceTest {
         .findByLicenceCorrectionAndChangeType(LICENCE_CORRECTION, LicencePositionStagedPayloadChangeType.ADD_POSITION))
         .thenReturn(List.of(addedStagedPayload));
 
-    assertThat(licencePositionStagedPayloadService.getAddedLicencePositionStagedPayloads(LICENCE_CORRECTION))
+    assertThat(correctionStagedPayloadService.getAddedLicencePositionStagedPayloads(LICENCE_CORRECTION))
         .containsExactly(addedStagedPayload);
   }
 
@@ -304,7 +279,7 @@ class LicencePositionStagedPayloadServiceTest {
         .findByLicenceCorrectionAndChangeType(LICENCE_CORRECTION, LicencePositionStagedPayloadChangeType.ADD_POSITION))
         .thenReturn(List.of(addedStagedPayloadForPosition(UUID.randomUUID()), addedStagedPayload));
 
-    assertThat(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, licencePositionId))
+    assertThat(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, licencePositionId))
         .contains(addedStagedPayload);
   }
 
@@ -314,7 +289,7 @@ class LicencePositionStagedPayloadServiceTest {
         .findByLicenceCorrectionAndChangeType(LICENCE_CORRECTION, LicencePositionStagedPayloadChangeType.ADD_POSITION))
         .thenReturn(List.of(addedStagedPayloadForPosition(UUID.randomUUID())));
 
-    assertThat(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, UUID.randomUUID()))
+    assertThat(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, UUID.randomUUID()))
         .isEmpty();
   }
 
@@ -325,7 +300,7 @@ class LicencePositionStagedPayloadServiceTest {
         .findByLicenceCorrectionAndChangeType(LICENCE_CORRECTION, LicencePositionStagedPayloadChangeType.ADD_POSITION))
         .thenReturn(List.of(addedStagedPayloadWithReference("REF-1")));
 
-    assertThat(licencePositionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, correctionReference))
+    assertThat(correctionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, correctionReference))
         .isTrue();
   }
 
@@ -335,12 +310,12 @@ class LicencePositionStagedPayloadServiceTest {
         .findByLicenceCorrectionAndChangeType(LICENCE_CORRECTION, LicencePositionStagedPayloadChangeType.ADD_POSITION))
         .thenReturn(List.of(addedStagedPayloadWithReference("REF-1")));
 
-    assertThat(licencePositionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "REF-2")).isFalse();
+    assertThat(correctionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "REF-2")).isFalse();
   }
 
   @Test
   void removeExecutedPosition_savesRemovePositionStagedPayloadWithNoPayload() {
-    licencePositionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION);
+    correctionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     var saved = licencePositionStagedPayloadCaptor.getValue();
@@ -363,7 +338,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(updateStagedPayload));
 
-    licencePositionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION);
+    correctionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION);
 
     verify(licencePositionStagedPayloadRepository).delete(updateStagedPayload);
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
@@ -373,7 +348,7 @@ class LicencePositionStagedPayloadServiceTest {
 
   @Test
   void removeExecutedPosition_whenNoUpdatePositionStagedPayloadExists_doesNotDelete() {
-    licencePositionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION);
+    correctionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION);
 
     verify(licencePositionStagedPayloadRepository, never()).delete(any());
   }
@@ -386,7 +361,7 @@ class LicencePositionStagedPayloadServiceTest {
         .thenReturn(true);
 
     assertThatThrownBy(() ->
-        licencePositionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION))
+        correctionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION))
         .isInstanceOf(IllegalStateException.class);
 
     verify(licencePositionStagedPayloadRepository, never()).save(any());
@@ -400,7 +375,7 @@ class LicencePositionStagedPayloadServiceTest {
         .build();
 
     assertThatThrownBy(() ->
-        licencePositionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, nonExecutedPosition))
+        correctionStagedPayloadService.removeExecutedPosition(LICENCE_CORRECTION, nonExecutedPosition))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("is not executed");
 
@@ -414,7 +389,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.REMOVE_POSITION))
         .thenReturn(false);
 
-    assertThat(licencePositionStagedPayloadService.canRemovePosition(LICENCE_CORRECTION, LICENCE_POSITION)).isTrue();
+    assertThat(correctionStagedPayloadService.canRemovePosition(LICENCE_CORRECTION, LICENCE_POSITION)).isTrue();
   }
 
   @Test
@@ -424,7 +399,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.REMOVE_POSITION))
         .thenReturn(true);
 
-    assertThat(licencePositionStagedPayloadService.canRemovePosition(LICENCE_CORRECTION, LICENCE_POSITION)).isFalse();
+    assertThat(correctionStagedPayloadService.canRemovePosition(LICENCE_CORRECTION, LICENCE_POSITION)).isFalse();
   }
 
   @Test
@@ -434,7 +409,7 @@ class LicencePositionStagedPayloadServiceTest {
         .withStatus(LicencePositionStatus.SUBMITTED)
         .build();
 
-    assertThat(licencePositionStagedPayloadService.canRemovePosition(LICENCE_CORRECTION, nonExecutedPosition)).isFalse();
+    assertThat(correctionStagedPayloadService.canRemovePosition(LICENCE_CORRECTION, nonExecutedPosition)).isFalse();
   }
 
   @Test
@@ -453,7 +428,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.REMOVE_POSITION))
         .thenReturn(Optional.of(removeStagedPayload));
 
-    licencePositionStagedPayloadService.reinstateDeletedPositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION);
+    correctionStagedPayloadService.reinstateDeletedPositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION);
 
     verify(licencePositionStagedPayloadRepository).delete(removeStagedPayload);
   }
@@ -466,7 +441,7 @@ class LicencePositionStagedPayloadServiceTest {
         .thenReturn(false);
 
     assertThatThrownBy(() ->
-        licencePositionStagedPayloadService.reinstateDeletedPositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+        correctionStagedPayloadService.reinstateDeletedPositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .isInstanceOf(IllegalStateException.class);
 
     verify(licencePositionStagedPayloadRepository, never()).delete(any());
@@ -479,7 +454,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.REMOVE_POSITION))
         .thenReturn(true);
 
-    assertThat(licencePositionStagedPayloadService
+    assertThat(correctionStagedPayloadService
         .canReinstateDeletedPositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION)).isTrue();
   }
 
@@ -490,7 +465,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.REMOVE_POSITION))
         .thenReturn(false);
 
-    assertThat(licencePositionStagedPayloadService
+    assertThat(correctionStagedPayloadService
         .canReinstateDeletedPositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION)).isFalse();
   }
 
@@ -503,7 +478,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.empty());
 
-    licencePositionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
+    correctionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     var saved = licencePositionStagedPayloadCaptor.getValue();
@@ -541,7 +516,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(existing));
 
-    licencePositionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
+    correctionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     var saved = licencePositionStagedPayloadCaptor.getValue();
@@ -574,7 +549,7 @@ class LicencePositionStagedPayloadServiceTest {
             LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(existing));
 
-    licencePositionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
+    correctionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     var payload = (UpdateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
@@ -594,7 +569,7 @@ class LicencePositionStagedPayloadServiceTest {
         .thenReturn(Optional.empty());
     givenExecutedPositions(executedPosition(UUID.randomUUID(), newDate, 4, "REF-EXISTING"));
 
-    licencePositionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
+    correctionStagedPayloadService.correctPositionDate(LICENCE_CORRECTION, LICENCE_POSITION, newDate);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     var payload = (UpdateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
@@ -603,7 +578,7 @@ class LicencePositionStagedPayloadServiceTest {
 
   @Test
   void getOrderableSameDatePositions_whenPositionNotFound_returnsEmpty() {
-    assertThat(licencePositionStagedPayloadService
+    assertThat(correctionStagedPayloadService
         .getOrderableSameDatePositions(LICENCE_CORRECTION, UUID.randomUUID()))
         .isEmpty();
   }
@@ -619,7 +594,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(sameDateEarlierId, POSITION_DATE, 1, "REF-EARLIER"),
         executedPosition(otherDateId, POSITION_DATE.plusDays(1), 1, "REF-OTHER-DATE"));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, movedId))
+    assertThat(correctionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, movedId))
         .containsExactly(
             new OrderablePosition(sameDateEarlierId, POSITION_DATE, 1, "REF-EARLIER", false),
             new OrderablePosition(movedId, POSITION_DATE, 2, "REF-MOVED", false));
@@ -642,7 +617,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(moved, other);
     givenPositionStagedPayloads(updateStagedPayloadFor(moved, updatePayload));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, movedId))
+    assertThat(correctionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, movedId))
         .containsExactly(
             new OrderablePosition(otherId, POSITION_DATE, 2, "REF-OTHER", false),
             new OrderablePosition(movedId, POSITION_DATE, 5, "CORRECTED-REF", false));
@@ -659,7 +634,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(moved, removed);
     givenPositionStagedPayloads(removeStagedPayloadFor(removed));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, movedId))
+    assertThat(correctionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, movedId))
         .containsExactly(new OrderablePosition(movedId, POSITION_DATE, 1, "REF-MOVED", false));
   }
 
@@ -675,7 +650,7 @@ class LicencePositionStagedPayloadServiceTest {
 
     givenPositionStagedPayloads(addStagedPayloadFor(addPayload));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, addedId))
+    assertThat(correctionStagedPayloadService.getOrderableSameDatePositions(LICENCE_CORRECTION, addedId))
         .containsExactly(new OrderablePosition(addedId, POSITION_DATE, 1, "ADD-REF", true));
   }
 
@@ -700,7 +675,7 @@ class LicencePositionStagedPayloadServiceTest {
         removed);
     givenPositionStagedPayloads(removeStagedPayloadFor(removed), addStagedPayloadFor(addPayload));
 
-    assertThat(licencePositionStagedPayloadService.getOrderablePositionsOnDate(LICENCE_CORRECTION, POSITION_DATE))
+    assertThat(correctionStagedPayloadService.getOrderablePositionsOnDate(LICENCE_CORRECTION, POSITION_DATE))
         .containsExactly(
             new OrderablePosition(firstId, POSITION_DATE, 1, "REF-FIRST", false),
             new OrderablePosition(secondId, POSITION_DATE, 2, "REF-SECOND", false),
@@ -718,7 +693,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(sourceId, POSITION_DATE, 1, transaction),
         executedPosition(matchId, targetDate, 2, transaction));
 
-    var lookup = licencePositionStagedPayloadService
+    var lookup = correctionStagedPayloadService
         .findSameTransactionPositionOnDate(LICENCE_CORRECTION, sourceId, targetDate);
 
     assertThat(lookup).isEqualTo(new SameTransactionPositionLookup(transaction.getId(), matchId));
@@ -731,7 +706,7 @@ class LicencePositionStagedPayloadServiceTest {
 
     givenExecutedPositions(executedPosition(sourceId, POSITION_DATE, 1, transaction));
 
-    var lookup = licencePositionStagedPayloadService
+    var lookup = correctionStagedPayloadService
         .findSameTransactionPositionOnDate(LICENCE_CORRECTION, sourceId, POSITION_DATE);
 
     assertThat(lookup).isEqualTo(new SameTransactionPositionLookup(transaction.getId(), null));
@@ -747,7 +722,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(sourceId, POSITION_DATE, 1, transaction),
         executedPosition(matchId, POSITION_DATE, 2, transaction));
 
-    var lookup = licencePositionStagedPayloadService
+    var lookup = correctionStagedPayloadService
         .findSameTransactionPositionOnDate(LICENCE_CORRECTION, sourceId, POSITION_DATE);
 
     assertThat(lookup).isEqualTo(new SameTransactionPositionLookup(transaction.getId(), matchId));
@@ -764,7 +739,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(UUID.randomUUID(), targetDate.plusDays(1), 1, transaction),
         executedPosition(UUID.randomUUID(), targetDate, 1, LicenceTransactionTestUtil.newBuilder().build()));
 
-    var lookup = licencePositionStagedPayloadService
+    var lookup = correctionStagedPayloadService
         .findSameTransactionPositionOnDate(LICENCE_CORRECTION, sourceId, targetDate);
 
     assertThat(lookup).isEqualTo(new SameTransactionPositionLookup(transaction.getId(), null));
@@ -790,7 +765,7 @@ class LicencePositionStagedPayloadServiceTest {
 
     givenPositionStagedPayloads(addStagedPayloadFor(sourcePayload), addStagedPayloadFor(matchPayload));
 
-    var lookup = licencePositionStagedPayloadService
+    var lookup = correctionStagedPayloadService
         .findSameTransactionPositionOnDate(LICENCE_CORRECTION, sourceId, targetDate);
 
     assertThat(lookup).isEqualTo(new SameTransactionPositionLookup(transactionId, matchId));
@@ -805,7 +780,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(firstDateId, POSITION_DATE, 1, "REF-FIRST"),
         executedPosition(secondDateId, POSITION_DATE.plusDays(1), 1, "REF-SECOND"));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableDatePositions(LICENCE_CORRECTION))
+    assertThat(correctionStagedPayloadService.getOrderableDatePositions(LICENCE_CORRECTION))
         .containsExactly(
             new OrderablePosition(firstDateId, POSITION_DATE, 1, "REF-FIRST", false),
             new OrderablePosition(secondDateId, POSITION_DATE.plusDays(1), 1, "REF-SECOND", false));
@@ -830,7 +805,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(kept, removed);
     givenPositionStagedPayloads(removeStagedPayloadFor(removed), addStagedPayloadFor(addPayload));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableDatePositions(LICENCE_CORRECTION))
+    assertThat(correctionStagedPayloadService.getOrderableDatePositions(LICENCE_CORRECTION))
         .containsExactly(
             new OrderablePosition(keptId, POSITION_DATE, 1, "REF-KEPT", false),
             new OrderablePosition(addedId, POSITION_DATE.plusDays(2), 1, "ADD-REF", true));
@@ -857,7 +832,7 @@ class LicencePositionStagedPayloadServiceTest {
     );
     givenPositionStagedPayloads(addStagedPayloadFor(addPayload));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableDatePositions(LICENCE_CORRECTION))
+    assertThat(correctionStagedPayloadService.getOrderableDatePositions(LICENCE_CORRECTION))
         .containsExactly(
             new OrderablePosition(firstOnDateId, POSITION_DATE, 1, "REF-FIRST", false),
             new OrderablePosition(secondOnDateId, POSITION_DATE, 2, "REF-SECOND", false),
@@ -879,7 +854,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(executedPosition(UUID.randomUUID(), POSITION_DATE, 2, "REF-OTHER"));
     givenPositionStagedPayloads(addStagedPayloadFor(addPayload));
 
-    assertThat(licencePositionStagedPayloadService.getOrderableDatePosition(LICENCE_CORRECTION, positionId))
+    assertThat(correctionStagedPayloadService.getOrderableDatePosition(LICENCE_CORRECTION, positionId))
         .isEqualTo(new OrderablePosition(positionId, POSITION_DATE, 1, "ADD-REF", true));
   }
 
@@ -889,7 +864,7 @@ class LicencePositionStagedPayloadServiceTest {
 
     givenExecutedPositions(executedPosition(UUID.randomUUID(), POSITION_DATE, 1, "REF-OTHER"));
 
-    assertThatThrownBy(() -> licencePositionStagedPayloadService
+    assertThatThrownBy(() -> correctionStagedPayloadService
         .getOrderableDatePosition(LICENCE_CORRECTION, positionId))
         .isInstanceOf(LmsEntityNotFoundException.class);
   }
@@ -899,7 +874,7 @@ class LicencePositionStagedPayloadServiceTest {
     var movedId = UUID.randomUUID();
     var targetId = UUID.randomUUID();
 
-    assertThatThrownBy(() -> licencePositionStagedPayloadService
+    assertThatThrownBy(() -> correctionStagedPayloadService
         .correctPositionOrder(LICENCE_CORRECTION, movedId, targetId, PositionMoveDirection.AFTER))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("not orderable on the same date");
@@ -916,7 +891,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(movedId, POSITION_DATE, 1, "REF-A"),
         executedPosition(otherId, POSITION_DATE, 2, "REF-B"));
 
-    assertThatThrownBy(() -> licencePositionStagedPayloadService
+    assertThatThrownBy(() -> correctionStagedPayloadService
         .correctPositionOrder(LICENCE_CORRECTION, movedId, movedId, PositionMoveDirection.AFTER))
         .isInstanceOf(IllegalArgumentException.class);
 
@@ -932,7 +907,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(movedId, POSITION_DATE, 1, "REF-A"),
         executedPosition(otherId, POSITION_DATE, 2, "REF-B"));
 
-    assertThatThrownBy(() -> licencePositionStagedPayloadService
+    assertThatThrownBy(() -> correctionStagedPayloadService
         .correctPositionOrder(LICENCE_CORRECTION, movedId, unknownTargetId, PositionMoveDirection.AFTER))
         .isInstanceOf(IllegalArgumentException.class);
 
@@ -950,7 +925,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(bId, POSITION_DATE, 2, "REF-B"),
         executedPosition(cId, POSITION_DATE, 3, "REF-C"));
 
-    licencePositionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, aId, cId, PositionMoveDirection.AFTER);
+    correctionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, aId, cId, PositionMoveDirection.AFTER);
 
     verify(licencePositionStagedPayloadRepository, times(3)).save(licencePositionStagedPayloadCaptor.capture());
 
@@ -981,7 +956,7 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(bId, POSITION_DATE, 2, "REF-B"),
         executedPosition(cId, POSITION_DATE, 3, "REF-C"));
 
-    licencePositionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, bId, cId, PositionMoveDirection.AFTER);
+    correctionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, bId, cId, PositionMoveDirection.AFTER);
 
     verify(licencePositionStagedPayloadRepository, times(2)).save(licencePositionStagedPayloadCaptor.capture());
 
@@ -1007,7 +982,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(positionA, positionB);
     givenPositionStagedPayloads(updateA, updateB);
 
-    licencePositionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, aId, bId, PositionMoveDirection.BEFORE);
+    correctionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, aId, bId, PositionMoveDirection.BEFORE);
 
     verify(licencePositionStagedPayloadRepository).delete(updateA);
     verify(licencePositionStagedPayloadRepository).delete(updateB);
@@ -1030,7 +1005,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(positionA, positionB, positionC);
     givenPositionStagedPayloads(updateA);
 
-    licencePositionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, cId, aId, PositionMoveDirection.BEFORE);
+    correctionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, cId, aId, PositionMoveDirection.BEFORE);
 
     verify(licencePositionStagedPayloadRepository, never()).delete(any());
     verify(licencePositionStagedPayloadRepository, times(3)).save(licencePositionStagedPayloadCaptor.capture());
@@ -1061,7 +1036,7 @@ class LicencePositionStagedPayloadServiceTest {
     givenExecutedPositions(executed);
     givenPositionStagedPayloads(addStagedPayloadFor(addPayload));
 
-    licencePositionStagedPayloadService
+    correctionStagedPayloadService
         .correctPositionOrder(LICENCE_CORRECTION, addedId, executedId, PositionMoveDirection.BEFORE);
 
     verify(licencePositionStagedPayloadRepository, times(2)).save(licencePositionStagedPayloadCaptor.capture());
@@ -1091,90 +1066,12 @@ class LicencePositionStagedPayloadServiceTest {
         executedPosition(aId, POSITION_DATE, 1, "REF-A"),
         executedPosition(bId, POSITION_DATE, 2, "REF-B"));
 
-    licencePositionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, aId, bId, PositionMoveDirection.AFTER);
+    correctionStagedPayloadService.correctPositionOrder(LICENCE_CORRECTION, aId, bId, PositionMoveDirection.AFTER);
 
     verify(licencePositionService, times(1)).getExecutedChronologicalLicencePositions(LICENCE);
     verify(licencePositionStagedPayloadRepository, times(1)).findByLicenceCorrection(LICENCE_CORRECTION);
     verify(licencePositionStagedPayloadRepository, never())
         .findByLicenceCorrectionAndTargetLicencePositionAndChangeType(any(), any(), any());
-  }
-
-  @Test
-  void getAddOperationsOfType_whenNoMatchingChange_returnsEmpty() {
-    assertThat(licencePositionStagedPayloadService.getAddOperationsOfType(List.of(), SetEquityOperation.class))
-        .isEmpty();
-  }
-
-  @Test
-  void getAddOperationsOfType_returnsTheOperationsFromMatchingAddChanges() {
-    var changes = List.of(setEquityChange(List.of(setEquityOp(1, 40), setEquityOp(2, 60))));
-
-    assertThat(licencePositionStagedPayloadService.getAddOperationsOfType(changes, SetEquityOperation.class))
-        .extracting(SetEquityOperation::transferTo)
-        .containsExactly(1, 2);
-  }
-
-  @Test
-  void replaceAddChangeFor_whenNoExistingChange_createsOneWithTheOperations() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of()).build())
-        .build();
-
-    licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, SetEquityOperation.class, List.of(setEquityOp(1, 100)));
-
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    var payload = (CreateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
-    assertThat(payload.changes()).hasSize(1);
-  }
-
-  @Test
-  void replaceAddChangeFor_whenExistingChange_replacesItsOperations() {
-    var positionStagedPayload = positionStagedPayloadWithSetEquity(List.of(setEquityOp(1, 40)));
-
-    licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, SetEquityOperation.class, List.of(setEquityOp(1, 40), setEquityOp(2, 60)));
-
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    var payload = (CreateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
-    var change = (AddChange) payload.changes().getFirst();
-    assertThat(payload.changes()).hasSize(1);
-    assertThat(change.operations()).hasSize(2);
-  }
-
-  @Test
-  void replaceAddChangeFor_whenNoOperations_dropsTheChange() {
-    var positionStagedPayload = positionStagedPayloadWithSetEquity(List.of(setEquityOp(1, 40)));
-
-    licencePositionStagedPayloadService.replaceAddChangeFor(positionStagedPayload, SetEquityOperation.class, List.of());
-
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    var payload = (CreateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
-    assertThat(payload.changes()).isEmpty();
-  }
-
-  @Test
-  void replaceAddChangeFor_retainsOtherChangeTypes() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of()).build())
-        .build();
-
-    // seed an unrelated change type (administrator change) on the same position
-    var administratorOperation = LicenceOperation.newAdministratorChange()
-        .withOperator(ADMINISTRATOR_ID)
-        .build();
-    positionStagedPayload.setPayload(LicencePositionPayload.withChanges(
-        positionStagedPayload.getPayload(),
-        List.of(AddChange.buildOperationsChange(List.of(administratorOperation), 1))));
-
-    licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, SetEquityOperation.class, List.of(setEquityOp(1, 100)));
-
-    var payload = (CreateLicencePositionPayload) positionStagedPayload.getPayload();
-    assertThat(payload.changes()).hasSize(2);
-    assertThat(licencePositionStagedPayloadService.getAddOperationsOfType(payload.changes(), SetEquityOperation.class))
-        .extracting(SetEquityOperation::transferTo)
-        .containsExactly(1);
   }
 
   private CreateLicencePositionPayload captureSavedPayload() {
@@ -1195,7 +1092,7 @@ class LicencePositionStagedPayloadServiceTest {
         LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(updateStagedPayload));
 
-    var result = licencePositionStagedPayloadService
+    var result = correctionStagedPayloadService
         .findPositionStagedPayload(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
 
     assertThat(result).containsSame(updateStagedPayload);
@@ -1205,7 +1102,7 @@ class LicencePositionStagedPayloadServiceTest {
   void findPositionStagedPayload_whenStagedPosition_thenItsAddedPositionStagedPayload() {
     var addStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().withLicenceCorrection(LICENCE_CORRECTION).build();
 
-    var result = licencePositionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Staged(addStagedPayload));
+    var result = correctionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Staged(addStagedPayload));
 
     assertThat(result).containsSame(addStagedPayload);
   }
@@ -1221,7 +1118,7 @@ class LicencePositionStagedPayloadServiceTest {
         LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(updateStagedPayload));
 
-    var result = licencePositionStagedPayloadService
+    var result = correctionStagedPayloadService
         .getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
 
     assertThat(result).isSameAs(updateStagedPayload);
@@ -1231,7 +1128,7 @@ class LicencePositionStagedPayloadServiceTest {
   void getOrBuildPositionStagedPayload_whenStagedPosition_thenItsAddedPositionStagedPayload() {
     var addStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().withLicenceCorrection(LICENCE_CORRECTION).build();
 
-    var result = licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Staged(addStagedPayload));
+    var result = correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Staged(addStagedPayload));
 
     assertThat(result).isSameAs(addStagedPayload);
   }
@@ -1241,12 +1138,12 @@ class LicencePositionStagedPayloadServiceTest {
     var addStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
         .withLicenceCorrection(LICENCE_CORRECTION)
         .withTargetLicencePosition(null)
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withEffectiveDate(POSITION_DATE)
-            .build())
+        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder().build())
         .build();
 
-    var result = licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Staged(addStagedPayload));
+    when(licencePositionStagedPayloadService.resolveEffectiveDate(addStagedPayload)).thenReturn(POSITION_DATE);
+
+    var result = correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Staged(addStagedPayload));
 
     assertThat(result).isEqualTo(POSITION_DATE);
   }
@@ -1275,7 +1172,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    var result = licencePositionStagedPayloadService
+    var result = correctionStagedPayloadService
         .blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
 
     assertThat(result).containsExactlyInAnyOrder(liveFeatureId, stagedFeatureId);
@@ -1295,7 +1192,11 @@ class LicencePositionStagedPayloadServiceTest {
             .build())
         .build();
 
-    var result = licencePositionStagedPayloadService
+    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForAddedPosition(
+        addStagedPayload, excludedChange.changeId()))
+        .thenReturn(Set.of(retainedFeatureId));
+
+    var result = correctionStagedPayloadService
         .blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Staged(addStagedPayload), excludedChange.changeId());
 
     assertThat(result).containsExactly(retainedFeatureId);
@@ -1332,32 +1233,6 @@ class LicencePositionStagedPayloadServiceTest {
         .build();
   }
 
-  private static SetEquityOperation setEquityOp(int transferTo, int equity) {
-    return new SetEquityOperation(transferTo, BigDecimal.valueOf(equity));
-  }
-
-  private static LicencePositionStagedPayload positionStagedPayloadWithSetEquity(
-      List<SetEquityOperation> operations) {
-    var changeOperations = operations.stream()
-        .map(operation -> (LicencePositionChangeOperation) LicencePositionChangeOperation.newLicencePositionAddOperation()
-            .withOperationId(operation.id())
-            .withOperation(operation)
-            .build())
-        .toList();
-    var change = LicencePositionChangeType.addChange()
-        .withChangeId(UUID.randomUUID().toString())
-        .withChangeOrder(1)
-        .withOperations(changeOperations)
-        .build();
-    var payload = CreateLicencePositionPayloadTestUtil.newBuilder()
-        .withChanges(List.of(change))
-        .build();
-    return LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withTargetLicencePosition(null)
-        .withPayload(payload)
-        .build();
-  }
-
   @Test
   void getOrBuildUpdatePositionStagedPayload_whenExistingUpdatePositionStagedPayload_returnsExistingWithoutSaving() {
     var existing = LicencePositionStagedPayloadTestUtil.newBuilder()
@@ -1369,7 +1244,7 @@ class LicencePositionStagedPayloadServiceTest {
         LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(existing));
 
-    assertThat(licencePositionStagedPayloadService
+    assertThat(correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .isSameAs(existing);
 
@@ -1382,7 +1257,7 @@ class LicencePositionStagedPayloadServiceTest {
         LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.empty());
 
-    var result = licencePositionStagedPayloadService
+    var result = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION);
 
     assertThat(result.getLicenceCorrection()).isEqualTo(LICENCE_CORRECTION);
@@ -1404,7 +1279,7 @@ class LicencePositionStagedPayloadServiceTest {
         List.of(LicenceOperation.newAdministratorChange().withOperator(ADMINISTRATOR_ID).build()), 1);
     givenUpdatePositionStagedPayload(List.of(otherChange));
 
-    licencePositionStagedPayloadService.stageRemovalOfExecutedChange(LICENCE_CORRECTION, LICENCE_POSITION, changeId);
+    correctionStagedPayloadService.stageRemovalOfExecutedChange(LICENCE_CORRECTION, LICENCE_POSITION, changeId);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes()).containsExactly(
@@ -1422,7 +1297,7 @@ class LicencePositionStagedPayloadServiceTest {
             LicenceOperation.newAdministratorChange().withOperator(ADMINISTRATOR_ID).build()),
         otherChange));
 
-    licencePositionStagedPayloadService.stageRemovalOfExecutedChange(LICENCE_CORRECTION, LICENCE_POSITION, changeId);
+    correctionStagedPayloadService.stageRemovalOfExecutedChange(LICENCE_CORRECTION, LICENCE_POSITION, changeId);
 
     verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
     assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes()).containsExactly(
@@ -1439,7 +1314,7 @@ class LicencePositionStagedPayloadServiceTest {
     var licenseeChange = AddChange.buildOperationsChange(List.of(LicenceOperation.newLicenseeOperation().build()), 2);
     givenUpdatePositionStagedPayload(List.of(addedAdministratorChange, correctedAdministratorChange, licenseeChange));
 
-    licencePositionStagedPayloadService.dropStagedChangesOf(
+    correctionStagedPayloadService.dropStagedChangesOf(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         AdministratorOperation.class
@@ -1455,7 +1330,7 @@ class LicencePositionStagedPayloadServiceTest {
         LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.empty());
 
-    licencePositionStagedPayloadService.dropStagedChangesOf(
+    correctionStagedPayloadService.dropStagedChangesOf(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         AdministratorOperation.class
@@ -1474,35 +1349,6 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
         LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
-  }
-
-  @Test
-  void replaceAddChangeFor_whenUpdatePayload_rebuildsAsUpdatePayloadPreservingType() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of()).build())
-        .build();
-
-    licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, SetEquityOperation.class, List.of(setEquityOp(1, 100)));
-
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    var payload = licencePositionStagedPayloadCaptor.getValue().getPayload();
-    assertThat(payload).isInstanceOf(UpdateLicencePositionPayload.class);
-    assertThat(payload.changes()).hasSize(1);
-  }
-
-  private static LicencePositionChangeType setEquityChange(List<SetEquityOperation> operations) {
-    var changeOperations = operations.stream()
-        .map(operation -> (LicencePositionChangeOperation) LicencePositionChangeOperation.newLicencePositionAddOperation()
-            .withOperationId(operation.id())
-            .withOperation(operation)
-            .build())
-        .toList();
-    return LicencePositionChangeType.addChange()
-        .withChangeId(UUID.randomUUID().toString())
-        .withChangeOrder(1)
-        .withOperations(changeOperations)
-        .build();
   }
 
   private LicencePosition executedPosition(UUID id, LocalDate positionDate, int order, String reference) {
@@ -1560,65 +1406,6 @@ class LicencePositionStagedPayloadServiceTest {
   }
 
   @Test
-  void resolveEffectiveDate_whenAddedPosition_returnsThePayloadEffectiveDate() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withTargetLicencePosition(null)
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withEffectiveDate(POSITION_DATE)
-            .withChanges(List.of())
-            .build())
-        .build();
-
-    assertThat(licencePositionStagedPayloadService.resolveEffectiveDate(positionStagedPayload)).isEqualTo(POSITION_DATE);
-  }
-
-  @Test
-  void resolveEffectiveDate_whenExecutedPositionWithCorrectedDate_returnsTheCorrectedDate() {
-    var correctedDate = POSITION_DATE.plusMonths(1);
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withTargetLicencePosition(LicencePositionTestUtil.newBuilder().withPositionDate(POSITION_DATE).build())
-        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withEffectiveDate(correctedDate)
-            .withChanges(List.of())
-            .build())
-        .build();
-
-    assertThat(licencePositionStagedPayloadService.resolveEffectiveDate(positionStagedPayload)).isEqualTo(correctedDate);
-  }
-
-  @Test
-  void resolveEffectiveDate_whenExecutedPositionWithNoCorrectedDate_returnsThePositionDate() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withTargetLicencePosition(LicencePositionTestUtil.newBuilder().withPositionDate(POSITION_DATE).build())
-        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withEffectiveDate(null)
-            .withChanges(List.of())
-            .build())
-        .build();
-
-    assertThat(licencePositionStagedPayloadService.resolveEffectiveDate(positionStagedPayload)).isEqualTo(POSITION_DATE);
-  }
-
-  @Test
-  void resolveEffectiveDate_whenExecutedPositionWithNoCorrectedDateAndNoTarget_thenThrows() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withTargetLicencePosition(null)
-        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withEffectiveDate(null)
-            .withChanges(List.of())
-            .build())
-        .build();
-
-    assertThatThrownBy(() -> licencePositionStagedPayloadService.resolveEffectiveDate(positionStagedPayload))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessage(("Cannot resolve the effective date of licence position staged payload %s as it updates a position "
-            + "but has no target").formatted(positionStagedPayload.getId()));
-  }
-
-  @Test
   void getEffectivePositionDate_whenNoUpdatePositionStagedPayload_returnsThePositionDate() {
     var licencePosition = LicencePositionTestUtil.newBuilder()
         .withLicence(LICENCE)
@@ -1628,99 +1415,34 @@ class LicencePositionStagedPayloadServiceTest {
         LICENCE_CORRECTION, licencePosition, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
         .thenReturn(Optional.empty());
 
-    assertThat(licencePositionStagedPayloadService.getEffectivePositionDate(LICENCE_CORRECTION, licencePosition))
+    assertThat(correctionStagedPayloadService.getEffectivePositionDate(LICENCE_CORRECTION, licencePosition))
         .isEqualTo(POSITION_DATE);
   }
 
   @Test
-  void getEffectivePositionDate_whenDateCorrectedInThisCorrection_returnsTheCorrectedDate() {
+  void getEffectivePositionDate_whenUpdatePositionStagedPayloadExists_returnsItsResolvedEffectiveDate() {
     var correctedDate = POSITION_DATE.plusMonths(1);
     var licencePosition = LicencePositionTestUtil.newBuilder()
         .withLicence(LICENCE)
         .withPositionDate(POSITION_DATE)
         .build();
-    when(licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
-        LICENCE_CORRECTION, licencePosition, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
-        .thenReturn(Optional.of(LicencePositionStagedPayloadTestUtil.newBuilder()
-            .withTargetLicencePosition(licencePosition)
-            .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-            .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-                .withEffectiveDate(correctedDate)
-                .withChanges(List.of())
-                .build())
-            .build()));
-
-    assertThat(licencePositionStagedPayloadService.getEffectivePositionDate(LICENCE_CORRECTION, licencePosition))
-        .isEqualTo(correctedDate);
-  }
-
-  @Test
-  void getEffectivePositionDate_whenUpdatePositionStagedPayloadHasNoDate_returnsThePositionDate() {
-    var licencePosition = LicencePositionTestUtil.newBuilder()
-        .withLicence(LICENCE)
-        .withPositionDate(POSITION_DATE)
-        .build();
-    when(licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
-        LICENCE_CORRECTION, licencePosition, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
-        .thenReturn(Optional.of(LicencePositionStagedPayloadTestUtil.newBuilder()
-            .withTargetLicencePosition(licencePosition)
-            .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-            .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-                .withEffectiveDate(null)
-                .withChanges(List.of())
-                .build())
-            .build()));
-
-    assertThat(licencePositionStagedPayloadService.getEffectivePositionDate(LICENCE_CORRECTION, licencePosition))
-        .isEqualTo(POSITION_DATE);
-  }
-
-  @Test
-  void getCommittedChangeOfType_whenNoPositionStagedPayload_returnsEmpty() {
-    assertThat(licencePositionStagedPayloadService.getCommittedChangeOfType(null, PartialSurrenderOperation.class))
-        .isEmpty();
-  }
-
-  @Test
-  void getCommittedChangeOfType_whenChangeOfTypeStaged_returnsTheOperation() {
-    var operation = LicenceOperation.newPartialSurrenderOperation()
-        .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
-        .build();
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(AddChange.buildOperationsChange(List.of(operation), 1)))
+    var updateStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withTargetLicencePosition(licencePosition)
+        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
+        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
+            .withEffectiveDate(correctedDate)
+            .withChanges(List.of())
             .build())
         .build();
 
-    assertThat(licencePositionStagedPayloadService.getCommittedChangeOfType(positionStagedPayload, PartialSurrenderOperation.class))
-        .contains(operation);
-  }
+    when(licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
+        LICENCE_CORRECTION, licencePosition, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
+        .thenReturn(Optional.of(updateStagedPayload));
+    when(licencePositionStagedPayloadService.resolveEffectiveDate(updateStagedPayload)).thenReturn(correctedDate);
 
-  @Test
-  void getCommittedChangeOfType_whenNoChangeOfType_returnsEmpty() {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of()).build())
-        .build();
+    var result = correctionStagedPayloadService.getEffectivePositionDate(LICENCE_CORRECTION, licencePosition);
 
-    assertThat(licencePositionStagedPayloadService.getCommittedChangeOfType(positionStagedPayload, PartialSurrenderOperation.class))
-        .isEmpty();
-  }
-
-  @Test
-  void getAddOperationsOfType_ignoresOperationsStagedAsCorrections() {
-    var added = LicenceOperation.newPartialSurrenderOperation()
-        .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
-        .build();
-    var changes = List.<LicencePositionChangeType>of(
-        AddChange.buildOperationsChange(List.of(added), 1),
-        UpdateChangeOperations.buildUpdateChange(
-            UUID.randomUUID().toString(),
-            LicenceOperation.newPartialSurrenderOperation()
-                .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
-                .build()));
-
-    assertThat(licencePositionStagedPayloadService.getAddOperationsOfType(changes, PartialSurrenderOperation.class))
-        .containsExactly(added);
+    assertThat(result).isEqualTo(correctedDate);
   }
 
   @Test
@@ -1735,7 +1457,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    var result = licencePositionStagedPayloadService.getChangesForExecutedPosition(
+    var result = correctionStagedPayloadService.getChangesForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         null
@@ -1765,7 +1487,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    var result = licencePositionStagedPayloadService.getChangesForExecutedPosition(
+    var result = correctionStagedPayloadService.getChangesForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         updateStagedPayload
@@ -1774,22 +1496,6 @@ class LicencePositionStagedPayloadServiceTest {
     assertThat(result).containsExactly(
         new PositionChange(liveChange.getId().toString(), 1, null, List.of(liveOperation)),
         new PositionChange(stagedChange.changeId(), 2, LicencePositionChangeType.ADD_CHANGE, List.of(stagedOperation)));
-  }
-
-  @Test
-  void getChangesForAddedPosition_foldsAddedPositionStagedPayloadChanges() {
-    var operation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
-    var addChange = AddChange.buildOperationsChange(List.of(operation), 1);
-    var addedStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(addChange))
-            .build())
-        .build();
-
-    var result = licencePositionStagedPayloadService.getChangesForAddedPosition(addedStagedPayload);
-
-    assertThat(result).containsExactly(
-        new PositionChange(addChange.changeId(), 1, LicencePositionChangeType.ADD_CHANGE, List.of(operation)));
   }
 
   @Test
@@ -1811,7 +1517,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    var result = licencePositionStagedPayloadService
+    var result = correctionStagedPayloadService
         .blockFeatureIdsAlreadyOperatedOnForExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION, updateStagedPayload);
 
     assertThat(result).containsExactlyInAnyOrder(liveFeatureId, stagedFeatureId);
@@ -1837,7 +1543,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    var result = licencePositionStagedPayloadService
+    var result = correctionStagedPayloadService
         .blockFeatureIdsAlreadyOperatedOnForExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION, removalStagedPayload);
 
     assertThat(result).isEmpty();
@@ -1862,7 +1568,7 @@ class LicencePositionStagedPayloadServiceTest {
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(excludedChange, retainedChange));
 
-    var result = licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    var result = correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         null,
@@ -1873,72 +1579,6 @@ class LicencePositionStagedPayloadServiceTest {
   }
 
   @Test
-  void blockFeatureIdsAlreadyOperatedOnForAddedPosition_collectsFeatureIdsAcrossOperationTypes() {
-    var subareaFeatureId = UUID.randomUUID();
-    var surrenderFeatureIdOne = UUID.randomUUID();
-    var surrenderFeatureIdTwo = UUID.randomUUID();
-    var addedStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(
-                AddChange.buildOperationsChange(List.of(new SubareaOperation(subareaFeatureId, List.of(), List.of())), 1),
-                AddChange.buildOperationsChange(List.of(
-                    new PartialSurrenderOperation(
-                        null, List.of(surrenderFeatureIdOne, surrenderFeatureIdTwo), null)), 2)))
-            .build())
-        .build();
-
-    var result = licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForAddedPosition(addedStagedPayload);
-
-    assertThat(result).containsExactlyInAnyOrder(subareaFeatureId, surrenderFeatureIdOne, surrenderFeatureIdTwo);
-  }
-
-  @Test
-  void blockFeatureIdsAlreadyOperatedOnForAddedPosition_whenChangeIdExcluded_omitsThatChangesFeatureIds() {
-    var excludedFeatureId = UUID.randomUUID();
-    var excludedChange = AddChange.buildOperationsChange(List.of(new SubareaOperation(excludedFeatureId, List.of(), List.of())), 1);
-    var retainedFeatureId = UUID.randomUUID();
-    var retainedChange = AddChange.buildOperationsChange(List.of(new SubareaOperation(retainedFeatureId, List.of(), List.of())), 2);
-    var addedStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(excludedChange, retainedChange))
-            .build())
-        .build();
-
-    var result = licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForAddedPosition(
-        addedStagedPayload, excludedChange.changeId());
-
-    assertThat(result).containsExactly(retainedFeatureId);
-  }
-
-  @Test
-  void replaceAddChangeFor_whenOperationToReplaceGiven_thenReplacesOnlyTheMatchingChange() {
-    var blockFeatureId = UUID.randomUUID();
-    var subareaA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
-    var subareaB = new SubareaDetails(UUID.randomUUID(), "Subarea B", "B");
-    var subareaBOperation = new SubareaSetEquityOperation(blockFeatureId, subareaB, 2, BigDecimal.valueOf(100));
-    var replacementOperation = new SubareaSetEquityOperation(blockFeatureId, subareaA, 3, BigDecimal.valueOf(100));
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(
-                AddChange.buildOperationsChange(
-                    List.of(new SubareaSetEquityOperation(blockFeatureId, subareaA, 1, BigDecimal.valueOf(100))), 1),
-                AddChange.buildOperationsChange(List.of(subareaBOperation), 2)))
-            .build())
-        .build();
-
-    licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload,
-        SubareaSetEquityOperation.class,
-        operation -> operation.subarea().equals(subareaA),
-        List.of(replacementOperation));
-
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    var payload = (CreateLicencePositionPayload) licencePositionStagedPayloadCaptor.getValue().getPayload();
-    assertThat(licencePositionStagedPayloadService.getAddOperationsOfType(payload.changes(), SubareaSetEquityOperation.class))
-        .containsExactly(subareaBOperation, replacementOperation);
-  }
-
-  @Test
   void replaceAddChangeForExecutedPosition_whenLiveChangeOrderedAfterStagedChanges_thenOrdersNewChangeAfterLiveChange() {
     var liveChange = LicencePositionChangeTestUtil.newBuilder()
         .withLicencePosition(LICENCE_POSITION)
@@ -1946,114 +1586,93 @@ class LicencePositionStagedPayloadServiceTest {
         .withOperations(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())))
         .build();
     var updateStagedPayload = updatePositionStagedPayloadWith(List.of());
-    var newOperation = new SubareaSetEquityOperation(
-        UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 1, BigDecimal.valueOf(100));
+    Predicate<SubareaSetEquityOperation> operationToReplace = operation -> true;
+    var operations = List.of(new SubareaSetEquityOperation(
+        UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 1, BigDecimal.valueOf(100)));
 
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    licencePositionStagedPayloadService.replaceAddChangeForExecutedPosition(
+    correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         updateStagedPayload,
         SubareaSetEquityOperation.class,
-        operation -> true,
-        List.of(newOperation));
+        operationToReplace,
+        operations);
 
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes())
-        .usingRecursiveComparison()
-        .ignoringFields("changeId", "operations.operationId")
-        .isEqualTo(List.of(AddChange.buildOperationsChange(List.of(newOperation), 3)));
+    verify(licencePositionStagedPayloadService).replaceAddChangeFor(
+        eq(updateStagedPayload),
+        eq(SubareaSetEquityOperation.class),
+        eq(operationToReplace),
+        eq(operations),
+        nextChangeOrderCaptor.capture()
+    );
+    assertThat(nextChangeOrderCaptor.getValue().applyAsInt(List.of())).isEqualTo(3);
   }
 
   @Test
-  void replaceAddChangeForExecutedPosition_whenReplacingStagedChange_thenOrdersAfterTheRemainingChanges() {
-    var blockFeatureId = UUID.randomUUID();
-    var subareaA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
-    var subareaB = new SubareaDetails(UUID.randomUUID(), "Subarea B", "B");
+  void replaceAddChangeForExecutedPosition_whenStagedChangeOrderedAfterLiveChange_thenOrdersNewChangeAfterStagedChange() {
     var liveChange = LicencePositionChangeTestUtil.newBuilder()
         .withLicencePosition(LICENCE_POSITION)
         .withChangeOrder(1)
         .withOperations(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())))
         .build();
-    var subareaBChange = AddChange.buildOperationsChange(
-        List.of(new SubareaSetEquityOperation(blockFeatureId, subareaB, 2, BigDecimal.valueOf(100))), 2);
-    var updateStagedPayload = updatePositionStagedPayloadWith(List.of(
-        subareaBChange,
-        AddChange.buildOperationsChange(
-            List.of(new SubareaSetEquityOperation(blockFeatureId, subareaA, 1, BigDecimal.valueOf(100))), 3)
-    ));
-    var replacementOperation = new SubareaSetEquityOperation(blockFeatureId, subareaA, 3, BigDecimal.valueOf(100));
+    var remainingStagedChange = AddChange.buildOperationsChange(
+        List.of(new SubareaSetEquityOperation(
+            UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea B", "B"), 2, BigDecimal.valueOf(100))),
+        2
+    );
+    var updateStagedPayload = updatePositionStagedPayloadWith(List.of(remainingStagedChange));
+    Predicate<SubareaSetEquityOperation> operationToReplace = operation -> true;
+    var operations = List.of(new SubareaSetEquityOperation(
+        UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 3, BigDecimal.valueOf(100)));
 
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    licencePositionStagedPayloadService.replaceAddChangeForExecutedPosition(
+    correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         updateStagedPayload,
         SubareaSetEquityOperation.class,
-        operation -> operation.subarea().equals(subareaA),
-        List.of(replacementOperation));
+        operationToReplace,
+        operations);
 
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes())
-        .usingRecursiveComparison()
-        .ignoringFields("changeId", "operations.operationId")
-        .isEqualTo(List.of(subareaBChange, AddChange.buildOperationsChange(List.of(replacementOperation), 3)));
+    verify(licencePositionStagedPayloadService).replaceAddChangeFor(
+        eq(updateStagedPayload),
+        eq(SubareaSetEquityOperation.class),
+        eq(operationToReplace),
+        eq(operations),
+        nextChangeOrderCaptor.capture()
+    );
+    assertThat(nextChangeOrderCaptor.getValue().applyAsInt(List.of(remainingStagedChange))).isEqualTo(3);
   }
 
   @Test
   void replaceAddChangeForExecutedPosition_whenStagedRemovalHasNoLiveChange_thenIgnoresItsPlaceholderOrder() {
     var removeChange = LicencePositionChangeType.removeChange().withChangeId(UUID.randomUUID().toString()).build();
     var updateStagedPayload = updatePositionStagedPayloadWith(List.of(removeChange));
-    var newOperation = new SubareaSetEquityOperation(
-        UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 1, BigDecimal.valueOf(100));
+    Predicate<SubareaSetEquityOperation> operationToReplace = operation -> true;
+    var operations = List.of(new SubareaSetEquityOperation(
+        UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 1, BigDecimal.valueOf(100)));
 
-    licencePositionStagedPayloadService.replaceAddChangeForExecutedPosition(
+    correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         updateStagedPayload,
         SubareaSetEquityOperation.class,
-        operation -> true,
-        List.of(newOperation));
+        operationToReplace,
+        operations);
 
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes())
-        .usingRecursiveComparison()
-        .ignoringFields("changeId", "operations.operationId")
-        .isEqualTo(List.of(removeChange, AddChange.buildOperationsChange(List.of(newOperation), 1)));
-  }
-
-  @Test
-  void addChanges() {
-    var blockFeatureId = UUID.randomUUID();
-    var stagedChange = AddChange.buildOperationsChange(
-        List.of(new SubareaSetEquityOperation(
-            blockFeatureId, new SubareaDetails(UUID.randomUUID(), "Subarea C", "C"), 1, BigDecimal.valueOf(100))),
-        1
+    verify(licencePositionStagedPayloadService).replaceAddChangeFor(
+        eq(updateStagedPayload),
+        eq(SubareaSetEquityOperation.class),
+        eq(operationToReplace),
+        eq(operations),
+        nextChangeOrderCaptor.capture()
     );
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(stagedChange));
-    var subareaAOperation = new SubareaSetEquityOperation(
-        blockFeatureId, new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 2, BigDecimal.valueOf(100));
-    var subareaBOperation = new SubareaSetEquityOperation(
-        blockFeatureId, new SubareaDetails(UUID.randomUUID(), "Subarea B", "B"), 3, BigDecimal.valueOf(100));
-
-    licencePositionStagedPayloadService.addChanges(
-        positionStagedPayload,
-        List.of(List.of(subareaAOperation), List.of(subareaBOperation))
-    );
-
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes())
-        .usingRecursiveComparison()
-        .ignoringFields("changeId", "operations.operationId")
-        .isEqualTo(List.of(
-            stagedChange,
-            AddChange.buildOperationsChange(List.of(subareaAOperation), 2),
-            AddChange.buildOperationsChange(List.of(subareaBOperation), 3)
-        ));
+    assertThat(nextChangeOrderCaptor.getValue().applyAsInt(List.of(removeChange))).isEqualTo(1);
   }
 
   @Test
@@ -2069,260 +1688,27 @@ class LicencePositionStagedPayloadServiceTest {
         blockFeatureId, new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 1, BigDecimal.valueOf(100));
     var subareaBOperation = new SubareaSetEquityOperation(
         blockFeatureId, new SubareaDetails(UUID.randomUUID(), "Subarea B", "B"), 1, BigDecimal.valueOf(100));
+    var operationsPerChange = List.of(List.of(subareaAOperation), List.of(subareaBOperation));
 
     when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
         .thenReturn(List.of(liveChange));
 
-    licencePositionStagedPayloadService.addChangesForExecutedPosition(
+    correctionStagedPayloadService.addChangesForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         updateStagedPayload,
-        List.of(List.of(subareaAOperation), List.of(subareaBOperation))
+        operationsPerChange
     );
 
-    verify(licencePositionChangeService).findByLicencePositionId(LICENCE_POSITION.getId());
-    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
-    assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes())
-        .usingRecursiveComparison()
-        .ignoringFields("changeId", "operations.operationId")
-        .isEqualTo(List.of(
-            AddChange.buildOperationsChange(List.of(subareaAOperation), 3),
-            AddChange.buildOperationsChange(List.of(subareaBOperation), 4)
-        ));
-  }
-
-  @Test
-  void getStagedChangeOrThrow_whenTheChangeIsStaged_thenReturnsIt() {
-    var change = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(change));
-
-    var result = licencePositionStagedPayloadService.getStagedChangeOrThrow(positionStagedPayload, change.changeId());
-
-    assertThat(result).isEqualTo(change);
-  }
-
-  @Test
-  void getStagedChangeOrThrow_whenOnlyAChangeOrderIsStagedForThatId_thenThrows() {
-    var changeId = UUID.randomUUID().toString();
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(
-        LicencePositionChangeType.updateChangeOrder().withChangeId(changeId).withChangeOrder(2).build()));
-
-    assertThatThrownBy(() -> licencePositionStagedPayloadService.getStagedChangeOrThrow(positionStagedPayload, changeId))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining(changeId);
-  }
-
-  @Test
-  void getStagedChangeOrThrow_whenTheChangeIsNotStaged_thenThrows() {
-    var changeId = UUID.randomUUID().toString();
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of());
-
-    assertThatThrownBy(() -> licencePositionStagedPayloadService.getStagedChangeOrThrow(positionStagedPayload, changeId))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining(changeId);
-  }
-
-  @Test
-  void resolveStagedChangeOperations_whenTheChangeStagesItsOwnOperations_thenReturnsThem() {
-    var operation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
-    var change = AddChange.buildOperationsChange(List.of(operation), 1);
-
-    var result = licencePositionStagedPayloadService.resolveStagedChangeOperations(change);
-
-    assertThat(result).containsExactly(operation);
-  }
-
-  @Test
-  void resolveStagedChangeOperations_whenTheChangeRemovesALiveChange_thenReturnsTheLiveOperations() {
-    var liveChangeId = UUID.randomUUID();
-    var operation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
-    when(licencePositionChangeService.getByIdOrThrow(liveChangeId))
-        .thenReturn(LicencePositionChangeTestUtil.newBuilder()
-            .withId(liveChangeId)
-            .withOperations(List.of(operation))
-            .build());
-
-    var result = licencePositionStagedPayloadService.resolveStagedChangeOperations(
-        LicencePositionChangeType.removeChange().withChangeId(liveChangeId.toString()).build());
-
-    assertThat(result).containsExactly(operation);
-  }
-
-  @Test
-  void findStagedChangeOperation_whenTheChangeStagesAnOperationOfTheType_thenReturnsIt() {
-    var subareaOperation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
-    var administratorOperation = LicenceOperation.newAdministratorChange().withOperator(ADMINISTRATOR_ID).build();
-    var change = AddChange.buildOperationsChange(List.of(administratorOperation, subareaOperation), 1);
-
-    var result = licencePositionStagedPayloadService.findStagedChangeOperation(change, SubareaOperation.class);
-
-    assertThat(result).contains(subareaOperation);
-  }
-
-  @Test
-  void findStagedChangeOperation_whenTheChangeStagesNoOperationOfTheType_thenReturnsEmpty() {
-    var administratorOperation = LicenceOperation.newAdministratorChange().withOperator(ADMINISTRATOR_ID).build();
-    var change = AddChange.buildOperationsChange(List.of(administratorOperation), 1);
-
-    var result = licencePositionStagedPayloadService.findStagedChangeOperation(change, SubareaOperation.class);
-
-    assertThat(result).isEmpty();
-  }
-
-  @Test
-  void dropStagedChange_whenThePositionStagedPayloadIsLeftEmptyAndTheDateAndOrderAreUnchanged_thenDeletesIt() {
-    var change = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(change));
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, change.changeId());
-
-    verify(licencePositionStagedPayloadRepository).delete(positionStagedPayload);
-    verify(licencePositionStagedPayloadRepository, never()).save(any());
-  }
-
-  @Test
-  void dropStagedChange_whenOtherChangesRemain_thenSavesWithoutDeleting() {
-    var change = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var retainedChange = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 2);
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(change, retainedChange));
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, change.changeId());
-
-    verify(licencePositionStagedPayloadRepository, never()).delete(any());
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).containsExactly(retainedChange);
-  }
-
-  @Test
-  void dropStagedChange_whenAChangeOrderIsStagedForTheSameChange_thenThatIsKeptAndThePositionStagedPayloadSaved() {
-    var change = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var changeOrder = LicencePositionChangeType.updateChangeOrder()
-        .withChangeId(change.changeId()).withChangeOrder(2).build();
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(change, changeOrder));
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, change.changeId());
-
-    verify(licencePositionStagedPayloadRepository, never()).delete(any());
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).containsExactly(changeOrder);
-  }
-
-  @Test
-  void dropStagedChange_whenThePositionDateWasAlsoCorrected_thenSavesWithoutDeleting() {
-    var change = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-        .withTargetLicencePosition(LICENCE_POSITION)
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withEffectiveDate(LICENCE_POSITION.getPositionDate().plusMonths(1))
-            .withEffectiveDateOrder(LICENCE_POSITION.getPositionDateOrder())
-            .withChanges(List.of(change))
-            .build())
-        .build();
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, change.changeId());
-
-    verify(licencePositionStagedPayloadRepository, never()).delete(any());
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).isEmpty();
-  }
-
-  @Test
-  void dropStagedChange_whenThePositionStagedPayloadAddsThePosition_thenSavesWithoutDeleting() {
-    var change = AddChange.buildOperationsChange(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withChangeType(LicencePositionStagedPayloadChangeType.ADD_POSITION)
-        .withTargetLicencePosition(null)
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of(change)).build())
-        .build();
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, change.changeId());
-
-    verify(licencePositionStagedPayloadRepository, never()).delete(any());
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).isEmpty();
-  }
-
-  @Test
-  void dropStagedChange_whenALiveChangeWasMovedOntoThisPosition_thenItsChangeOrderIsDroppedToo() {
-    var movedLiveChange = LicencePositionChangeTestUtil.newBuilder()
-        .withLicencePosition(LicencePositionTestUtil.newBuilder().build())
-        .build();
-    var movedChangeId = movedLiveChange.getId().toString();
-    var retainedChange = AddChange.buildOperationsChange(
-        List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())),
-        1
+    verify(licencePositionStagedPayloadService).addChanges(
+        eq(updateStagedPayload),
+        eq(operationsPerChange),
+        nextChangeOrderCaptor.capture()
     );
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(
-        UpdateChangeOperations.buildUpdateChange(
-            movedChangeId,
-            new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
-        ),
-        LicencePositionChangeType.updateChangeOrder().withChangeId(movedChangeId).withChangeOrder(2).build(),
-        retainedChange
-    ));
-
-    when(licencePositionChangeService.findById(movedLiveChange.getId())).thenReturn(Optional.of(movedLiveChange));
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, movedChangeId);
-
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).containsExactly(retainedChange);
-  }
-
-  @Test
-  void dropStagedChange_whenALiveChangeOnThisPositionWasCorrected_thenItsChangeOrderIsKept() {
-    var liveChange = liveChangeWithOrder(1);
-    var liveChangeId = liveChange.getId().toString();
-    var changeOrder = LicencePositionChangeType.updateChangeOrder().withChangeId(liveChangeId).withChangeOrder(2).build();
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(
-        UpdateChangeOperations.buildUpdateChange(
-            liveChangeId,
-            new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
-        ),
-        changeOrder
-    ));
-
-    when(licencePositionChangeService.findById(liveChange.getId())).thenReturn(Optional.of(liveChange));
-
-    licencePositionStagedPayloadService.dropStagedChange(positionStagedPayload, liveChangeId);
-
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).containsExactly(changeOrder);
-  }
-
-  @Test
-  void dropStagedChangeAndOrder_whenOtherChangesRemain_thenDropsTheChangeAndItsOrder() {
-    var liveChange = liveChangeWithOrder(1);
-    var liveChangeId = liveChange.getId().toString();
-    var retainedChange = AddChange.buildOperationsChange(
-        List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())),
-        2
-    );
-    var positionStagedPayload = updatePositionStagedPayloadWith(List.of(
-        UpdateChangeOperations.buildUpdateChange(
-            liveChangeId,
-            new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
-        ),
-        LicencePositionChangeType.updateChangeOrder().withChangeId(liveChangeId).withChangeOrder(3).build(),
-        retainedChange
-    ));
-
-    licencePositionStagedPayloadService.dropStagedChangeAndOrder(positionStagedPayload, liveChangeId);
-
-    verify(licencePositionStagedPayloadRepository).save(positionStagedPayload);
-    assertThat(positionStagedPayload.getPayload().changes()).containsExactly(retainedChange);
-  }
-
-  @Test
-  void dropStagedChangeAndOrder_whenThePositionStagedPayloadWasOnlyBuilt_thenNeitherSavesNorDeletesIt() {
-    var builtStagedPayload =
-        licencePositionStagedPayloadService.newUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION);
-
-    licencePositionStagedPayloadService.dropStagedChangeAndOrder(builtStagedPayload, UUID.randomUUID().toString());
-
-    verify(licencePositionStagedPayloadRepository, never()).save(any());
-    verify(licencePositionStagedPayloadRepository, never()).delete(any());
+    var nextChangeOrder = nextChangeOrderCaptor.getValue();
+    assertThat(nextChangeOrder.applyAsInt(List.of())).isEqualTo(3);
+    assertThat(nextChangeOrder.applyAsInt(List.of(AddChange.buildOperationsChange(List.of(subareaAOperation), 3))))
+        .isEqualTo(4);
   }
 
   @Test
@@ -2343,7 +1729,7 @@ class LicencePositionStagedPayloadServiceTest {
         LicencePositionStagedPayloadChangeType.ADD_POSITION
     )).thenReturn(List.of(addedStagedPayload));
 
-    licencePositionStagedPayloadService.stageChangesOnPosition(
+    correctionStagedPayloadService.stageChangesOnPosition(
         LICENCE_CORRECTION,
         targetPositionId,
         List.of(movedChange(2))
@@ -2358,7 +1744,7 @@ class LicencePositionStagedPayloadServiceTest {
   void stageChangesOnPosition_whenExecutedTargetHasNoUpdatePositionStagedPayload_thenBuildsOne() {
     givenExecutedTargetPosition(Optional.empty());
 
-    licencePositionStagedPayloadService.stageChangesOnPosition(
+    correctionStagedPayloadService.stageChangesOnPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION.getId(),
         List.of(movedChange(3))
@@ -2389,67 +1775,13 @@ class LicencePositionStagedPayloadServiceTest {
         .thenThrow(new LmsEntityNotFoundException("licencePosition", targetPositionId));
     List<LicencePositionChangeType> changes = List.of(movedChange(1));
 
-    assertThatThrownBy(() -> licencePositionStagedPayloadService.stageChangesOnPosition(
+    assertThatThrownBy(() -> correctionStagedPayloadService.stageChangesOnPosition(
         LICENCE_CORRECTION,
         targetPositionId,
         changes
     )).isInstanceOf(LmsEntityNotFoundException.class);
 
     verify(licencePositionStagedPayloadRepository, never()).save(any());
-  }
-
-  @Test
-  void getUpdatedChangePositionIds() {
-    var addedPositionId = UUID.randomUUID();
-    var updatedOnExecutedPosition = UpdateChangeOperations.buildUpdateChange(
-        UUID.randomUUID().toString(),
-        new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
-    );
-    var updatedOnAddedPosition = UpdateChangeOperations.buildUpdateChange(
-        UUID.randomUUID().toString(),
-        new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
-    );
-    var addChange = AddChange.buildOperationsChange(
-        List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())),
-        1
-    );
-
-    var result = LicencePositionStagedPayloadService.getUpdatedChangePositionIds(List.of(
-        updateStagedPayloadFor(
-            LICENCE_POSITION,
-            UpdateLicencePositionPayloadTestUtil.newBuilder()
-                .withChanges(List.of(updatedOnExecutedPosition))
-                .build()
-        ),
-        addStagedPayloadFor(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withLicencePositionId(addedPositionId.toString())
-            .withChanges(List.of(updatedOnAddedPosition, addChange))
-            .build()),
-        removeStagedPayloadFor(LicencePositionTestUtil.newBuilder().build())
-    ));
-
-    assertThat(result).isEqualTo(Map.of(
-        updatedOnExecutedPosition.changeId(), LICENCE_POSITION.getId(),
-        updatedOnAddedPosition.changeId(), addedPositionId
-    ));
-  }
-
-  @Test
-  void withoutMovedAwayChanges() {
-    var unstagedChange = liveChangeWithOrder(1);
-    var changeUpdatedInPlace = liveChangeWithOrder(2);
-    var movedAwayChange = liveChangeWithOrder(3);
-
-    var result = LicencePositionStagedPayloadService.withoutMovedAwayChanges(
-        List.of(unstagedChange, changeUpdatedInPlace, movedAwayChange),
-        LICENCE_POSITION.getId(),
-        Map.of(
-            changeUpdatedInPlace.getId().toString(), LICENCE_POSITION.getId(),
-            movedAwayChange.getId().toString(), UUID.randomUUID()
-        )
-    );
-
-    assertThat(result).containsExactly(unstagedChange, changeUpdatedInPlace);
   }
 
   @Test
@@ -2472,7 +1804,7 @@ class LicencePositionStagedPayloadServiceTest {
         .thenReturn(List.of(remainingChange, movedAwayChange));
     givenPositionStagedPayloads(otherPositionStagedPayload);
 
-    var result = licencePositionStagedPayloadService.getChangesForExecutedPosition(
+    var result = correctionStagedPayloadService.getChangesForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         null
@@ -2504,7 +1836,7 @@ class LicencePositionStagedPayloadServiceTest {
                 .withChanges(List.of(change))
                 .build())
             .build()));
-    assertThat(licencePositionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, StorageOperatorOperation.class))
+    assertThat(correctionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, StorageOperatorOperation.class))
         .isTrue();
   }
 
@@ -2524,7 +1856,7 @@ class LicencePositionStagedPayloadServiceTest {
                 .withChanges(List.of())
                 .build())
             .build()));
-    assertThat(licencePositionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, StorageOperatorOperation.class))
+    assertThat(correctionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, StorageOperatorOperation.class))
         .isFalse();
   }
 

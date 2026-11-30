@@ -24,6 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.uti
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.filter.LicenceTimelineFilter;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.status.LicenceStatusService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
@@ -33,7 +34,7 @@ import uk.co.nstauthority.licensingmanagementservice.util.DateUtil;
 public class LicencePositionStagedPayloadViewService {
 
   private final LicencePositionService licencePositionService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadFilterService licencePositionStagedPayloadFilterService;
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
@@ -42,7 +43,7 @@ public class LicencePositionStagedPayloadViewService {
 
   public LicencePositionStagedPayloadViewService(
       LicencePositionService licencePositionService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadFilterService licencePositionStagedPayloadFilterService,
       ChronologicalPositionService chronologicalPositionService,
       LicencePositionNameService licencePositionNameService,
@@ -50,7 +51,7 @@ public class LicencePositionStagedPayloadViewService {
       LicenceStatusService licenceStatusService
   ) {
     this.licencePositionService = licencePositionService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadFilterService = licencePositionStagedPayloadFilterService;
     this.chronologicalPositionService = chronologicalPositionService;
     this.licencePositionNameService = licencePositionNameService;
@@ -230,7 +231,7 @@ public class LicencePositionStagedPayloadViewService {
 
   private CorrectionTimelinePositions getCorrectionPositions(LicenceCorrection licenceCorrection, Licence licence) {
     var executedPositions = licencePositionService.getExecutedChronologicalLicencePositions(licence);
-    var positionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
+    var positionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
     var removedPositionIds = LicencePositionStagedPayloadService.getRemovedPositionIds(positionStagedPayloads);
     var updatedStagedPayloads = LicencePositionStagedPayloadService.stagedPayloadsOfType(
         positionStagedPayloads,

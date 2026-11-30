@@ -13,14 +13,14 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePos
 public class CorrectionPositionService {
 
   private final LicencePositionService licencePositionService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   CorrectionPositionService(
       LicencePositionService licencePositionService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.licencePositionService = licencePositionService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   public List<CorrectionPosition> getCorrectionPositions(LicenceCorrection licenceCorrection) {
@@ -31,7 +31,7 @@ public class CorrectionPositionService {
       correctionPositions.add(new CorrectionPosition.Executed(licenceCorrection, executedLicencePosition));
     }
 
-    var addedLicencePositions = licencePositionStagedPayloadService.getAddedLicencePositionStagedPayloads(licenceCorrection);
+    var addedLicencePositions = correctionStagedPayloadService.getAddedLicencePositionStagedPayloads(licenceCorrection);
     for (var addedLicencePosition : addedLicencePositions) {
       correctionPositions.add(new CorrectionPosition.Staged(addedLicencePosition));
     }
@@ -45,7 +45,7 @@ public class CorrectionPositionService {
    * position on the correction's licence. Empty when the id is neither.
    */
   public Optional<CorrectionPosition> findCorrectionPosition(LicenceCorrection licenceCorrection, UUID positionId) {
-    var stagedPosition = licencePositionStagedPayloadService
+    var stagedPosition = correctionStagedPayloadService
         .findFirstAddedPositionStagedPayload(licenceCorrection, positionId)
         .<CorrectionPosition>map(CorrectionPosition.Staged::new);
 

@@ -37,7 +37,7 @@ class CorrectionPositionServiceTest {
   private LicencePositionService licencePositionService;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @InjectMocks
   private CorrectionPositionService correctionPositionService;
@@ -51,7 +51,7 @@ class CorrectionPositionServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE))
         .thenReturn(List.of(executedFirstJune, executedTenthJune));
-    when(licencePositionStagedPayloadService.getAddedLicencePositionStagedPayloads(LICENCE_CORRECTION))
+    when(correctionStagedPayloadService.getAddedLicencePositionStagedPayloads(LICENCE_CORRECTION))
         .thenReturn(List.of(stagedFifthJune, stagedFirstJune));
 
     var result = correctionPositionService.getCorrectionPositions(LICENCE_CORRECTION);
@@ -68,7 +68,7 @@ class CorrectionPositionServiceTest {
   void findCorrectionPosition_whenPositionStagedInCorrection_thenStagedPosition() {
     var stagedPosition = stagedPosition(LocalDate.of(2026, Month.JUNE, 1), 1);
 
-    when(licencePositionStagedPayloadService
+    when(correctionStagedPayloadService
         .findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, stagedPosition.getPositionId()))
         .thenReturn(Optional.of(stagedPosition));
 
@@ -81,7 +81,7 @@ class CorrectionPositionServiceTest {
   void findCorrectionPosition_whenExecutedPositionOnTheCorrectionLicence_thenExecutedPosition() {
     var position = LicencePositionTestUtil.newBuilder().withLicence(LICENCE).build();
 
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, position.getId()))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, position.getId()))
         .thenReturn(Optional.empty());
     when(licencePositionService.findById(position.getId())).thenReturn(Optional.of(position));
 
@@ -96,7 +96,7 @@ class CorrectionPositionServiceTest {
         .withLicence(LicenceTestUtil.builder().withId(2).build())
         .build();
 
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, position.getId()))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, position.getId()))
         .thenReturn(Optional.empty());
     when(licencePositionService.findById(position.getId())).thenReturn(Optional.of(position));
 
@@ -109,7 +109,7 @@ class CorrectionPositionServiceTest {
   void findCorrectionPosition_whenNoSuchPosition_thenEmpty() {
     var positionId = UUID.randomUUID();
 
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, positionId))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(LICENCE_CORRECTION, positionId))
         .thenReturn(Optional.empty());
     when(licencePositionService.findById(positionId)).thenReturn(Optional.empty());
 

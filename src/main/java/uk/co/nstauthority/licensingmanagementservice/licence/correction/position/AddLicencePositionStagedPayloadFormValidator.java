@@ -12,21 +12,21 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceC
 public class AddLicencePositionStagedPayloadFormValidator {
 
   private final Clock clock;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   AddLicencePositionStagedPayloadFormValidator(
       Clock clock,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.clock = clock;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   boolean hasErrors(AddLicencePositionStagedPayloadForm form, LicenceCorrection correction, Errors errors) {
     StringInputValidator.builder().validate(form.getCorrectionReference(), errors);
 
     if (!errors.hasFieldErrors("correctionReference.inputValue")
-        && licencePositionStagedPayloadService.isCorrectionReferenceInUse(
+        && correctionStagedPayloadService.isCorrectionReferenceInUse(
         correction, form.getCorrectionReference().getInputValue())) {
       errors.rejectValue(
           "correctionReference.inputValue",

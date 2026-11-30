@@ -152,7 +152,7 @@ class AddLicencePositionStagedPayloadControllerTest extends AbstractControllerTe
     var addedPositionId = UUID.randomUUID();
     when(addLicencePositionStagedPayloadValidator.hasErrors(eq(form), eq(correction), any(BindingResult.class)))
         .thenReturn(false);
-    when(licencePositionStagedPayloadService.addNewPosition(correction, POSITION_DATE, REGULATOR_REFERENCE))
+    when(correctionStagedPayloadService.addNewPosition(correction, POSITION_DATE, REGULATOR_REFERENCE))
         .thenReturn(addedPositionId);
 
     mockMvc.perform(post(ReverseRouter.route(on(AddLicencePositionStagedPayloadController.class)
@@ -191,7 +191,7 @@ class AddLicencePositionStagedPayloadControllerTest extends AbstractControllerTe
             model().attribute("backLinkUrl", backLinkUrl)
         );
 
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService);
   }
 
   @Test
@@ -208,7 +208,7 @@ class AddLicencePositionStagedPayloadControllerTest extends AbstractControllerTe
         );
 
     verifyNoInteractions(addLicencePositionStagedPayloadValidator);
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService);
   }
 
   private LicenceCorrection givenCorrectionAllocatedToUser() {

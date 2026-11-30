@@ -228,7 +228,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -252,7 +252,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -286,7 +286,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition)).thenReturn(positionStagedPayload);
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition)).thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
     form.setChangeType(AddPositionChangeType.EXPLORATION_OPERATOR.name());
@@ -314,7 +314,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -343,7 +343,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -372,7 +372,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -396,7 +396,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -486,7 +486,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
     when(partialSurrenderCorrectionService.stageSingleBlockSurrender(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(Optional.empty());
@@ -515,7 +515,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var stagedPositionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().withId(POSITION_STAGED_PAYLOAD_ID).build();
     var block = FeatureTestUtil.builder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
     when(partialSurrenderCorrectionService.stageSingleBlockSurrender(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(Optional.of(new SingleBlockSurrender(stagedPositionStagedPayload, block)));
@@ -541,7 +541,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
 
     var form = new AddPositionChangeForm();
@@ -565,7 +565,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
     when(subareaEquityOptionsService.getSubareaOptions(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(SUBAREA_OPTIONS);
 
@@ -591,7 +591,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
     var licencePosition = givenExecutedPosition(correction);
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(positionStagedPayload);
     when(subareaEquityOptionsService.getSubareaOptions(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(SUBAREA_OPTIONS);
 

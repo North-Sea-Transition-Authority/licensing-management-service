@@ -10,7 +10,7 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleR
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionService;
 
 @Component
@@ -18,16 +18,16 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePos
 public class LicencePositionIsNotRemovedInCorrectionRule implements AccessInterceptorRule {
 
   private final LicenceCorrectionService licenceCorrectionService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionService licencePositionService;
 
   public LicencePositionIsNotRemovedInCorrectionRule(
       LicenceCorrectionService licenceCorrectionService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionService licencePositionService
   ) {
     this.licenceCorrectionService = licenceCorrectionService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionService = licencePositionService;
   }
 
@@ -50,12 +50,12 @@ public class LicencePositionIsNotRemovedInCorrectionRule implements AccessInterc
 
     var positionId = getPathVariableEntityIdFromRequest(request, "licencePositionId");
 
-    if (licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(correction, positionId).isPresent()) {
+    if (correctionStagedPayloadService.findFirstAddedPositionStagedPayload(correction, positionId).isPresent()) {
       return SecurityRuleResult.continueAsNormal();
     }
 
     var position = licencePositionService.getPositionForLicence(correction.getLicence(), positionId);
-    var positionRemovedInCorrection = licencePositionStagedPayloadService.isPositionRemovedInCorrection(correction, position);
+    var positionRemovedInCorrection = correctionStagedPayloadService.isPositionRemovedInCorrection(correction, position);
     if (positionRemovedInCorrection) {
       return SecurityRuleResult.checkFailedWithStatusAndMessage(
           HttpStatus.FORBIDDEN,

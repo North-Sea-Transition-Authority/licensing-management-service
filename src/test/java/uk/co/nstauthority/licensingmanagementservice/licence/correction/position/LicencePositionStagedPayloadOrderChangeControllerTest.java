@@ -91,7 +91,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
   @Test
   void renderCorrectPositionOrder_whenAllocatedToUser() throws Exception {
     givenCorrectionAllocatedToUser();
-    when(licencePositionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
         .thenReturn(List.of(orderable(POSITION_ID, 1, "REF-A"), orderable(OTHER_POSITION_ID, 2, "REF-B")));
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionStagedPayloadOrderChangeController.class)
@@ -112,7 +112,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
   @Test
   void renderCorrectPositionOrder_whenMoreThanTwoSameDatePositions_offersMultipleOptions() throws Exception {
     givenCorrectionAllocatedToUser();
-    when(licencePositionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
         .thenReturn(List.of(
             orderable(POSITION_ID, 1, "REF-A"),
             orderable(OTHER_POSITION_ID, 2, "REF-B"),
@@ -136,7 +136,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
     var lastId = UUID.randomUUID();
 
     givenCorrectionAllocatedToUser();
-    when(licencePositionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
         .thenReturn(List.of(
             orderable(POSITION_ID, 1, "REF-MOVED"),
             orderable(middleId, 2, "REF-MIDDLE"),
@@ -166,7 +166,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
   @Test
   void renderCorrectPositionOrder_whenNoOtherSameDatePositions_redirectsToCorrection() throws Exception {
     givenCorrectionAllocatedToUser();
-    when(licencePositionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
         .thenReturn(List.of(orderable(POSITION_ID, 1, "REF-A")));
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionStagedPayloadOrderChangeController.class)
@@ -226,7 +226,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
     form.getPositionMove().setInputValue(
         new PositionMove(PositionMoveDirection.AFTER, OTHER_POSITION_ID).toFormValue());
 
-    when(licencePositionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
         .thenReturn(List.of(orderable(POSITION_ID, 1, "REF-A"), orderable(OTHER_POSITION_ID, 2, "REF-B")));
     when(correctPositionOrderFormValidator.hasErrors(eq(form), any(), any())).thenReturn(false);
 
@@ -243,7 +243,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
                 .build())
         );
 
-    verify(licencePositionStagedPayloadService)
+    verify(correctionStagedPayloadService)
         .correctPositionOrder(CORRECTION, POSITION_ID, OTHER_POSITION_ID, PositionMoveDirection.AFTER);
   }
 
@@ -252,7 +252,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
     givenCorrectionAllocatedToUser();
     var form = new CorrectPositionOrderForm();
 
-    when(licencePositionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableSameDatePositions(CORRECTION, POSITION_ID))
         .thenReturn(List.of(orderable(POSITION_ID, 1, "REF-A"), orderable(OTHER_POSITION_ID, 2, "REF-B")));
     when(correctPositionOrderFormValidator.hasErrors(eq(form), any(), any())).thenReturn(true);
 
@@ -271,7 +271,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
             model().attribute("backLinkUrl", backLinkUrl)
         );
 
-    verify(licencePositionStagedPayloadService, never())
+    verify(correctionStagedPayloadService, never())
         .correctPositionOrder(any(), any(), any(), any());
   }
 
@@ -289,7 +289,7 @@ class LicencePositionStagedPayloadOrderChangeControllerTest extends AbstractCont
         );
 
     verifyNoInteractions(correctPositionOrderFormValidator);
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService);
   }
 
   private void givenCorrectionAllocatedToUser() {

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.ExplorationOperatorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
@@ -25,6 +25,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.uti
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.LicencePositionPayload;
@@ -32,15 +33,18 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Upd
 
 @Service
 public class OrganisationChangeService {
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
 
   public OrganisationChangeService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       ChronologicalPositionService chronologicalPositionService,
       LicencePositionNameService licencePositionNameService
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.chronologicalPositionService = chronologicalPositionService;
     this.licencePositionNameService = licencePositionNameService;
@@ -87,7 +91,7 @@ public class OrganisationChangeService {
       Class<? extends LicenceOperation> operationType,
       LicenceOperation operation
   ) {
-    var existingPositionStagedPayload = licencePositionStagedPayloadService
+    var existingPositionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     LicencePositionStagedPayload positionStagedPayload;
@@ -131,7 +135,7 @@ public class OrganisationChangeService {
       String liveChangeId,
       LicenceOperation operation
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     var payload = positionStagedPayload.getPayload();
@@ -171,7 +175,7 @@ public class OrganisationChangeService {
       T form
   ) {
     if (currentId != null
-        && licencePositionStagedPayloadService.hasPendingChange(position, correction, form.operationType())
+        && correctionStagedPayloadService.hasPendingChange(position, correction, form.operationType())
     ) {
       form.getId().setInputValue(String.valueOf(currentId));
     }
@@ -245,7 +249,7 @@ public class OrganisationChangeService {
   ) {
     var licencePositionId = positionStagedPayloadToUndo.getPositionId();
 
-    var remainingPositionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection)
+    var remainingPositionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection)
         .stream()
         .filter(positionStagedPayload -> !positionStagedPayload.getId().equals(positionStagedPayloadToUndo.getId()))
         .toList();

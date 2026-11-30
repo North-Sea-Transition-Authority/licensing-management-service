@@ -35,7 +35,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceC
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.ownedgisartefact.CorrectionOwnedGisArtefactService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaSetEquityCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
@@ -48,6 +48,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
@@ -64,6 +65,9 @@ class SubareaChangeServiceTest {
       .build();
   private static final UUID BLOCK_FEATURE_ID = UUID.randomUUID();
   private static final UUID COMMAND_JOURNEY_ID = UUID.randomUUID();
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -97,10 +101,10 @@ class SubareaChangeServiceTest {
     var licencePosition = LicencePositionTestUtil.newBuilder().build();
     var positionStagedPayload = positionStagedPayloadWithChanges(List.of());
     var savedPositionStagedPayload = positionStagedPayloadWithChanges(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(positionStagedPayload);
     givenCommandJourneyCreatedForSubareas(positionStagedPayload);
-    when(licencePositionStagedPayloadService.replaceAddChangeForExecutedPosition(
+    when(correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
         eq(LICENCE_CORRECTION),
         eq(licencePosition),
         eq(positionStagedPayload),
@@ -424,7 +428,7 @@ class SubareaChangeServiceTest {
         1
     );
     var positionStagedPayload = positionStagedPayloadWithChanges(List.of(otherChange));
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(positionStagedPayload, liveChangeId))
         .thenReturn(Optional.empty());
@@ -448,7 +452,7 @@ class SubareaChangeServiceTest {
     var movedOperation = new SubareaOperation(BLOCK_FEATURE_ID, List.of(), List.of());
     var movedChange = UpdateChangeOperations.buildUpdateChange(liveChangeId, movedOperation);
     var positionStagedPayload = positionStagedPayloadWithChanges(List.of(movedChange));
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(positionStagedPayload, liveChangeId))
         .thenReturn(Optional.of(movedChange));
@@ -477,7 +481,7 @@ class SubareaChangeServiceTest {
     var liveChangeId = liveChange.getId().toString();
     var movedChange = UpdateChangeOperations.buildUpdateChange(liveChangeId, liveOperation);
     var positionStagedPayload = positionStagedPayloadWithChanges(List.of(movedChange));
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(positionStagedPayload, liveChangeId))
         .thenReturn(Optional.of(movedChange));
@@ -502,7 +506,7 @@ class SubareaChangeServiceTest {
     var operation = expectedOperation();
     var stagedChange = UpdateChangeOperations.buildUpdateChange(liveChangeId, operation);
     var positionStagedPayload = positionStagedPayloadWithChanges(List.of(stagedChange));
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(positionStagedPayload, liveChangeId))
         .thenReturn(Optional.of(stagedChange));

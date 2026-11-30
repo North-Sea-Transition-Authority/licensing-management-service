@@ -192,7 +192,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, null);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -209,7 +209,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, null);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -238,7 +238,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     var positionStagedPayload = givenStagedSurrenderOnUpdatePositionStagedPayload(correction, licencePosition, staged);
     var stagedChangeId = givenStagedSurrenderChangeId(positionStagedPayload, staged);
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, stagedChangeId);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
 
     var result = mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -269,7 +269,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         .thenReturn(BLOCK_FEATURES);
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition.getId(), stagedChangeId))
         .thenReturn(List.of(BLOCK_30_2));
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -308,9 +308,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, null);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), null)).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), null)).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
         eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
         .thenReturn(true);
@@ -342,9 +342,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     var positionStagedPayload = givenStagedSurrenderOnUpdatePositionStagedPayload(correction, licencePosition, staged);
     var stagedChangeId = givenStagedSurrenderChangeId(positionStagedPayload, staged);
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, stagedChangeId);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), stagedChangeId)).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), stagedChangeId)).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
         eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
         .thenReturn(true);
@@ -368,7 +368,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     when(partialSurrenderCorrectionService.commitPartialSurrender(eq(new CorrectionPosition.Executed(correction, licencePosition)), any(PartialSurrenderOperation.class)))
         .thenReturn(updatePositionStagedPayload(correction, licencePosition));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), null)).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), null)).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
         eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
 
@@ -397,7 +397,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, List.of(), null);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -413,12 +413,12 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     var correction = givenCorrectionAllocatedToUser();
     var positionStagedPayload = addedPositionStagedPayload(correction);
     givenCorrectionPosition(new CorrectionPosition.Staged(positionStagedPayload));
-    when(licencePositionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Staged(positionStagedPayload)))
+    when(correctionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Staged(positionStagedPayload)))
         .thenReturn(Optional.of(positionStagedPayload));
     givenBlockFeaturesForAddedPosition(positionStagedPayload, BLOCK_FEATURES, null);
     when(partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload))
         .thenReturn(Optional.empty());
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Staged(positionStagedPayload))).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Staged(positionStagedPayload))).thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
             .renderForPosition(new CorrectionPosition.Staged(positionStagedPayload))))
@@ -436,7 +436,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     var correction = givenCorrectionAllocatedToUser();
     var positionStagedPayload = addedPositionStagedPayload(correction);
     givenCorrectionPosition(new CorrectionPosition.Staged(positionStagedPayload));
-    when(licencePositionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Staged(positionStagedPayload)))
+    when(correctionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Staged(positionStagedPayload)))
         .thenReturn(Optional.of(positionStagedPayload));
     var staged = LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
@@ -445,7 +445,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         .thenReturn(Optional.of(staged));
     var stagedChangeId = givenStagedSurrenderChangeId(positionStagedPayload, staged);
     givenBlockFeaturesForAddedPosition(positionStagedPayload, BLOCK_FEATURES, stagedChangeId);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Staged(positionStagedPayload))).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Staged(positionStagedPayload))).thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
             .renderForPosition(new CorrectionPosition.Staged(positionStagedPayload))))
@@ -467,7 +467,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenLiveSurrender(LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_2.getId()))
         .build());
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
         .thenReturn(POSITION_DATE);
 
     var result = mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -496,7 +496,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LicenceOperation.newPartialSurrenderOperation()
             .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
             .build());
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
         .thenReturn(POSITION_DATE);
 
     var result = mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -624,9 +624,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     when(licencePositionChangeService.findById(LIVE_CHANGE.getId())).thenReturn(Optional.of(LIVE_CHANGE));
     givenBlockFeaturesForCorrectingChange(correction, licencePosition, BLOCK_FEATURES);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
         .thenReturn(POSITION_DATE);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         null,
@@ -663,7 +663,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenBlockFeaturesForCorrectingChange(correction, licencePosition, BLOCK_FEATURES);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     givenLiveSurrender(live);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         null,
@@ -704,7 +704,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenBlockFeaturesForCorrectingChange(correction, licencePosition, BLOCK_FEATURES);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     givenLiveSurrender(live);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         null,
@@ -743,7 +743,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         .withSurrenderDate(POSITION_DATE.minusYears(1))
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
         .build());
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
         .thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -767,7 +767,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenLiveSurrender(LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
         .build());
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         null,
@@ -811,7 +811,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenLiveSurrender(LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
         .build());
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         positionStagedPayload,
@@ -850,7 +850,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenLiveSurrender(LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
         .build());
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         positionStagedPayload,
@@ -891,7 +891,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenLiveSurrender(LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
         .build());
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         positionStagedPayload,
@@ -927,7 +927,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenBlockFeaturesForCorrectingChange(correction, licencePosition, BLOCK_FEATURES);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     givenLiveSurrender(live);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         null,
@@ -946,7 +946,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(correctingChangeTaskListUrl()));
 
-    verify(licencePositionStagedPayloadService)
+    verify(correctionStagedPayloadService)
         .blockFeatureIdsAlreadyOperatedOnForExecutedPosition(correction, licencePosition, null, LIVE_CHANGE_ID);
     verify(partialSurrenderCorrectionService).correctExistingPartialSurrender(
         eq(correction), eq(licencePosition), eq(LIVE_CHANGE_ID), any(PartialSurrenderOperation.class));
@@ -1046,9 +1046,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
   }
 
   private void givenNoUpdatePositionStagedPayload(LicenceCorrection correction, LicencePosition licencePosition) {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(correction, licencePosition))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(correction, licencePosition))
         .thenReturn(Optional.empty());
-    when(licencePositionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(Optional.empty());
   }
 
@@ -1058,9 +1058,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
       PartialSurrenderOperation staged
   ) {
     var positionStagedPayload = updatePositionStagedPayload(correction, licencePosition);
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(correction, licencePosition))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(correction, licencePosition))
         .thenReturn(Optional.of(positionStagedPayload));
-    when(licencePositionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(Optional.of(positionStagedPayload));
     when(partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload))
         .thenReturn(Optional.of(staged));

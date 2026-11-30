@@ -19,7 +19,7 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.CorrectionMarker;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
@@ -62,7 +62,7 @@ class CorrectionReviewServiceTest {
   private ChronologicalPositionService chronologicalPositionService;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionService licencePositionService;
@@ -447,7 +447,7 @@ class CorrectionReviewServiceTest {
             positionStagedPayload.getChangeType() == LicencePositionStagedPayloadChangeType.REMOVE_POSITION)
         .map(LicencePositionStagedPayload::getTargetLicencePosition);
 
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(positionStagedPayloads);
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(positionStagedPayloads);
     when(licencePositionService.getExecutedChronologicalLicencePositions(correction.getLicence()))
         .thenReturn(executedPositions);
     when(chronologicalPositionService.getLiveChronologicalPositions(

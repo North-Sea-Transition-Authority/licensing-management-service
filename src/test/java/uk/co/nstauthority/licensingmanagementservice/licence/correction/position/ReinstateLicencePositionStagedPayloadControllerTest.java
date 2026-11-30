@@ -172,7 +172,7 @@ class ReinstateLicencePositionStagedPayloadControllerTest extends AbstractContro
                 .build())
         );
 
-    verify(licencePositionStagedPayloadService).reinstateDeletedPositionStagedPayload(correction, position);
+    verify(correctionStagedPayloadService).reinstateDeletedPositionStagedPayload(correction, position);
   }
 
   @Test
@@ -189,7 +189,7 @@ class ReinstateLicencePositionStagedPayloadControllerTest extends AbstractContro
             status().reason(reasonNotAllocated)
         );
 
-    verify(licencePositionStagedPayloadService, never()).reinstateDeletedPositionStagedPayload(any(), any());
+    verify(correctionStagedPayloadService, never()).reinstateDeletedPositionStagedPayload(any(), any());
   }
 
   @Test
@@ -207,12 +207,12 @@ class ReinstateLicencePositionStagedPayloadControllerTest extends AbstractContro
             status().reason(reasonNotReinstatable)
         );
 
-    verify(licencePositionStagedPayloadService, never()).reinstateDeletedPositionStagedPayload(any(), any());
+    verify(correctionStagedPayloadService, never()).reinstateDeletedPositionStagedPayload(any(), any());
   }
 
   private LicencePosition givenPositionReinstatable(LicenceCorrection correction, boolean reinstatable) {
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(POSITION);
-    when(licencePositionStagedPayloadService.canReinstateDeletedPositionStagedPayload(correction, POSITION))
+    when(correctionStagedPayloadService.canReinstateDeletedPositionStagedPayload(correction, POSITION))
         .thenReturn(reinstatable);
     return POSITION;
   }

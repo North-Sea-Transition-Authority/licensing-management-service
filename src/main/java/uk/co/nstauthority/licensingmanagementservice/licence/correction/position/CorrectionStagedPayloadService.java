@@ -1,12 +1,8 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position;
 
-import static java.util.function.Predicate.not;
-
 import jakarta.annotation.Nullable;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -17,14 +13,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.GeospatialLicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionService;
@@ -37,34 +30,34 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadRepository;
-import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionAddOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
-import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.RemoveChange;
-import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.LicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayload;
 
+/**
+ * Licence position staged payload operations scoped to a licence correction. Operations on a staged payload that do
+ * not depend on the correction are on {@link LicencePositionStagedPayloadService}.
+ */
 @Service
-public class LicencePositionStagedPayloadService {
+public class CorrectionStagedPayloadService {
 
   private final LicencePositionStagedPayloadRepository licencePositionStagedPayloadRepository;
+  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final LicencePositionChangeService licencePositionChangeService;
   private final LicencePositionService licencePositionService;
 
-  public LicencePositionStagedPayloadService(
+  public CorrectionStagedPayloadService(
       LicencePositionStagedPayloadRepository licencePositionStagedPayloadRepository,
+      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       LicencePositionChangeService licencePositionChangeService,
       LicencePositionService licencePositionService
   ) {
     this.licencePositionStagedPayloadRepository = licencePositionStagedPayloadRepository;
+    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.licencePositionChangeService = licencePositionChangeService;
     this.licencePositionService = licencePositionService;
-  }
-
-  public Optional<LicencePositionStagedPayload> findById(UUID licencePositionStagedPayloadId) {
-    return licencePositionStagedPayloadRepository.findById(licencePositionStagedPayloadId);
   }
 
   public Optional<LicencePositionStagedPayload> findUpdatePositionStagedPayload(
@@ -73,16 +66,6 @@ public class LicencePositionStagedPayloadService {
   ) {
     return licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
         licenceCorrection, licencePosition, LicencePositionStagedPayloadChangeType.UPDATE_POSITION);
-  }
-
-  @Transactional
-  public LicencePositionStagedPayload save(LicencePositionStagedPayload positionStagedPayload) {
-    return licencePositionStagedPayloadRepository.save(positionStagedPayload);
-  }
-
-  @Transactional
-  public void delete(LicencePositionStagedPayload positionStagedPayload) {
-    licencePositionStagedPayloadRepository.delete(positionStagedPayload);
   }
 
   @Transactional
@@ -204,40 +187,8 @@ public class LicencePositionStagedPayloadService {
     return isPositionRemovedInCorrection(licenceCorrection, licencePosition);
   }
 
-  @Transactional
-  public void undoPositionStagedPayload(LicencePositionStagedPayload licencePositionStagedPayload) {
-    licencePositionStagedPayloadRepository.delete(licencePositionStagedPayload);
-  }
-
   public List<LicencePositionStagedPayload> getPositionStagedPayloads(LicenceCorrection licenceCorrection) {
     return licencePositionStagedPayloadRepository.findByLicenceCorrection(licenceCorrection);
-  }
-
-  public static Set<UUID> getRemovedPositionIds(List<LicencePositionStagedPayload> positionStagedPayloads) {
-    return positionStagedPayloads.stream()
-        .filter(positionStagedPayload ->
-            LicencePositionStagedPayloadChangeType.REMOVE_POSITION.equals(positionStagedPayload.getChangeType()))
-        .map(positionStagedPayload -> positionStagedPayload.getTargetLicencePosition().getId())
-        .collect(Collectors.toSet());
-  }
-
-  public static List<LicencePositionStagedPayload> stagedPayloadsOfType(
-      List<LicencePositionStagedPayload> positionStagedPayloads,
-      LicencePositionStagedPayloadChangeType changeType
-  ) {
-    return positionStagedPayloads.stream()
-        .filter(positionStagedPayload -> positionStagedPayload.getChangeType() == changeType)
-        .toList();
-  }
-
-  public static Map<UUID, UpdateLicencePositionPayload> updatedPositionPayloadsByTargetId(
-      List<LicencePositionStagedPayload> updatedStagedPayloads
-  ) {
-    return updatedStagedPayloads.stream()
-        .collect(Collectors.toMap(
-            positionStagedPayload -> positionStagedPayload.getTargetLicencePosition().getId(),
-            positionStagedPayload -> (UpdateLicencePositionPayload) positionStagedPayload.getPayload()
-        ));
   }
 
   public List<LicencePositionStagedPayload> getAddedLicencePositionStagedPayloads(LicenceCorrection licenceCorrection) {
@@ -411,37 +362,12 @@ public class LicencePositionStagedPayloadService {
     });
   }
 
-  /**
-   * The date a change staged against this position staged payload takes effect. A partial surrender does
-   * not record its own date on a staged payload - it takes the position date, so correcting that date
-   * later moves the surrender with it.
-   */
-  public LocalDate resolveEffectiveDate(LicencePositionStagedPayload licencePositionStagedPayload) {
-    return switch (licencePositionStagedPayload.getPayload()) {
-      case CreateLicencePositionPayload create -> create.effectiveDate();
-      case UpdateLicencePositionPayload update -> update.effectiveDate() != null
-          ? update.effectiveDate()
-          : targetPositionDate(licencePositionStagedPayload);
-    };
-  }
-
-  private LocalDate targetPositionDate(LicencePositionStagedPayload licencePositionStagedPayload) {
-    var targetLicencePosition = licencePositionStagedPayload.getTargetLicencePosition();
-
-    if (targetLicencePosition == null) {
-      throw new IllegalStateException(
-          "Cannot resolve the effective date of licence position staged payload %s as it updates a position but has no target"
-              .formatted(licencePositionStagedPayload.getId()));
-    }
-
-    return targetLicencePosition.getPositionDate();
-  }
-
   public LocalDate getEffectivePositionDate(CorrectionPosition correctionPosition) {
     return switch (correctionPosition) {
       case CorrectionPosition.Executed(var licenceCorrection, var licencePosition) ->
           getEffectivePositionDate(licenceCorrection, licencePosition);
-      case CorrectionPosition.Staged(var licencePositionStagedPayload) -> resolveEffectiveDate(licencePositionStagedPayload);
+      case CorrectionPosition.Staged(var licencePositionStagedPayload) ->
+          licencePositionStagedPayloadService.resolveEffectiveDate(licencePositionStagedPayload);
     };
   }
 
@@ -450,7 +376,7 @@ public class LicencePositionStagedPayloadService {
       LicencePosition licencePosition
   ) {
     return findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
-        .map(this::resolveEffectiveDate)
+        .map(licencePositionStagedPayloadService::resolveEffectiveDate)
         .orElseGet(licencePosition::getPositionDate);
   }
 
@@ -480,71 +406,6 @@ public class LicencePositionStagedPayloadService {
         .orElseThrow(() -> new LmsEntityNotFoundException(
             "No position staged payload containing change with id %s found for licence correction %s"
                 .formatted(changeId, licenceCorrection.getId())));
-  }
-
-  public Optional<LicencePositionChangeType> findStagedChange(
-      LicencePositionStagedPayload positionStagedPayload,
-      String changeId
-  ) {
-    return positionStagedPayload.getPayload().changes().stream()
-        .filter(not(LicencePositionChangeType::isUpdateChangeOrder))
-        .filter(change -> changeId.equals(change.changeId()))
-        .findFirst();
-  }
-
-  public LicencePositionChangeType getStagedChangeOrThrow(
-      LicencePositionStagedPayload positionStagedPayload,
-      String changeId
-  ) {
-    return findStagedChange(positionStagedPayload, changeId)
-        .orElseThrow(() -> new IllegalStateException(
-            "No change with id %s found in position staged payload %s"
-                .formatted(changeId, positionStagedPayload.getId())));
-  }
-
-  public List<LicenceOperation> resolveStagedChangeOperations(LicencePositionChangeType change) {
-    if (change instanceof RemoveChange(String liveChangeId)) {
-      return LicencePositionChange.operationsOf(
-          licencePositionChangeService.getByIdOrThrow(UUID.fromString(liveChangeId)));
-    }
-
-    return LicencePositionChangeType.operationsOf(change);
-  }
-
-  public <T extends LicenceOperation> Optional<T> findStagedChangeOperation(
-      LicencePositionChangeType change,
-      Class<T> operationType
-  ) {
-    return resolveStagedChangeOperations(change).stream()
-        .filter(operationType::isInstance)
-        .map(operationType::cast)
-        .findFirst();
-  }
-
-  @Transactional
-  public void dropStagedChange(LicencePositionStagedPayload positionStagedPayload, String changeId) {
-    var changes = positionStagedPayload.getPayload().changes();
-    var remainingChanges = isLiveChangeMovedOnto(positionStagedPayload, changeId)
-        ? LicencePositionChangeType.removeAllChangesById(changes, changeId)
-        : LicencePositionChangeType.removeChangesById(changes, changeId);
-
-    saveOrDiscardRemainingChanges(positionStagedPayload, remainingChanges);
-  }
-
-  @Transactional
-  public void dropStagedChangeAndOrder(LicencePositionStagedPayload positionStagedPayload, String changeId) {
-    saveOrDiscardRemainingChanges(
-        positionStagedPayload,
-        LicencePositionChangeType.removeAllChangesById(positionStagedPayload.getPayload().changes(), changeId)
-    );
-  }
-
-  @Transactional
-  public void saveOrDiscard(
-      LicencePositionStagedPayload positionStagedPayload,
-      List<LicencePositionChangeType> remainingChanges
-  ) {
-    saveOrDiscardRemainingChanges(positionStagedPayload, remainingChanges);
   }
 
   public List<OrderablePosition> getOrderableSameDatePositions(
@@ -661,51 +522,10 @@ public class LicencePositionStagedPayloadService {
     }
   }
 
-  public int nextChangeOrder(List<LicencePositionChangeType> changes) {
-    return changes.stream()
-        .filter(AddChange.class::isInstance)
-        .map(AddChange.class::cast)
-        .map(AddChange::changeOrder)
-        .filter(Objects::nonNull)
-        .max(Integer::compareTo)
-        .orElse(0) + 1;
-  }
-
-  @Transactional
-  public LicencePositionStagedPayload replaceAddChangeFor(
-      LicencePositionStagedPayload licencePositionStagedPayload,
-      Class<? extends LicenceOperation> operationType,
-      List<? extends LicenceOperation> operations
-  ) {
-    return replaceAddChange(
-        licencePositionStagedPayload,
-        operationType,
-        operation -> true,
-        operations,
-        this::nextChangeOrder
-    );
-  }
-
-  @Transactional
-  public <T extends LicenceOperation> LicencePositionStagedPayload replaceAddChangeFor(
-      LicencePositionStagedPayload licencePositionStagedPayload,
-      Class<T> operationType,
-      Predicate<T> operationToReplace,
-      List<? extends LicenceOperation> operations
-  ) {
-    return replaceAddChange(
-        licencePositionStagedPayload,
-        operationType,
-        operationToReplace,
-        operations,
-        this::nextChangeOrder
-    );
-  }
-
   /**
-   * As {@link #replaceAddChangeFor(LicencePositionStagedPayload, Class, Predicate, List)}, but the new change is ordered
-   * after the executed position's live changes as well as its staged changes, so it is applied after any live change
-   * its operations depend on.
+   * As {@link LicencePositionStagedPayloadService#replaceAddChangeFor(LicencePositionStagedPayload, Class, Predicate,
+   * List)}, but the new change is ordered after the executed position's live changes as well as its staged changes, so
+   * it is applied after any live change its operations depend on.
    */
   @Transactional
   public <T extends LicenceOperation> LicencePositionStagedPayload replaceAddChangeForExecutedPosition(
@@ -718,28 +538,12 @@ public class LicencePositionStagedPayloadService {
   ) {
     var liveChanges = getLiveChangesForExecutedPosition(licenceCorrection, licencePosition);
 
-    return replaceAddChange(
+    return licencePositionStagedPayloadService.replaceAddChangeFor(
         updateStagedPayload,
         operationType,
         operationToReplace,
         operations,
         remainingChanges -> nextChangeOrderAfter(PositionChange.foldChanges(liveChanges, remainingChanges))
-    );
-  }
-
-  /**
-   * Stages an add change for each list of operations, each ordered after the last, saving the position staged payload once.
-   */
-  @Transactional
-  public LicencePositionStagedPayload addChanges(
-      LicencePositionStagedPayload licencePositionStagedPayload,
-      List<? extends List<? extends LicenceOperation>> operationsPerChange
-  ) {
-    return appendAddChanges(
-        licencePositionStagedPayload,
-        licencePositionStagedPayload.getPayload().changes(),
-        operationsPerChange,
-        this::nextChangeOrder
     );
   }
 
@@ -756,50 +560,11 @@ public class LicencePositionStagedPayloadService {
   ) {
     var liveChanges = getLiveChangesForExecutedPosition(licenceCorrection, licencePosition);
 
-    appendAddChanges(
+    licencePositionStagedPayloadService.addChanges(
         updateStagedPayload,
-        updateStagedPayload.getPayload().changes(),
         operationsPerChange,
         changes -> nextChangeOrderAfter(PositionChange.foldChanges(liveChanges, changes))
     );
-  }
-
-  private <T extends LicenceOperation> LicencePositionStagedPayload replaceAddChange(
-      LicencePositionStagedPayload licencePositionStagedPayload,
-      Class<T> operationType,
-      Predicate<T> operationToReplace,
-      List<? extends LicenceOperation> operations,
-      ToIntFunction<List<LicencePositionChangeType>> nextChangeOrderFor
-  ) {
-    var remainingChanges = licencePositionStagedPayload.getPayload().changes().stream()
-        .filter(change -> getAddOperationsOfType(List.of(change), operationType).stream().noneMatch(operationToReplace))
-        .toList();
-
-    return appendAddChanges(
-        licencePositionStagedPayload,
-        remainingChanges,
-        Collections.singletonList(operations),
-        nextChangeOrderFor
-    );
-  }
-
-  private LicencePositionStagedPayload appendAddChanges(
-      LicencePositionStagedPayload licencePositionStagedPayload,
-      List<LicencePositionChangeType> existingChanges,
-      List<? extends List<? extends LicenceOperation>> operationsPerChange,
-      ToIntFunction<List<LicencePositionChangeType>> nextChangeOrderFor
-  ) {
-    var changes = new ArrayList<>(existingChanges);
-
-    for (var operations : operationsPerChange) {
-      if (!CollectionUtils.isEmpty(operations)) {
-        changes.add(AddChange.buildOperationsChange(operations, nextChangeOrderFor.applyAsInt(changes)));
-      }
-    }
-
-    var payload = licencePositionStagedPayload.getPayload();
-    licencePositionStagedPayload.setPayload(LicencePositionPayload.withChanges(payload, changes));
-    return licencePositionStagedPayloadRepository.save(licencePositionStagedPayload);
   }
 
   private static int nextChangeOrderAfter(List<PositionChange> changes) {
@@ -810,36 +575,6 @@ public class LicencePositionStagedPayloadService {
         .filter(changeOrder -> changeOrder != Integer.MAX_VALUE)
         .max(Integer::compareTo)
         .orElse(0) + 1;
-  }
-
-  public <T extends LicenceOperation> List<T> getAddOperationsOfType(
-      List<LicencePositionChangeType> changes,
-      Class<T> operationType
-  ) {
-    return changes.stream()
-        .filter(AddChange.class::isInstance)
-        .map(AddChange.class::cast)
-        .flatMap(change -> change.operations().stream())
-        .filter(LicencePositionAddOperation.class::isInstance)
-        .map(LicencePositionAddOperation.class::cast)
-        .map(LicencePositionAddOperation::operation)
-        .filter(operationType::isInstance)
-        .map(operationType::cast)
-        .toList();
-  }
-
-  public <T extends LicenceOperation> Optional<T> getCommittedChangeOfType(
-      @Nullable LicencePositionStagedPayload licencePositionStagedPayload,
-      Class<T> operationType
-  ) {
-    if (licencePositionStagedPayload == null) {
-      return Optional.empty();
-    }
-
-    return LicencePositionChangeOperationUtil.findOperations(
-            licencePositionStagedPayload.getPayload().changes(), operationType)
-        .stream()
-        .findFirst();
   }
 
   //TODO - LMS2-202: There are occurrences in the codebase when all positions are fetched when the change
@@ -860,48 +595,12 @@ public class LicencePositionStagedPayloadService {
       LicenceCorrection licenceCorrection,
       LicencePosition licencePosition
   ) {
-    return withoutMovedAwayChanges(
+    return LicencePositionChangeUtil.withoutMovedAwayChanges(
         licencePositionChangeService.findByLicencePositionId(licencePosition.getId()),
         licencePosition.getId(),
-        getUpdatedChangePositionIds(licencePositionStagedPayloadRepository.findByLicenceCorrection(licenceCorrection))
+        LicencePositionChangeUtil.getUpdatedChangePositionIds(
+            licencePositionStagedPayloadRepository.findByLicenceCorrection(licenceCorrection))
     );
-  }
-
-  public List<PositionChange> getChangesForAddedPosition(LicencePositionStagedPayload addedStagedPayload) {
-    return PositionChange.fromPayload(addedStagedPayload.getPayload());
-  }
-
-  public static Map<String, UUID> getUpdatedChangePositionIds(
-      Collection<LicencePositionStagedPayload> positionStagedPayloads
-  ) {
-    var positionIdsByChangeId = new HashMap<String, UUID>();
-
-    positionStagedPayloads.stream()
-        .filter(positionStagedPayload -> positionStagedPayload.getPayload() != null)
-        .forEach(positionStagedPayload -> positionStagedPayload.getPayload()
-            .changesOfType(UpdateChangeOperations.class)
-            .forEach(change -> positionIdsByChangeId.put(change.changeId(), positionStagedPayload.getPositionId())));
-
-    return positionIdsByChangeId;
-  }
-
-  public static List<LicencePositionChange> withoutMovedAwayChanges(
-      List<LicencePositionChange> liveChanges,
-      UUID licencePositionId,
-      Map<String, UUID> updatedChangePositionIds
-  ) {
-    return liveChanges.stream()
-        .filter(liveChange -> !isMovedAway(liveChange.getId().toString(), licencePositionId, updatedChangePositionIds))
-        .toList();
-  }
-
-  public static boolean isMovedAway(
-      String changeId,
-      UUID licencePositionId,
-      Map<String, UUID> updatedChangePositionIds
-  ) {
-    var stagedOnPositionId = updatedChangePositionIds.get(changeId);
-    return stagedOnPositionId != null && !stagedOnPositionId.equals(licencePositionId);
   }
 
   public boolean hasPendingChange(
@@ -933,7 +632,10 @@ public class LicencePositionStagedPayloadService {
               changeIdToExclude
           );
       case CorrectionPosition.Staged(var licencePositionStagedPayload) ->
-          blockFeatureIdsAlreadyOperatedOnForAddedPosition(licencePositionStagedPayload, changeIdToExclude);
+          licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForAddedPosition(
+              licencePositionStagedPayload,
+              changeIdToExclude
+          );
     };
   }
 
@@ -956,34 +658,10 @@ public class LicencePositionStagedPayloadService {
       @Nullable LicencePositionStagedPayload updateStagedPayload,
       @Nullable String changeIdToExclude
   ) {
-    return featureIdsFromFold(
+    return LicencePositionStagedPayloadService.blockFeatureIdsIn(
         getChangesForExecutedPosition(licenceCorrection, licencePosition, updateStagedPayload),
         changeIdToExclude
     );
-  }
-
-  public Set<UUID> blockFeatureIdsAlreadyOperatedOnForAddedPosition(
-      LicencePositionStagedPayload addedStagedPayload
-  ) {
-    return blockFeatureIdsAlreadyOperatedOnForAddedPosition(addedStagedPayload, null);
-  }
-
-  public Set<UUID> blockFeatureIdsAlreadyOperatedOnForAddedPosition(
-      LicencePositionStagedPayload addedStagedPayload,
-      @Nullable String changeIdToExclude
-  ) {
-    return featureIdsFromFold(getChangesForAddedPosition(addedStagedPayload), changeIdToExclude);
-  }
-
-  private static Set<UUID> featureIdsFromFold(List<PositionChange> changes, @Nullable String changeIdToExclude) {
-    return changes.stream()
-        .filter(positionChange -> !LicencePositionChangeType.REMOVE_CHANGE.equals(positionChange.changeType()))
-        .filter(positionChange -> !positionChange.changeId().equals(changeIdToExclude))
-        .flatMap(positionChange -> positionChange.operations().stream())
-        .filter(GeospatialLicenceOperation.class::isInstance)
-        .map(GeospatialLicenceOperation.class::cast)
-        .flatMap(geospatialLicenceOperation -> geospatialLicenceOperation.featureIds().stream())
-        .collect(Collectors.toSet());
   }
 
   private void updateAddedPositionOrder(LicencePositionStagedPayload addedStagedPayload, int newOrder) {
@@ -1120,31 +798,6 @@ public class LicencePositionStagedPayloadService {
         changeTypeToPositionStagedPayloads.getOrDefault(LicencePositionStagedPayloadChangeType.UPDATE_POSITION, List.of()),
         removedPositionIds
     );
-  }
-
-  private void saveOrDiscardRemainingChanges(
-      LicencePositionStagedPayload positionStagedPayload,
-      List<LicencePositionChangeType> remainingChanges
-  ) {
-    if (positionStagedPayload.getChangeType() == LicencePositionStagedPayloadChangeType.UPDATE_POSITION
-        && remainingChanges.isEmpty()
-        && LicencePositionChangeUtil.positionDateAndOrderUnchanged(positionStagedPayload)) {
-      if (positionStagedPayload.getId() != null) {
-        licencePositionStagedPayloadRepository.delete(positionStagedPayload);
-      }
-      return;
-    }
-
-    positionStagedPayload.setPayload(
-        LicencePositionPayload.withChanges(positionStagedPayload.getPayload(), remainingChanges)
-    );
-    licencePositionStagedPayloadRepository.save(positionStagedPayload);
-  }
-
-  private boolean isLiveChangeMovedOnto(LicencePositionStagedPayload positionStagedPayload, String changeId) {
-    return licencePositionChangeService.findById(UUID.fromString(changeId))
-        .filter(liveChange -> !liveChange.getLicencePosition().getId().equals(positionStagedPayload.getPositionId()))
-        .isPresent();
   }
 
   private boolean containsChange(LicencePositionStagedPayload licencePositionStagedPayload, String changeId) {

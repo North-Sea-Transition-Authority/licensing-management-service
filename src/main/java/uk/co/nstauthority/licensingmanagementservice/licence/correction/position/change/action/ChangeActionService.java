@@ -10,24 +10,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.VisibleLicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.RemoveChange;
 
 @Service
 public class ChangeActionService {
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final Map<Class<?>, ChangeActionHandler> handlersByType;
 
   ChangeActionService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       List<ChangeActionHandler> changeActionHandlers
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.handlersByType = changeActionHandlers.stream()
         .collect(Collectors.toMap(AopUtils::getTargetClass, Function.identity()));
@@ -72,10 +76,10 @@ public class ChangeActionService {
     var operation = getOperationOfLiveChange(liveChange);
 
     if (operation.atMostOnePerTransaction()) {
-      licencePositionStagedPayloadService.dropStagedChangesOf(licenceCorrection, licencePosition, operation.getClass());
+      correctionStagedPayloadService.dropStagedChangesOf(licenceCorrection, licencePosition, operation.getClass());
     }
 
-    licencePositionStagedPayloadService.stageRemovalOfExecutedChange(
+    correctionStagedPayloadService.stageRemovalOfExecutedChange(
         licenceCorrection,
         licencePosition,
         liveChange.getId().toString()

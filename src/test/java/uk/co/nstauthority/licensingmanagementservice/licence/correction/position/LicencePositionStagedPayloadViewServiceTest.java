@@ -110,7 +110,7 @@ class LicencePositionStagedPayloadViewServiceTest {
   private LicencePositionChangeService licencePositionChangeService;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private OrganisationUnitQueryService organisationUnitQueryService;
@@ -134,15 +134,15 @@ class LicencePositionStagedPayloadViewServiceTest {
     var chronologicalPositionService = new ChronologicalPositionService(
         licencePositionService,
         licencePositionChangeService,
-        licencePositionStagedPayloadService
+        correctionStagedPayloadService
     );
     var licencePositionNameService = new LicencePositionNameService(organisationUnitQueryService, featureService);
 
     licencePositionStagedPayloadViewService = new LicencePositionStagedPayloadViewService(
         licencePositionService,
-        licencePositionStagedPayloadService,
+        correctionStagedPayloadService,
         new LicencePositionStagedPayloadFilterService(
-            licencePositionStagedPayloadService,
+            correctionStagedPayloadService,
             chronologicalPositionService,
             licencePositionNameService
         ),
@@ -170,7 +170,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(liveSurrenderChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
     when(featureService.getFeaturesByIds(any())).thenReturn(List.of(SURRENDERED_BLOCK));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -203,7 +203,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
     when(featureService.getFeaturesByIds(any())).thenReturn(List.of(SURRENDERED_BLOCK));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -240,7 +240,7 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of(change));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(dateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(dateStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1)))
         .thenReturn(Map.of(1, namePeriods("Admin Ltd",
             namePeriod("Admin Ltd", LocalDate.of(2000, Month.JANUARY, 1), null))));
@@ -338,7 +338,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of(change));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(dateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(dateStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1)))
         .thenReturn(Map.of(1, namePeriods("Shell plc",
             namePeriod("Shell UK Exploration", LocalDate.of(1987, Month.JANUARY, 12), LocalDate.of(1999, Month.MARCH, 3)),
@@ -400,7 +400,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(liveSurrenderChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
     when(featureService.getFeaturesByIds(Set.of(SURRENDERED_BLOCK.getId()))).thenReturn(List.of(SURRENDERED_BLOCK));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -485,7 +485,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(addedPositionStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -526,7 +526,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(positionStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -573,7 +573,7 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(any())).thenReturn(Map.of());
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -613,7 +613,7 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of(committedChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(any())).thenReturn(Map.of());
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -653,7 +653,7 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of(liveChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(any())).thenReturn(Map.of(5, namePeriods(
         "Executed Admin Org", namePeriod("Executed Admin Org", LocalDate.of(1990, Month.JANUARY, 1), null))));
 
@@ -713,7 +713,7 @@ class LicencePositionStagedPayloadViewServiceTest {
         .thenReturn(List.of(earlierPosition, laterPosition));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(earlierPosition, laterPosition)))
         .thenReturn(List.of(liveChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(stagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(stagedPayload));
     when(featureService.getFeaturesByIds(Set.of(block.getId(), liveSubareaFeature.getId(), stagedSubareaFeature.getId())))
         .thenReturn(List.of(block, liveSubareaFeature, stagedSubareaFeature));
 
@@ -758,7 +758,7 @@ class LicencePositionStagedPayloadViewServiceTest {
         .build();
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(positionStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(positionStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(any())).thenReturn(Map.of());
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -805,7 +805,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE))
         .thenReturn(List.of(removed, current));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(removed, current))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, current),
@@ -855,7 +855,7 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(removed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(removed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, removed),
@@ -897,7 +897,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(removed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(removed))).thenReturn(List.of(liveChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(any())).thenReturn(Map.of(5, namePeriods(
         "Executed Admin Org", namePeriod("Executed Admin Org", LocalDate.of(1990, Month.JANUARY, 1), null))));
 
@@ -940,7 +940,7 @@ class LicencePositionStagedPayloadViewServiceTest {
         .thenReturn(List.of(removed, following));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(removed, following)))
         .thenReturn(List.of(removedAdminChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(removeStagedPayload));
 
     licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -992,7 +992,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(current));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(current))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, current),
@@ -1037,7 +1037,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(current));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(current))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, current),
@@ -1089,7 +1089,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(source, target));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(source, target))).thenReturn(List.of(liveChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(moveStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(moveStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, source),
@@ -1148,7 +1148,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE))
         .thenReturn(List.of(moved, other));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(moved, other))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(movedUpdate, otherUpdate));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -1174,7 +1174,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE))
         .thenReturn(List.of(liveJan, liveJun1, liveJun2));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(liveJan, liveJun1, liveJun2))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(addedMar, addedJun3));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -1209,7 +1209,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(pos1, pos2));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(pos1, pos2))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, pos1),
@@ -1246,7 +1246,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licenceStatusService.getCurrentStatus(LICENCE)).thenReturn(LicenceStatusType.EXTANT);
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(pos1));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(pos1))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, pos1),
@@ -1276,7 +1276,7 @@ class LicencePositionStagedPayloadViewServiceTest {
         .thenReturn(List.of(administrated, corrected));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(administrated, corrected)))
         .thenReturn(List.of(changeOn(administrated, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(updateStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1)))
         .thenReturn(Map.of(1, namePeriods("Admin Ltd")));
 
@@ -1319,7 +1319,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(changeOn(executed, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(addedPositionStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
@@ -1349,7 +1349,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(removed, current));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(removed, current)))
         .thenReturn(List.of(changeOn(removed, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(removeStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1)))
         .thenReturn(Map.of(1, namePeriods("Admin Ltd")));
 
@@ -1373,7 +1373,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(matching, other));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(matching, other)))
         .thenReturn(List.of(changeOn(matching, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(
         new CorrectionPosition.Executed(correction, matching),
@@ -1397,7 +1397,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(invalid, selected));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(invalid, selected)))
         .thenReturn(List.of(changeOn(selected, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1)))
         .thenReturn(Map.of(1, namePeriods("Admin Ltd")));
     when(licencePositionValidationService.validate(
@@ -1440,7 +1440,7 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(addedPositionStagedPayload));
 
     var result = licencePositionStagedPayloadViewService.getCorrectionPositionPageView(

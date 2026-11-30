@@ -27,8 +27,8 @@ import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.Noti
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.definearea.PartialSurrenderDefineAreaController;
@@ -39,6 +39,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummarySection;
 
@@ -55,6 +56,7 @@ public class PartialSurrenderReviewAndSubmitController {
   private static final String BACK_TO_TASK_LIST_LINK_TEXT = "Back to task list";
   static final String SUBMITTED_BANNER = "Partial surrender saved";
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
   private final PartialSurrenderSummarySectionService partialSurrenderSummarySectionService;
@@ -62,12 +64,14 @@ public class PartialSurrenderReviewAndSubmitController {
   private final LicencePositionSpatialService licencePositionSpatialService;
 
   public PartialSurrenderReviewAndSubmitController(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       PartialSurrenderCorrectionService partialSurrenderCorrectionService,
       PartialSurrenderSummarySectionService partialSurrenderSummarySectionService,
       PartialSurrenderValidator partialSurrenderValidator,
       LicencePositionSpatialService licencePositionSpatialService
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
     this.partialSurrenderSummarySectionService = partialSurrenderSummarySectionService;
@@ -160,7 +164,7 @@ public class PartialSurrenderReviewAndSubmitController {
     var errorMessages = validate(
         surrender,
         stateGoingIntoChange,
-        licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
+        correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
         changeId
     );
 
@@ -195,7 +199,7 @@ public class PartialSurrenderReviewAndSubmitController {
     var errorMessages = validate(
         surrender,
         stateGoingIntoChange,
-        licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
+        correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
         changeId
     );
 
@@ -279,7 +283,7 @@ public class PartialSurrenderReviewAndSubmitController {
     var changeId = change.getId().toString();
     var taskListUrl = ReverseRouter.route(on(PartialSurrenderTaskListController.class)
         .renderForCorrectingChange(correction, licencePosition, change, null));
-    var singleBlockSelectAreasUrl = licencePositionStagedPayloadService
+    var singleBlockSelectAreasUrl = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(correction, licencePosition)
         .filter(positionStagedPayload -> partialSurrenderCorrectionService.findCorrectedLiveChangeId(positionStagedPayload)
             .filter(changeId::equals)

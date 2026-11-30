@@ -17,8 +17,8 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correct
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.form.ChangeFormController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.LicencePositionPartialSurrenderController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderCorrectionService;
@@ -41,18 +41,18 @@ public class LicencePositionAddChangeController {
   private static final String PAGE_TITLE = "Add change";
 
   private final AddPositionChangeFormValidator addPositionChangeFormValidator;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
   private final SubareaEquityOptionsService subareaEquityOptionsService;
 
   public LicencePositionAddChangeController(
       AddPositionChangeFormValidator addPositionChangeFormValidator,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       PartialSurrenderCorrectionService partialSurrenderCorrectionService,
       SubareaEquityOptionsService subareaEquityOptionsService
   ) {
     this.addPositionChangeFormValidator = addPositionChangeFormValidator;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
     this.subareaEquityOptionsService = subareaEquityOptionsService;
   }
@@ -76,7 +76,7 @@ public class LicencePositionAddChangeController {
       BindingResult bindingResult
   ) {
     var correction = correctionPosition.correction();
-    var positionStagedPayload = licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition);
+    var positionStagedPayload = correctionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition);
     var subareaOptions = subareaEquityOptionsService.getSubareaOptions(correctionPosition);
 
     if (addPositionChangeFormValidator.hasErrors(

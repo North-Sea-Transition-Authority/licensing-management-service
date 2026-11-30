@@ -27,8 +27,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceC
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectPositionOrderForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectPositionOrderFormValidator;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.OrderablePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionMove;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionMoveOptionUtil;
@@ -47,18 +47,18 @@ import uk.co.nstauthority.licensingmanagementservice.util.DateUtil;
 public class CorrectPositionChangeTypeController {
 
   private final CorrectPositionChangeTypeFormValidator correctPositionChangeTypeFormValidator;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final CorrectChangeOrderService correctChangeOrderService;
   private final CorrectPositionOrderFormValidator correctPositionOrderFormValidator;
 
   public CorrectPositionChangeTypeController(
       CorrectPositionChangeTypeFormValidator correctPositionChangeTypeFormValidator,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       CorrectChangeOrderService correctChangeOrderService,
       CorrectPositionOrderFormValidator correctPositionOrderFormValidator
   ) {
     this.correctPositionChangeTypeFormValidator = correctPositionChangeTypeFormValidator;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.correctChangeOrderService = correctChangeOrderService;
     this.correctPositionOrderFormValidator = correctPositionOrderFormValidator;
   }
@@ -75,7 +75,7 @@ public class CorrectPositionChangeTypeController {
       return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correction, licencePositionId);
     }
 
-    var currentPosition = licencePositionStagedPayloadService.getOrderableDatePosition(correction, licencePositionId);
+    var currentPosition = correctionStagedPayloadService.getOrderableDatePosition(correction, licencePositionId);
 
     return correctChangeTypePositionMoveModelAndView(
         new CorrectPositionChangeTypeForm(),
@@ -101,7 +101,7 @@ public class CorrectPositionChangeTypeController {
       return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correction, licencePositionId);
     }
 
-    var currentPosition = licencePositionStagedPayloadService.getOrderableDatePosition(correction, licencePositionId);
+    var currentPosition = correctionStagedPayloadService.getOrderableDatePosition(correction, licencePositionId);
 
     if (correctPositionChangeTypeFormValidator.hasErrors(
         form,
@@ -144,7 +144,7 @@ public class CorrectPositionChangeTypeController {
       return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correction, licencePositionId);
     }
 
-    var positionsOnDate = licencePositionStagedPayloadService.getOrderablePositionsOnDate(correction, positionDate);
+    var positionsOnDate = correctionStagedPayloadService.getOrderablePositionsOnDate(correction, positionDate);
 
     if (positionsOnDate.isEmpty()) {
       return ReverseRouter.redirectToUrl(changeTypePageUrl(correction, licencePositionId, changeId));
@@ -177,7 +177,7 @@ public class CorrectPositionChangeTypeController {
       return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correction, licencePositionId);
     }
 
-    var positionsOnDate = licencePositionStagedPayloadService.getOrderablePositionsOnDate(correction, positionDate);
+    var positionsOnDate = correctionStagedPayloadService.getOrderablePositionsOnDate(correction, positionDate);
 
     if (positionsOnDate.isEmpty()) {
       return ReverseRouter.redirectToUrl(changeTypePageUrl(correction, licencePositionId, changeId));

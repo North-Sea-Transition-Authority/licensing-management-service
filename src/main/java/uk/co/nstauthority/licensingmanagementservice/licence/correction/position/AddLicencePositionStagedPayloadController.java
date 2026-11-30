@@ -27,14 +27,14 @@ public class AddLicencePositionStagedPayloadController {
   private static final String PAGE_TITLE = "Add a position";
 
   private final AddLicencePositionStagedPayloadFormValidator addLicencePositionStagedPayloadValidator;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   public AddLicencePositionStagedPayloadController(
       AddLicencePositionStagedPayloadFormValidator addLicencePositionStagedPayloadValidator,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.addLicencePositionStagedPayloadValidator = addLicencePositionStagedPayloadValidator;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   @GetMapping
@@ -55,7 +55,7 @@ public class AddLicencePositionStagedPayloadController {
       return addLicencePositionStagedPayloadModelAndView(correction, form);
     }
 
-    var addedPositionId = licencePositionStagedPayloadService.addNewPosition(
+    var addedPositionId = correctionStagedPayloadService.addNewPosition(
         correction,
         form.getPositionDate().getAsLocalDate().orElseThrow(),
         form.getCorrectionReference().getInputValue()

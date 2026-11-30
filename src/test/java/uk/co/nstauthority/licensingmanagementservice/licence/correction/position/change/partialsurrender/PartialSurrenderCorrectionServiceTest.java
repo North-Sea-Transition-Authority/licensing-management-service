@@ -40,7 +40,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceC
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.ownedgisartefact.CorrectionOwnedGisArtefactService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.blocksurrendertype.BlockSurrenderType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
@@ -55,6 +55,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.Fe
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
@@ -89,6 +90,9 @@ class PartialSurrenderCorrectionServiceTest {
       .withLicence(LicenceTestUtil.builder().withLicenceType(LicenceType.SEAWARD_PRODUCTION).build())
       .build();
   private static final SubareaDetails SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -170,7 +174,7 @@ class PartialSurrenderCorrectionServiceTest {
         LICENCE_POSITION,
         LIVE_CHANGE_ID
     )).thenReturn(List.of(block));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         positionStagedPayload,
@@ -190,7 +194,7 @@ class PartialSurrenderCorrectionServiceTest {
             FeatureTestUtil.builder().withId(FIRST_FEATURE_ID).build(),
             FeatureTestUtil.builder().withId(SECOND_FEATURE_ID).build()
         ));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         null,
@@ -211,7 +215,7 @@ class PartialSurrenderCorrectionServiceTest {
   void findSingleBlockNotOperatedOn_whenTheOnlyBlockIsOperatedOn_thenEmpty() {
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(LICENCE_CORRECTION, LICENCE_POSITION, null))
         .thenReturn(List.of(FeatureTestUtil.builder().withId(FIRST_FEATURE_ID).build()));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         null,
@@ -233,7 +237,7 @@ class PartialSurrenderCorrectionServiceTest {
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(
         LICENCE_CORRECTION, LICENCE_POSITION, stagedChange.changeId()))
         .thenReturn(List.of(block));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         positionStagedPayload,
@@ -313,7 +317,7 @@ class PartialSurrenderCorrectionServiceTest {
   void commitPartialSurrender_whenExecutedPosition_replacesAddChangeOnTheResolvedPositionStagedPayload() {
     var positionStagedPayload = positionStagedPayload();
     var operation = partialSurrender(FIRST_FEATURE_ID);
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.replaceAddChangeFor(
         positionStagedPayload, PartialSurrenderOperation.class, List.of(operation)))
@@ -333,16 +337,16 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderDetails(Map.of(FIRST_FEATURE_ID,
             surrenderDetails(BlockSurrenderType.PARTIAL_SURRENDER, FIRST_COMMAND_JOURNEY_ID)))
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(LICENCE_CORRECTION, LICENCE_POSITION, null))
         .thenReturn(List.of(block));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION, LICENCE_POSITION, null, null))
         .thenReturn(Set.of());
     when(licencePositionStagedPayloadService.getCommittedChangeOfType(null, PartialSurrenderOperation.class))
         .thenReturn(Optional.empty());
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.getCommittedChangeOfType(positionStagedPayload, PartialSurrenderOperation.class))
         .thenReturn(Optional.empty());
@@ -377,17 +381,17 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderedFeatureIds(List.of(FIRST_FEATURE_ID))
         .withSurrenderDetails(Map.of(FIRST_FEATURE_ID, stagedDetails))
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(
         LICENCE_CORRECTION, LICENCE_POSITION, stagedChange.changeId()))
         .thenReturn(List.of(block));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION, LICENCE_POSITION, positionStagedPayload, stagedChange.changeId()))
         .thenReturn(Set.of());
     givenCommittedPartialSurrender(positionStagedPayload, staged);
     givenActiveFeaturesOnFirstJourney();
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.replaceAddChangeFor(
         positionStagedPayload, PartialSurrenderOperation.class, List.of(expectedOperation)))
@@ -402,14 +406,14 @@ class PartialSurrenderCorrectionServiceTest {
 
   @Test
   void stageSingleBlockSurrender_whenExecutedPositionAndMoreThanOneBlock_thenStagesNothing() {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(LICENCE_CORRECTION, LICENCE_POSITION, null))
         .thenReturn(List.of(
             FeatureTestUtil.builder().withId(FIRST_FEATURE_ID).build(),
             FeatureTestUtil.builder().withId(SECOND_FEATURE_ID).build()
         ));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION, LICENCE_POSITION, null, null))
         .thenReturn(Set.of());
 
@@ -429,12 +433,12 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderDetails(Map.of(FIRST_FEATURE_ID,
             surrenderDetails(BlockSurrenderType.PARTIAL_SURRENDER, FIRST_COMMAND_JOURNEY_ID)))
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(
         LICENCE_CORRECTION, LICENCE_POSITION, LIVE_CHANGE_ID))
         .thenReturn(List.of(block));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION, LICENCE_POSITION, null, LIVE_CHANGE_ID))
         .thenReturn(Set.of());
     when(licencePositionStagedPayloadService.getCommittedChangeOfType(null, PartialSurrenderOperation.class))
@@ -466,12 +470,12 @@ class PartialSurrenderCorrectionServiceTest {
         .build();
     var positionStagedPayload = updatePositionStagedPayload(
         List.of(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, staged)));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(
         LICENCE_CORRECTION, LICENCE_POSITION, LIVE_CHANGE_ID))
         .thenReturn(List.of(block));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION, LICENCE_POSITION, positionStagedPayload, LIVE_CHANGE_ID))
         .thenReturn(Set.of());
     givenCommittedPartialSurrender(positionStagedPayload, staged);
@@ -490,7 +494,7 @@ class PartialSurrenderCorrectionServiceTest {
 
   @Test
   void stageSingleBlockCorrectionOfLiveChange_whenMoreThanOneBlock_thenStagesNothing() {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(
         LICENCE_CORRECTION, LICENCE_POSITION, LIVE_CHANGE_ID))
@@ -498,7 +502,7 @@ class PartialSurrenderCorrectionServiceTest {
             FeatureTestUtil.builder().withId(FIRST_FEATURE_ID).build(),
             FeatureTestUtil.builder().withId(SECOND_FEATURE_ID).build()
         ));
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         LICENCE_CORRECTION, LICENCE_POSITION, null, LIVE_CHANGE_ID))
         .thenReturn(Set.of());
 
@@ -643,7 +647,7 @@ class PartialSurrenderCorrectionServiceTest {
 
   @Test
   void revertPartialSurrenderCorrection_whenNoPositionStagedPayload_correctsNothing() {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
 
     partialSurrenderCorrectionService.revertPartialSurrenderCorrection(
@@ -660,7 +664,7 @@ class PartialSurrenderCorrectionServiceTest {
     var positionStagedPayload = updatePositionStagedPayload(List.of(
         administratorChange,
         UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, partialSurrender(FIRST_FEATURE_ID))));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
 
     partialSurrenderCorrectionService.revertPartialSurrenderCorrection(
@@ -675,7 +679,7 @@ class PartialSurrenderCorrectionServiceTest {
   void revertPartialSurrenderCorrection_whenThePartialSurrenderIsTheOnlyChange_deletesThePositionStagedPayload() {
     var positionStagedPayload = updatePositionStagedPayload(
         List.of(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, partialSurrender(FIRST_FEATURE_ID))));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
 
     partialSurrenderCorrectionService.revertPartialSurrenderCorrection(
@@ -696,7 +700,7 @@ class PartialSurrenderCorrectionServiceTest {
                 UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, partialSurrender(FIRST_FEATURE_ID))))
             .build())
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
 
     partialSurrenderCorrectionService.revertPartialSurrenderCorrection(
@@ -862,7 +866,7 @@ class PartialSurrenderCorrectionServiceTest {
 
     partialSurrenderCorrectionService.adjustPartialSurrenderBlocks(positionStagedPayload);
 
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION.getId(),
         List.of(LicencePositionChangeType.removeChange().withChangeId(LIVE_CHANGE_ID).build())
@@ -944,7 +948,7 @@ class PartialSurrenderCorrectionServiceTest {
     var staged = partialSurrender(FIRST_FEATURE_ID);
     var positionStagedPayload = updatePositionStagedPayload(
         List.of(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, staged)));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     givenCommittedPartialSurrender(positionStagedPayload, staged);
 
@@ -956,7 +960,7 @@ class PartialSurrenderCorrectionServiceTest {
   @Test
   void getSurrenderUnderCorrectionOrThrow_whenNothingStaged_returnsTheLiveSurrender() {
     var live = partialSurrender(SECOND_FEATURE_ID);
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
     givenLiveSurrenderChange(live);
 
@@ -967,7 +971,7 @@ class PartialSurrenderCorrectionServiceTest {
 
   @Test
   void getSurrenderUnderCorrectionOrThrow_whenTheLiveChangeIsNotAPartialSurrender_throws() {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
     when(licencePositionChangeService.getByIdOrThrow(UUID.fromString(LIVE_CHANGE_ID)))
         .thenReturn(LicencePositionChangeTestUtil.newBuilder()
@@ -1203,7 +1207,7 @@ class PartialSurrenderCorrectionServiceTest {
         .build();
     var positionStagedPayload = updatePositionStagedPayload(
         List.of(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, stagedSurrender)));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     givenCommittedPartialSurrender(positionStagedPayload, stagedSurrender);
 
@@ -1222,7 +1226,7 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderDetails(Map.of(
             FIRST_FEATURE_ID, surrenderDetails(BlockSurrenderType.FULL_SURRENDER, SECOND_COMMAND_JOURNEY_ID)))
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
 
     partialSurrenderCorrectionService.revertPartialSurrenderCorrection(
@@ -1241,7 +1245,7 @@ class PartialSurrenderCorrectionServiceTest {
         .build();
     var positionStagedPayload = updatePositionStagedPayload(
         List.of(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, stagedSurrender)));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     givenCommittedPartialSurrender(positionStagedPayload, stagedSurrender);
 
@@ -2157,7 +2161,7 @@ class PartialSurrenderCorrectionServiceTest {
     var staged = croppedSurrenderOf(FIRST_FEATURE_ID, croppedFeature);
     var positionStagedPayload = updatePositionStagedPayload(
         List.of(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, staged)));
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     givenCommittedPartialSurrender(positionStagedPayload, staged);
     givenLiveSurrenderChange(fullSurrenderOf(FIRST_FEATURE_ID));
@@ -2253,7 +2257,7 @@ class PartialSurrenderCorrectionServiceTest {
   }
 
   private void givenProductionPositionStagedPayload(LicencePositionStagedPayload positionStagedPayload) {
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(PRODUCTION_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(PRODUCTION_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.save(positionStagedPayload)).thenReturn(positionStagedPayload);
   }
@@ -2299,7 +2303,7 @@ class PartialSurrenderCorrectionServiceTest {
   }
 
   private void givenPositionStagedPayload(LicencePositionStagedPayload positionStagedPayload) {
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
     when(licencePositionStagedPayloadService.save(positionStagedPayload)).thenReturn(positionStagedPayload);
   }

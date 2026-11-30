@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionMove;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionMoveDirection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionOrderingUtil;
@@ -29,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
@@ -40,6 +41,7 @@ public class CorrectChangeOrderService {
 
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final LicencePositionService licencePositionService;
   private final LicencePositionChangeService licencePositionChangeService;
@@ -47,12 +49,14 @@ public class CorrectChangeOrderService {
   public CorrectChangeOrderService(
       ChronologicalPositionService chronologicalPositionService,
       LicencePositionNameService licencePositionNameService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       LicencePositionService licencePositionService,
       LicencePositionChangeService licencePositionChangeService
   ) {
     this.chronologicalPositionService = chronologicalPositionService;
     this.licencePositionNameService = licencePositionNameService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.licencePositionService = licencePositionService;
     this.licencePositionChangeService = licencePositionChangeService;
@@ -97,7 +101,7 @@ public class CorrectChangeOrderService {
         PositionOrderingUtil.moveRelativeTo(changes, moved, target, direction)
     );
 
-    licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(licenceCorrection, licencePositionId).ifPresentOrElse(
+    correctionStagedPayloadService.findFirstAddedPositionStagedPayload(licenceCorrection, licencePositionId).ifPresentOrElse(
         addedPositionStagedPayload -> reorderAddedPositionChanges(addedPositionStagedPayload, newChangeOrders),
         () -> reorderExecutedPositionChanges(licenceCorrection, licencePositionId, newChangeOrders));
   }
@@ -140,14 +144,14 @@ public class CorrectChangeOrderService {
     }
 
     var sourcePositionStagedPayload =
-        licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(licenceCorrection, sourcePositionId);
+        correctionStagedPayloadService.getOrBuildPositionStagedPayload(licenceCorrection, sourcePositionId);
     var stagedChange = licencePositionStagedPayloadService
         .findStagedChange(sourcePositionStagedPayload, changeId.toString()).orElse(null);
 
     licencePositionStagedPayloadService.dropStagedChangeAndOrder(sourcePositionStagedPayload, changeId.toString());
 
     if (stagedChange instanceof AddChange addChange) {
-      licencePositionStagedPayloadService.stageChangesOnPosition(
+      correctionStagedPayloadService.stageChangesOnPosition(
           licenceCorrection,
           targetPositionId,
           List.of(
@@ -171,7 +175,7 @@ public class CorrectChangeOrderService {
       LocalDate positionDate,
       @Nullable PositionMove placement
   ) {
-    var sameTransactionPosition = licencePositionStagedPayloadService.findSameTransactionPositionOnDate(
+    var sameTransactionPosition = correctionStagedPayloadService.findSameTransactionPositionOnDate(
         licenceCorrection,
         sourcePositionId,
         positionDate
@@ -184,15 +188,15 @@ public class CorrectChangeOrderService {
     }
 
     if (placement == null
-        && !licencePositionStagedPayloadService.getOrderablePositionsOnDate(licenceCorrection, positionDate).isEmpty()) {
+        && !correctionStagedPayloadService.getOrderablePositionsOnDate(licenceCorrection, positionDate).isEmpty()) {
       return new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.NEEDS_POSITION_ORDER, null);
     }
 
-    var sourcePosition = licencePositionStagedPayloadService.getOrderableDatePosition(licenceCorrection, sourcePositionId);
+    var sourcePosition = correctionStagedPayloadService.getOrderableDatePosition(licenceCorrection, sourcePositionId);
 
     var newPositionId = positionDate.equals(sourcePosition.effectiveDate())
-        ? licencePositionStagedPayloadService.addNewPosition(licenceCorrection, positionDate, sourcePosition.reference())
-        : licencePositionStagedPayloadService.addNewPosition(
+        ? correctionStagedPayloadService.addNewPosition(licenceCorrection, positionDate, sourcePosition.reference())
+        : correctionStagedPayloadService.addNewPosition(
             licenceCorrection,
             positionDate,
             sourcePosition.reference(),
@@ -200,7 +204,7 @@ public class CorrectChangeOrderService {
         );
 
     if (placement != null) {
-      licencePositionStagedPayloadService.correctPositionOrder(
+      correctionStagedPayloadService.correctPositionOrder(
           licenceCorrection,
           newPositionId,
           placement.targetId(),
@@ -244,7 +248,7 @@ public class CorrectChangeOrderService {
     }
 
     if (!changesToStage.isEmpty()) {
-      licencePositionStagedPayloadService.stageChangesOnPosition(licenceCorrection, targetPositionId, changesToStage);
+      correctionStagedPayloadService.stageChangesOnPosition(licenceCorrection, targetPositionId, changesToStage);
     }
   }
 
@@ -265,11 +269,11 @@ public class CorrectChangeOrderService {
       UUID licencePositionId
   ) {
     var positionStagedPayload =
-        licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(licenceCorrection, licencePositionId);
+        correctionStagedPayloadService.getOrBuildPositionStagedPayload(licenceCorrection, licencePositionId);
 
     return positionStagedPayload.getChangeType() == LicencePositionStagedPayloadChangeType.ADD_POSITION
         ? licencePositionStagedPayloadService.getChangesForAddedPosition(positionStagedPayload)
-        : licencePositionStagedPayloadService.getChangesForExecutedPosition(
+        : correctionStagedPayloadService.getChangesForExecutedPosition(
             licenceCorrection,
             positionStagedPayload.getTargetLicencePosition(),
             positionStagedPayload
@@ -305,7 +309,7 @@ public class CorrectChangeOrderService {
     var position = licencePositionService.getPositionForLicence(licenceCorrection.getLicence(), licencePositionId);
     var liveChangeOrders = liveChangeOrdersByChangeId(licencePositionId);
     var positionStagedPayload =
-        licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, position);
+        correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, position);
 
     var payload = positionStagedPayload.getPayload();
     var updatedChanges = new ArrayList<>(payload.changes());

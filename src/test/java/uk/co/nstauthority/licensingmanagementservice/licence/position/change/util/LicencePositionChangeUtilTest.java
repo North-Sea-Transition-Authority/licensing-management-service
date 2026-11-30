@@ -6,24 +6,34 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayloadTestUtil;
 
 class LicencePositionChangeUtilTest {
 
   private static final int TRANSFER_TO_ID = 300;
   private static final LocalDate POSITION_DATE = LocalDate.of(2026, Month.JANUARY, 1);
   private static final int POSITION_DATE_ORDER = 1;
+  private static final LicencePosition LICENCE_POSITION = LicencePositionTestUtil.newBuilder().build();
 
   @Test
   void removeChangeById_dropsMatchingChangeKeepsOthers() {
@@ -169,6 +179,60 @@ class LicencePositionChangeUtilTest {
     assertThat(LicencePositionChange.operationsOf(new LicencePositionChange())).isEmpty();
   }
 
+  @Test
+  void getUpdatedChangePositionIds() {
+    var addedPositionId = UUID.randomUUID();
+    var updatedOnExecutedPosition = UpdateChangeOperations.buildUpdateChange(
+        UUID.randomUUID().toString(),
+        new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
+    );
+    var updatedOnAddedPosition = UpdateChangeOperations.buildUpdateChange(
+        UUID.randomUUID().toString(),
+        new SubareaOperation(UUID.randomUUID(), List.of(), List.of())
+    );
+    var addChange = AddChange.buildOperationsChange(
+        List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())),
+        1
+    );
+
+    var result = LicencePositionChangeUtil.getUpdatedChangePositionIds(List.of(
+        updateStagedPayloadFor(
+            LICENCE_POSITION,
+            UpdateLicencePositionPayloadTestUtil.newBuilder()
+                .withChanges(List.of(updatedOnExecutedPosition))
+                .build()
+        ),
+        addStagedPayloadFor(CreateLicencePositionPayloadTestUtil.newBuilder()
+            .withLicencePositionId(addedPositionId.toString())
+            .withChanges(List.of(updatedOnAddedPosition, addChange))
+            .build()),
+        removeStagedPayloadFor(LicencePositionTestUtil.newBuilder().build())
+    ));
+
+    assertThat(result).isEqualTo(Map.of(
+        updatedOnExecutedPosition.changeId(), LICENCE_POSITION.getId(),
+        updatedOnAddedPosition.changeId(), addedPositionId
+    ));
+  }
+
+  @Test
+  void withoutMovedAwayChanges() {
+    var unstagedChange = liveChangeWithOrder(1);
+    var changeUpdatedInPlace = liveChangeWithOrder(2);
+    var movedAwayChange = liveChangeWithOrder(3);
+
+    var result = LicencePositionChangeUtil.withoutMovedAwayChanges(
+        List.of(unstagedChange, changeUpdatedInPlace, movedAwayChange),
+        LICENCE_POSITION.getId(),
+        Map.of(
+            changeUpdatedInPlace.getId().toString(), LICENCE_POSITION.getId(),
+            movedAwayChange.getId().toString(), UUID.randomUUID()
+        )
+    );
+
+    assertThat(result).containsExactly(unstagedChange, changeUpdatedInPlace);
+  }
+
   private LicencePositionStagedPayload updatePositionStagedPayload(LocalDate effectiveDate, Integer effectiveDateOrder) {
     var position = LicencePositionTestUtil.newBuilder()
         .withPositionDate(POSITION_DATE)
@@ -195,6 +259,36 @@ class LicencePositionChangeUtilTest {
             .withOperationId(operation.id())
             .withOperation(operation)
             .build()))
+        .build();
+  }
+
+  private static LicencePositionChange liveChangeWithOrder(int changeOrder) {
+    return LicencePositionChangeTestUtil.newBuilder()
+        .withLicencePosition(LICENCE_POSITION)
+        .withChangeOrder(changeOrder)
+        .withOperations(List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())))
+        .build();
+  }
+
+  private static LicencePositionStagedPayload updateStagedPayloadFor(LicencePosition target, UpdateLicencePositionPayload payload) {
+    return LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
+        .withTargetLicencePosition(target)
+        .withPayload(payload)
+        .build();
+  }
+
+  private static LicencePositionStagedPayload removeStagedPayloadFor(LicencePosition target) {
+    return LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withChangeType(LicencePositionStagedPayloadChangeType.REMOVE_POSITION)
+        .withTargetLicencePosition(target)
+        .build();
+  }
+
+  private static LicencePositionStagedPayload addStagedPayloadFor(CreateLicencePositionPayload payload) {
+    return LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withChangeType(LicencePositionStagedPayloadChangeType.ADD_POSITION)
+        .withPayload(payload)
         .build();
   }
 }

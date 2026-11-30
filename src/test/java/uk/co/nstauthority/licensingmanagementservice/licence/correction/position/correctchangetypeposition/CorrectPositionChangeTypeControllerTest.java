@@ -345,7 +345,7 @@ class CorrectPositionChangeTypeControllerTest extends AbstractControllerTest {
   void renderNewPositionOrder_whenNoPositionsOnTheDate_redirectsToTheChangeTypePage() throws Exception {
     givenCorrectionAllocatedToUser();
     givenChangeOnPosition();
-    when(licencePositionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, OTHER_DATE)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, OTHER_DATE)).thenReturn(List.of());
 
     mockMvc.perform(get(newPositionOrderUrl())
             .with(user(regulatorUser)))
@@ -472,7 +472,7 @@ class CorrectPositionChangeTypeControllerTest extends AbstractControllerTest {
   void placeNewPosition_whenNoPositionsOnTheDate_redirectsToTheChangeTypePage() throws Exception {
     givenCorrectionAllocatedToUser();
     givenChangeOnPosition();
-    when(licencePositionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, OTHER_DATE)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, OTHER_DATE)).thenReturn(List.of());
 
     mockMvc.perform(post(placeNewPositionUrl())
             .with(user(regulatorUser))
@@ -572,7 +572,7 @@ class CorrectPositionChangeTypeControllerTest extends AbstractControllerTest {
   }
 
   private void givenPosition() {
-    when(licencePositionStagedPayloadService.getOrderableDatePosition(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableDatePosition(CORRECTION, POSITION_ID))
         .thenReturn(CURRENT_POSITION);
   }
 
@@ -585,7 +585,7 @@ class CorrectPositionChangeTypeControllerTest extends AbstractControllerTest {
   }
 
   private void givenExecutedPosition() {
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.empty());
   }
 
@@ -597,11 +597,11 @@ class CorrectPositionChangeTypeControllerTest extends AbstractControllerTest {
   private void givenPositionRemovedInCorrection() {
     var position = LicencePositionTestUtil.newBuilder().withId(POSITION_ID).withLicence(LICENCE).build();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(position);
-    when(licencePositionStagedPayloadService.isPositionRemovedInCorrection(CORRECTION, position)).thenReturn(true);
+    when(correctionStagedPayloadService.isPositionRemovedInCorrection(CORRECTION, position)).thenReturn(true);
   }
 
   private void givenPositionsOnOtherDate() {
-    when(licencePositionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, OTHER_DATE))
+    when(correctionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, OTHER_DATE))
         .thenReturn(List.of(FIRST_ON_OTHER_DATE, SECOND_ON_OTHER_DATE));
   }
 

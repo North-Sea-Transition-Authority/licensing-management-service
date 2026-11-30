@@ -2,26 +2,27 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.reviewa
 
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 
 @Service
 public class CorrectedTimelineService {
 
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final ChronologicalPositionService chronologicalPositionService;
 
   public CorrectedTimelineService(
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       ChronologicalPositionService chronologicalPositionService
   ) {
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.chronologicalPositionService = chronologicalPositionService;
   }
 
   public CorrectedTimeline getCorrectedTimeline(LicenceCorrection licenceCorrection) {
-    var positionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
+    var positionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
     var removedPositionIds = LicencePositionStagedPayloadService.getRemovedPositionIds(positionStagedPayloads);
     var displayedPositions = chronologicalPositionService.getCorrectedChronologicalPositions(
         licenceCorrection,

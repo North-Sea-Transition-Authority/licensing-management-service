@@ -12,7 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
@@ -24,7 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePosit
 class CorrectedTimelineServiceTest {
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private ChronologicalPositionService chronologicalPositionService;
@@ -55,7 +55,7 @@ class CorrectedTimelineServiceTest {
         ChronologicalPositionTestUtil.newBuilder().withId(removedPosition.getId()).build(),
         ChronologicalPositionTestUtil.newBuilder().withId(updatedPosition.getId()).build());
 
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(positionStagedPayloads);
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(positionStagedPayloads);
     when(chronologicalPositionService.getCorrectedChronologicalPositions(
         correction, positionStagedPayloads, removedPositionIds))
         .thenReturn(positions);

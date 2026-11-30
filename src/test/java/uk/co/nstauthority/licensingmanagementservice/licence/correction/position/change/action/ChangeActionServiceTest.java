@@ -25,7 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.administrator.AdministratorChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.equity.EquityChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.licensee.LicenseeChangeActionHandler;
@@ -42,6 +42,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePos
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 
@@ -58,6 +59,9 @@ class ChangeActionServiceTest {
   private static final LicencePositionChangeType STAGED_CHANGE = LicencePositionChangeType.removeChange().withChangeId(CHANGE_ID).build();
 
   @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
+
+  @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
   @Mock
@@ -68,6 +72,7 @@ class ChangeActionServiceTest {
   @BeforeEach
   void setUp() {
     changeActionService = new ChangeActionService(
+        correctionStagedPayloadService,
         licencePositionStagedPayloadService,
         List.of(
             mock(AdministratorChangeActionHandler.class),
@@ -132,7 +137,7 @@ class ChangeActionServiceTest {
 
   @Test
   void getHandler_whenNamedHandlerIsNotABean_thenThrows() {
-    var serviceWithoutHandlers = new ChangeActionService(licencePositionStagedPayloadService, List.of());
+    var serviceWithoutHandlers = new ChangeActionService(correctionStagedPayloadService, licencePositionStagedPayloadService, List.of());
 
     assertThatThrownBy(() -> serviceWithoutHandlers.getHandler(SUBAREA_OPERATION))
         .isInstanceOf(IllegalStateException.class)
@@ -145,10 +150,10 @@ class ChangeActionServiceTest {
 
     changeActionService.removeLiveChange(CORRECTION, POSITION, liveChange);
 
-    var inOrder = inOrder(licencePositionStagedPayloadService);
-    inOrder.verify(licencePositionStagedPayloadService)
+    var inOrder = inOrder(correctionStagedPayloadService);
+    inOrder.verify(correctionStagedPayloadService)
         .dropStagedChangesOf(CORRECTION, POSITION, AdministratorOperation.class);
-    inOrder.verify(licencePositionStagedPayloadService).stageRemovalOfExecutedChange(CORRECTION, POSITION, CHANGE_ID);
+    inOrder.verify(correctionStagedPayloadService).stageRemovalOfExecutedChange(CORRECTION, POSITION, CHANGE_ID);
   }
 
   @Test
@@ -157,8 +162,8 @@ class ChangeActionServiceTest {
 
     changeActionService.removeLiveChange(CORRECTION, POSITION, liveChange);
 
-    verify(licencePositionStagedPayloadService, never()).dropStagedChangesOf(any(), any(), any());
-    verify(licencePositionStagedPayloadService).stageRemovalOfExecutedChange(CORRECTION, POSITION, CHANGE_ID);
+    verify(correctionStagedPayloadService, never()).dropStagedChangesOf(any(), any(), any());
+    verify(correctionStagedPayloadService).stageRemovalOfExecutedChange(CORRECTION, POSITION, CHANGE_ID);
   }
 
   @Test

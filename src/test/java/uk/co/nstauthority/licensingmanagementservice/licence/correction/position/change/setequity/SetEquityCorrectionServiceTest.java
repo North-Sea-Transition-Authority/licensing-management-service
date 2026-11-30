@@ -21,13 +21,14 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SetEquityRow;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
@@ -45,6 +46,9 @@ class SetEquityCorrectionServiceTest {
       .withLicence(LICENCE)
       .build();
   private static final int TRANSFER_TO_ID = 116;
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -110,7 +114,7 @@ class SetEquityCorrectionServiceTest {
         .withTargetLicencePosition(LICENCE_POSITION)
         .build();
 
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
 
     setEquityCorrectionService.commitSetEquity(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), operations);
@@ -130,7 +134,7 @@ class SetEquityCorrectionServiceTest {
         .build();
     var operations = List.of(setEquityOp(TRANSFER_TO_ID, 10));
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionStagedPayloadService.getAddOperationsOfType(List.of(change), SetEquityOperation.class))
         .thenReturn(operations);
@@ -142,7 +146,7 @@ class SetEquityCorrectionServiceTest {
 
   @Test
   void getCommittedSetEquityOperations_whenExecutedPositionAndNoPositionStagedPayload_returnsEmpty() {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
 
     assertThat(setEquityCorrectionService

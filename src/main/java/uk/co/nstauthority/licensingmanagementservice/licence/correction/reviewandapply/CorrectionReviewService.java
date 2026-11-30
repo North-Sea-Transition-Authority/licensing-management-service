@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionNameService;
@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePos
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayload;
 
@@ -24,18 +25,18 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Upd
 public class CorrectionReviewService {
 
   private final ChronologicalPositionService chronologicalPositionService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionService licencePositionService;
   private final LicencePositionNameService licencePositionNameService;
 
   public CorrectionReviewService(
       ChronologicalPositionService chronologicalPositionService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionService licencePositionService,
       LicencePositionNameService licencePositionNameService
   ) {
     this.chronologicalPositionService = chronologicalPositionService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionService = licencePositionService;
     this.licencePositionNameService = licencePositionNameService;
   }
@@ -85,7 +86,7 @@ public class CorrectionReviewService {
   }
 
   public List<ReviewPositionView> getAppliedPositions(LicenceCorrection licenceCorrection) {
-    var positionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
+    var positionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
     var detailsByPositionId = positionDetailsByPositionId(positionStagedPayloads);
     var removedPositionIds = LicencePositionStagedPayloadService.getRemovedPositionIds(positionStagedPayloads);
 

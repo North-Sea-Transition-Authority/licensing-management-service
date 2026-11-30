@@ -29,14 +29,14 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 public class LicencePositionStagedPayloadOrderChangeController {
 
   private final CorrectPositionOrderFormValidator correctPositionOrderFormValidator;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   public LicencePositionStagedPayloadOrderChangeController(
       CorrectPositionOrderFormValidator correctPositionOrderFormValidator,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.correctPositionOrderFormValidator = correctPositionOrderFormValidator;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   @GetMapping
@@ -44,7 +44,7 @@ public class LicencePositionStagedPayloadOrderChangeController {
       LicenceCorrection correction,
       @PathVariable UUID licencePositionId
   ) {
-    var orderedPositions = licencePositionStagedPayloadService.getOrderableSameDatePositions(correction, licencePositionId);
+    var orderedPositions = correctionStagedPayloadService.getOrderableSameDatePositions(correction, licencePositionId);
     var moveOptions = PositionMoveOptionUtil.buildMoveOptions(orderedPositions, licencePositionId);
 
     if (moveOptions.isEmpty()) {
@@ -63,7 +63,7 @@ public class LicencePositionStagedPayloadOrderChangeController {
       BindingResult bindingResult,
       RedirectAttributes redirectAttributes
   ) {
-    var orderedPositions = licencePositionStagedPayloadService.getOrderableSameDatePositions(correction, licencePositionId);
+    var orderedPositions = correctionStagedPayloadService.getOrderableSameDatePositions(correction, licencePositionId);
     var moveOptions = PositionMoveOptionUtil.buildMoveOptions(orderedPositions, licencePositionId);
 
     if (correctPositionOrderFormValidator.hasErrors(form, bindingResult, moveOptions.keySet())) {
@@ -72,7 +72,7 @@ public class LicencePositionStagedPayloadOrderChangeController {
 
     var move = PositionMove.fromFormValue(form.getPositionMove().getInputValue());
 
-    licencePositionStagedPayloadService.correctPositionOrder(
+    correctionStagedPayloadService.correctPositionOrder(
         correction, licencePositionId, move.targetId(), move.direction());
 
     NotificationBanner.newSuccessBannerWithHeader("Licence position order updated", redirectAttributes);

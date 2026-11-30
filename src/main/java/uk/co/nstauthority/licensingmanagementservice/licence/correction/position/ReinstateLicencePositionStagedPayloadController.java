@@ -29,12 +29,12 @@ public class ReinstateLicencePositionStagedPayloadController {
 
   private static final String PAGE_TITLE = "Are you sure you want to reinstate this position?";
 
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   public ReinstateLicencePositionStagedPayloadController(
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   @GetMapping
@@ -51,7 +51,7 @@ public class ReinstateLicencePositionStagedPayloadController {
       LicencePosition licencePosition,
       RedirectAttributes redirectAttributes
   ) {
-    licencePositionStagedPayloadService.reinstateDeletedPositionStagedPayload(correction, licencePosition);
+    correctionStagedPayloadService.reinstateDeletedPositionStagedPayload(correction, licencePosition);
 
     NotificationBanner.newSuccessBanner()
         .withHeadingContent("Licence correction position reinstated")

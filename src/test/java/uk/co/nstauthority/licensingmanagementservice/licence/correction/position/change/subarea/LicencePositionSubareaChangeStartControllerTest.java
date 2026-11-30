@@ -136,7 +136,7 @@ class LicencePositionSubareaChangeStartControllerTest extends AbstractController
     var licencePosition = executedPosition();
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
-    when(licencePositionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
+    when(correctionStagedPayloadService.findPositionStagedPayload(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(Optional.empty());
     when(licencePositionStagedPayloadService.getCommittedChangeOfType(null, SubareaOperation.class))
         .thenReturn(Optional.empty());
@@ -182,7 +182,7 @@ class LicencePositionSubareaChangeStartControllerTest extends AbstractController
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition.getId(), null))
         .thenReturn(BLOCK_FEATURES);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(ALREADY_OPERATED_ON);
     when(subareaChangeStartFormValidator.hasErrors(
         any(SubareaChangeStartForm.class), any(BindingResult.class), eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
         .thenReturn(true);
@@ -227,7 +227,7 @@ class LicencePositionSubareaChangeStartControllerTest extends AbstractController
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition.getId(), null))
         .thenReturn(BLOCK_FEATURES);
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(ALREADY_OPERATED_ON);
     when(subareaChangeStartFormValidator.hasErrors(
         any(SubareaChangeStartForm.class), any(BindingResult.class), eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
         .thenReturn(false);

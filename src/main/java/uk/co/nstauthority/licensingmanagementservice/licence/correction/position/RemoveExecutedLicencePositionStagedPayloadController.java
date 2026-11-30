@@ -29,12 +29,12 @@ public class RemoveExecutedLicencePositionStagedPayloadController {
 
   private static final String PAGE_TITLE = "Are you sure you want to remove this position?";
 
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   public RemoveExecutedLicencePositionStagedPayloadController(
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   @GetMapping
@@ -51,7 +51,7 @@ public class RemoveExecutedLicencePositionStagedPayloadController {
       LicencePosition licencePosition,
       RedirectAttributes redirectAttributes
   ) {
-    licencePositionStagedPayloadService.removeExecutedPosition(correction, licencePosition);
+    correctionStagedPayloadService.removeExecutedPosition(correction, licencePosition);
 
     NotificationBanner.newSuccessBanner()
         .withHeadingContent("Licence correction position removed")

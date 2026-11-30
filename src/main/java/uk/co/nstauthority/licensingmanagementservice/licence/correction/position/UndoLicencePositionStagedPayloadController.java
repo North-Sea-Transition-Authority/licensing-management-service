@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceC
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.util.DateUtil;
@@ -52,7 +53,7 @@ public class UndoLicencePositionStagedPayloadController {
       LicencePositionStagedPayload licencePositionStagedPayload,
       RedirectAttributes redirectAttributes
   ) {
-    licencePositionStagedPayloadService.undoPositionStagedPayload(licencePositionStagedPayload);
+    licencePositionStagedPayloadService.delete(licencePositionStagedPayload);
 
     NotificationBanner.newSuccessBanner()
         .withHeadingContent("Licence correction position undone")

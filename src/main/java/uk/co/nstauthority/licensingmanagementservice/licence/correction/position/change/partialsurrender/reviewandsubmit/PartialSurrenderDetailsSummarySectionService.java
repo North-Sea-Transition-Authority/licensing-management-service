@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryItem;
@@ -21,9 +22,14 @@ public class PartialSurrenderDetailsSummarySectionService implements SummarySect
   static final String SURRENDER_DETAILS = "Surrender details";
   static final int SECTION_ORDER = 10;
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
-  public PartialSurrenderDetailsSummarySectionService(LicencePositionStagedPayloadService licencePositionStagedPayloadService) {
+  public PartialSurrenderDetailsSummarySectionService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
+      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+  ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
   }
 
@@ -40,7 +46,7 @@ public class PartialSurrenderDetailsSummarySectionService implements SummarySect
               licencePosition.getLicence().getLicenceReference(),
               correction == null
                   ? Objects.requireNonNullElseGet(surrender.surrenderDate(), licencePosition::getPositionDate)
-                  : licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition)));
+                  : correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition)));
     };
   }
 

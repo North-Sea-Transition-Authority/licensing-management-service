@@ -31,8 +31,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.definearea.PartialSurrenderDefineAreaController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.tasklist.PartialSurrenderTaskListController;
@@ -59,18 +59,18 @@ public class LicencePositionPartialSurrenderController {
   private static final String CORRECTED_BANNER = "Partial surrender change corrected";
 
   private final PartialSurrenderDetailsFormValidator partialSurrenderDetailsFormValidator;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
   private final LicencePositionSpatialService licencePositionSpatialService;
 
   LicencePositionPartialSurrenderController(
       PartialSurrenderDetailsFormValidator partialSurrenderDetailsFormValidator,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       PartialSurrenderCorrectionService partialSurrenderCorrectionService,
       LicencePositionSpatialService licencePositionSpatialService
   ) {
     this.partialSurrenderDetailsFormValidator = partialSurrenderDetailsFormValidator;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
     this.licencePositionSpatialService = licencePositionSpatialService;
   }
@@ -79,13 +79,13 @@ public class LicencePositionPartialSurrenderController {
   @LicencePositionIsNotRemovedInCorrection
   public ModelAndView renderForPosition(CorrectionPosition correctionPosition) {
     var correction = correctionPosition.correction();
-    var positionStagedPayload = licencePositionStagedPayloadService.findPositionStagedPayload(correctionPosition).orElse(null);
+    var positionStagedPayload = correctionStagedPayloadService.findPositionStagedPayload(correctionPosition).orElse(null);
     var existing = partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload).orElse(null);
 
     return surrenderDetailsModelAndView(
         correction,
         PartialSurrenderDetailsForm.from(existing),
-        licencePositionStagedPayloadService.getEffectivePositionDate(correctionPosition),
+        correctionStagedPayloadService.getEffectivePositionDate(correctionPosition),
         licencePositionSpatialService.getBlockFeaturesGoingIntoChange(
             correction,
             correctionPosition.positionId(),
@@ -102,7 +102,7 @@ public class LicencePositionPartialSurrenderController {
       RedirectAttributes redirectAttributes
   ) {
     var correction = correctionPosition.correction();
-    var positionStagedPayload = licencePositionStagedPayloadService.findPositionStagedPayload(correctionPosition).orElse(null);
+    var positionStagedPayload = correctionStagedPayloadService.findPositionStagedPayload(correctionPosition).orElse(null);
     var stagedChangeId = partialSurrenderCorrectionService
         .getCommittedPartialSurrenderChangeId(positionStagedPayload)
         .orElse(null);
@@ -110,13 +110,13 @@ public class LicencePositionPartialSurrenderController {
         .getBlockFeaturesGoingIntoChange(correction, correctionPosition.positionId(), stagedChangeId);
     var existing = partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload).orElse(null);
     var featureIdsAlreadyOperatedOn =
-        licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(correctionPosition, stagedChangeId);
+        correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(correctionPosition, stagedChangeId);
 
     if (partialSurrenderDetailsFormValidator.hasErrors(form, bindingResult, blockFeatures, featureIdsAlreadyOperatedOn)) {
       return surrenderDetailsModelAndView(
           correction,
           form,
-          licencePositionStagedPayloadService.getEffectivePositionDate(correctionPosition),
+          correctionStagedPayloadService.getEffectivePositionDate(correctionPosition),
           blockFeatures,
           getBackLinkUrl(positionStagedPayload, existing, addChangeUrl(correctionPosition)));
     }
@@ -140,7 +140,7 @@ public class LicencePositionPartialSurrenderController {
       LicencePositionChange change
   ) {
     var changeId = change.getId().toString();
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(correction, licencePosition)
         .orElse(null);
     var stagedSurrender = partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload)
@@ -162,7 +162,7 @@ public class LicencePositionPartialSurrenderController {
     return surrenderDetailsModelAndView(
         correction,
         PartialSurrenderDetailsForm.from(getSurrenderToCorrect(stagedSurrender, changeId)),
-        licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
+        correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
         licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition, changeId),
         backLinkUrl);
   }
@@ -209,12 +209,12 @@ public class LicencePositionPartialSurrenderController {
   ) {
     var changeId = change.getId().toString();
     var blockFeatures = licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition, changeId);
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(correction, licencePosition)
         .orElse(null);
     var stagedSurrender = partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload)
         .orElse(null);
-    var featureIdsAlreadyOperatedOn = licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+    var featureIdsAlreadyOperatedOn = correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
         correction,
         licencePosition,
         positionStagedPayload,
@@ -228,7 +228,7 @@ public class LicencePositionPartialSurrenderController {
       return surrenderDetailsModelAndView(
           correction,
           form,
-          licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
+          correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition),
           blockFeatures,
           backLinkUrl);
     }

@@ -29,16 +29,16 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 public class CorrectPositionDateController {
 
   private final CorrectPositionDateFormValidator correctPositionDateFormValidator;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
 
   public CorrectPositionDateController(
           CorrectPositionDateFormValidator correctPositionDateFormValidator,
-          LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+          CorrectionStagedPayloadService correctionStagedPayloadService,
           PartialSurrenderCorrectionService partialSurrenderCorrectionService
   ) {
     this.correctPositionDateFormValidator = correctPositionDateFormValidator;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
   }
 
@@ -62,7 +62,7 @@ public class CorrectPositionDateController {
       return correctPositionStagedPayloadDateModelAndView(correction, licencePosition, form);
     }
 
-    var positionStagedPayload = licencePositionStagedPayloadService.correctPositionDate(
+    var positionStagedPayload = correctionStagedPayloadService.correctPositionDate(
         correction,
         licencePosition,
         form.getCorrectPositionDate().getAsLocalDate().orElseThrow()

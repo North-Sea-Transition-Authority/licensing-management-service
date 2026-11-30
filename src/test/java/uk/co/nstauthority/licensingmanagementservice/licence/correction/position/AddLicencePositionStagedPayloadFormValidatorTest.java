@@ -35,7 +35,7 @@ class AddLicencePositionStagedPayloadFormValidatorTest {
   private Clock clock;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @InjectMocks
   private AddLicencePositionStagedPayloadFormValidator addLicencePositionStagedPayloadFormValidator;
@@ -82,7 +82,7 @@ class AddLicencePositionStagedPayloadFormValidatorTest {
     addLicencePositionStagedPayloadForm.getCorrectionReference().setInputValue("TEST-REF");
     addLicencePositionStagedPayloadForm.getPositionDate().setDate(TODAY.plusDays(1));
 
-    when(licencePositionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "TEST-REF"))
+    when(correctionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "TEST-REF"))
         .thenReturn(false);
 
     var hasErrors = addLicencePositionStagedPayloadFormValidator
@@ -104,7 +104,7 @@ class AddLicencePositionStagedPayloadFormValidatorTest {
     addLicencePositionStagedPayloadForm.getCorrectionReference().setInputValue("TEST-REF");
     addLicencePositionStagedPayloadForm.getPositionDate().setDate(TODAY);
 
-    when(licencePositionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "TEST-REF"))
+    when(correctionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "TEST-REF"))
         .thenReturn(true);
 
     var hasErrors = addLicencePositionStagedPayloadFormValidator
@@ -125,7 +125,7 @@ class AddLicencePositionStagedPayloadFormValidatorTest {
     addLicencePositionStagedPayloadForm.getCorrectionReference().setInputValue("TEST-REF");
     addLicencePositionStagedPayloadForm.getPositionDate().setDate(TODAY);
 
-    when(licencePositionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "TEST-REF"))
+    when(correctionStagedPayloadService.isCorrectionReferenceInUse(LICENCE_CORRECTION, "TEST-REF"))
         .thenReturn(false);
 
     var hasErrors = addLicencePositionStagedPayloadFormValidator

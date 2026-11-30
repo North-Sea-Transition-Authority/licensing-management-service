@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.uti
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.LicencePositionPayload;
@@ -25,17 +26,20 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Upd
 @Service
 public class AdministratorChangeService {
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final LicencePositionChangeService licencePositionChangeService;
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
 
   public AdministratorChangeService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       LicencePositionChangeService licencePositionChangeService,
       ChronologicalPositionService chronologicalPositionService,
       LicencePositionNameService licencePositionNameService
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.licencePositionChangeService = licencePositionChangeService;
     this.chronologicalPositionService = chronologicalPositionService;
@@ -49,7 +53,7 @@ public class AdministratorChangeService {
       String originalChangeId,
       Integer administratorId
   ) {
-    var existingPositionStagedPayload = licencePositionStagedPayloadService
+    var existingPositionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     LicencePositionStagedPayload positionStagedPayload;

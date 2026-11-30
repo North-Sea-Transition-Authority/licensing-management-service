@@ -61,7 +61,7 @@ class LicencePositionStagedPayloadFilterServiceTest {
   private LicencePositionChangeService licencePositionChangeService;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private OrganisationUnitQueryService organisationUnitQueryService;
@@ -74,11 +74,11 @@ class LicencePositionStagedPayloadFilterServiceTest {
   @BeforeEach
   void setUp() {
     licencePositionStagedPayloadFilterService = new LicencePositionStagedPayloadFilterService(
-        licencePositionStagedPayloadService,
+        correctionStagedPayloadService,
         new ChronologicalPositionService(
             licencePositionService,
             licencePositionChangeService,
-            licencePositionStagedPayloadService
+            correctionStagedPayloadService
         ),
         new LicencePositionNameService(organisationUnitQueryService, featureService)
     );
@@ -103,7 +103,7 @@ class LicencePositionStagedPayloadFilterServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(removed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(removed)))
         .thenReturn(List.of(changeOn(removed, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(removeStagedPayload, addedPositionStagedPayload));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1, 2))).thenReturn(Map.of(
         1, namePeriods("Zeta Energy"),
@@ -137,7 +137,7 @@ class LicencePositionStagedPayloadFilterServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(changeOn(executed, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(addedPositionStagedPayload));
     var result = licencePositionStagedPayloadFilterService.getFilteredCorrectionTimeline(correction, organisationFilter(1));
 
@@ -156,7 +156,7 @@ class LicencePositionStagedPayloadFilterServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(matching, later));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(matching, later)))
         .thenReturn(List.of(changeOn(matching, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(laterAdded));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(laterAdded));
 
     var result = licencePositionStagedPayloadFilterService.getFilteredCorrectionTimeline(correction, organisationFilter(1));
 
@@ -173,7 +173,7 @@ class LicencePositionStagedPayloadFilterServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(changeOn(executed, 1, ADMINISTRATOR_OPERATION)));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1)))
         .thenReturn(Map.of(1, namePeriods("Admin Ltd")));
 
@@ -211,7 +211,7 @@ class LicencePositionStagedPayloadFilterServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(administratorChange, licenseeChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(removeAdministratorChange));
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1, 2))).thenReturn(Map.of(
         1, namePeriods("Admin Ltd"),

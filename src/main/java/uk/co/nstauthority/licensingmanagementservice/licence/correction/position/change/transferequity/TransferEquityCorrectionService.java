@@ -16,7 +16,7 @@ import org.springframework.util.CollectionUtils;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
@@ -26,6 +26,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.TransferEquityHoldingView;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadRepository;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionAddOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
@@ -37,17 +38,20 @@ import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
 public class TransferEquityCorrectionService {
 
   private final LicencePositionStagedPayloadRepository licencePositionStagedPayloadRepository;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final OrganisationUnitQueryService organisationUnitQueryService;
   private final ChronologicalPositionService chronologicalPositionService;
 
   TransferEquityCorrectionService(
       LicencePositionStagedPayloadRepository licencePositionStagedPayloadRepository,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       OrganisationUnitQueryService organisationUnitQueryService,
       ChronologicalPositionService chronologicalPositionService
   ) {
     this.licencePositionStagedPayloadRepository = licencePositionStagedPayloadRepository;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.organisationUnitQueryService = organisationUnitQueryService;
     this.chronologicalPositionService = chronologicalPositionService;
@@ -226,7 +230,7 @@ public class TransferEquityCorrectionService {
       LicenceCorrection licenceCorrection,
       LicencePosition licencePosition
   ) {
-    return licencePositionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
+    return correctionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
         .map(this::getCommittedTransferEquityOperations)
         .orElseGet(List::of);
   }
@@ -236,9 +240,9 @@ public class TransferEquityCorrectionService {
       LicencePosition licencePosition,
       LicencePositionTransferEquityForm form
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
-        .orElseGet(() -> licencePositionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
+        .orElseGet(() -> correctionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
     var operations = new ArrayList<>(getCommittedTransferEquityOperations(positionStagedPayload));
     operations.add(toTransferEquityOperation(form));
     applyTransferEquity(positionStagedPayload, operations);
@@ -250,9 +254,9 @@ public class TransferEquityCorrectionService {
       int index,
       boolean retainsBeneficialInterest
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
-        .orElseGet(() -> licencePositionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
+        .orElseGet(() -> correctionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
     var operations = new ArrayList<>(getCommittedTransferEquityOperations(positionStagedPayload));
     if (isOutOfRange(operations, index)) {
       return;
@@ -266,9 +270,9 @@ public class TransferEquityCorrectionService {
       LicencePosition licencePosition,
       int index
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
-        .orElseGet(() -> licencePositionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
+        .orElseGet(() -> correctionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
     var operations = new ArrayList<>(getCommittedTransferEquityOperations(positionStagedPayload));
     if (isOutOfRange(operations, index)) {
       return;

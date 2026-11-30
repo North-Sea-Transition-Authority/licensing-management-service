@@ -120,7 +120,7 @@ class ChangeActionControllerTest extends AbstractControllerTest {
   void removeChange_whenPositionIsRemovedInCorrection_thenForbidden() throws Exception {
     givenCorrectionAllocatedToUser();
     givenLiveChange();
-    when(licencePositionStagedPayloadService.isPositionRemovedInCorrection(CORRECTION, POSITION)).thenReturn(true);
+    when(correctionStagedPayloadService.isPositionRemovedInCorrection(CORRECTION, POSITION)).thenReturn(true);
 
     mockMvc.perform(get(removeUrl())
             .with(user(regulatorUser)))
@@ -348,7 +348,7 @@ class ChangeActionControllerTest extends AbstractControllerTest {
   }
 
   private void givenStagedChange(LicencePositionStagedPayload positionStagedPayload, ChangeAction action) {
-    when(licencePositionStagedPayloadService.getPositionStagedPayloadContainingChange(CORRECTION, CHANGE_ID))
+    when(correctionStagedPayloadService.getPositionStagedPayloadContainingChange(CORRECTION, CHANGE_ID))
         .thenReturn(positionStagedPayload);
     when(changeActionService.getOperationOfStagedChange(positionStagedPayload, CHANGE_ID)).thenReturn(OPERATION);
     when(changeActionService.getUndoAction(positionStagedPayload, CHANGE_ID)).thenReturn(action);

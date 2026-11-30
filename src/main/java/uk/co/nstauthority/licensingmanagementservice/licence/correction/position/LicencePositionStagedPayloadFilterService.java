@@ -15,26 +15,27 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.uti
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.filter.LicenceTimelineFilter;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.filter.LicenceTimelineFilterOptions;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 
 @Service
 public class LicencePositionStagedPayloadFilterService {
 
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
 
   public LicencePositionStagedPayloadFilterService(
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       ChronologicalPositionService chronologicalPositionService,
       LicencePositionNameService licencePositionNameService
   ) {
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.chronologicalPositionService = chronologicalPositionService;
     this.licencePositionNameService = licencePositionNameService;
   }
 
   public LicenceTimelineFilterOptions getCorrectionFilterOptions(LicenceCorrection licenceCorrection) {
-    var positionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
+    var positionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
     var correctionTimelinePositions = chronologicalPositionService.getCorrectedChronologicalPositions(
         licenceCorrection,
         positionStagedPayloads,
@@ -55,7 +56,7 @@ public class LicencePositionStagedPayloadFilterService {
       LicenceCorrection licenceCorrection,
       LicenceTimelineFilter filter
   ) {
-    var positionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
+    var positionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection);
     var removedPositionIds = LicencePositionStagedPayloadService.getRemovedPositionIds(positionStagedPayloads);
     var correctionTimelinePositions =
         chronologicalPositionService.getCorrectedChronologicalPositions(

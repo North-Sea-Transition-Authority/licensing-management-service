@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeViewResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
@@ -101,7 +101,7 @@ record ChangeEdits(
 
     var movedChanges = new HashMap<String, MovedChange>();
 
-    LicencePositionStagedPayloadService.getUpdatedChangePositionIds(positionStagedPayloads)
+    LicencePositionChangeUtil.getUpdatedChangePositionIds(positionStagedPayloads)
         .forEach((changeId, targetPositionId) -> {
           var livePosition = livePositionsByChangeId.get(changeId);
           var targetPosition = correctedPositionsById.get(targetPositionId);

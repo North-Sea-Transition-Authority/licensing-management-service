@@ -29,7 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
@@ -40,6 +40,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayload;
@@ -69,6 +70,9 @@ class SubareaSetEquityCorrectionServiceTest {
       FeatureTestUtil.builder().withId(BLOCK_FEATURE_ID).build(),
       SUBAREA_A
   );
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -103,7 +107,7 @@ class SubareaSetEquityCorrectionServiceTest {
     var subareaAOperation = subareaSetEquityOperation(SUBAREA_A, 1, 40);
     var positionStagedPayload = positionStagedPayloadWith(subareaAOperation);
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionStagedPayloadService.getAddOperationsOfType(
         positionStagedPayload.getPayload().changes(), SubareaSetEquityOperation.class))
@@ -116,7 +120,7 @@ class SubareaSetEquityCorrectionServiceTest {
 
   @Test
   void getCommittedSubareaSetEquityOperations_whenExecutedPositionAndNoUpdatePositionStagedPayload_thenEmpty() {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
 
     var result = subareaSetEquityCorrectionService.getCommittedSubareaSetEquityOperations(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), SUBAREA_A_OPTION);
@@ -164,12 +168,12 @@ class SubareaSetEquityCorrectionServiceTest {
         .build();
     var operations = List.of(subareaSetEquityOperation(SUBAREA_A, 1, 100));
 
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
 
     subareaSetEquityCorrectionService.commitSubareaSetEquity(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), SUBAREA_A_OPTION, operations);
 
-    verify(licencePositionStagedPayloadService).replaceAddChangeForExecutedPosition(
+    verify(correctionStagedPayloadService).replaceAddChangeForExecutedPosition(
         eq(LICENCE_CORRECTION),
         eq(LICENCE_POSITION),
         eq(positionStagedPayload),
@@ -221,7 +225,7 @@ class SubareaSetEquityCorrectionServiceTest {
         List.of(new SubareaTransfer(List.of(SUBAREA_A), List.of(NEW_SUBAREA)))
     );
 
-    verify(licencePositionStagedPayloadService).addChangesForExecutedPosition(
+    verify(correctionStagedPayloadService).addChangesForExecutedPosition(
         LICENCE_CORRECTION,
         LICENCE_POSITION,
         positionStagedPayload,
@@ -267,7 +271,7 @@ class SubareaSetEquityCorrectionServiceTest {
         List.of(new SubareaTransfer(List.of(SUBAREA_A), List.of(NEW_SUBAREA, OTHER_NEW_SUBAREA)))
     );
 
-    verify(licencePositionStagedPayloadService).addChangesForExecutedPosition(
+    verify(correctionStagedPayloadService).addChangesForExecutedPosition(
         positionStagedPayload.getLicenceCorrection(),
         positionStagedPayload.getTargetLicencePosition(),
         positionStagedPayload,
@@ -288,7 +292,7 @@ class SubareaSetEquityCorrectionServiceTest {
     );
 
     verify(licencePositionStagedPayloadService, never()).addChanges(any(), any());
-    verify(licencePositionStagedPayloadService, never()).addChangesForExecutedPosition(any(), any(), any(), any());
+    verify(correctionStagedPayloadService, never()).addChangesForExecutedPosition(any(), any(), any(), any());
   }
 
   @Test

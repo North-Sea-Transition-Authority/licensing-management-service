@@ -15,8 +15,8 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.positio
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
@@ -28,14 +28,14 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 public class ChangeActionController {
 
   private final ChangeActionService changeActionService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   ChangeActionController(
       ChangeActionService changeActionService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.changeActionService = changeActionService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   @RequestMapping(
@@ -81,7 +81,7 @@ public class ChangeActionController {
       HttpMethod httpMethod,
       RedirectAttributes redirectAttributes
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getPositionStagedPayloadContainingChange(correction, changeId);
     var operation = changeActionService.getOperationOfStagedChange(positionStagedPayload, changeId);
     var action = changeActionService.getUndoAction(positionStagedPayload, changeId);

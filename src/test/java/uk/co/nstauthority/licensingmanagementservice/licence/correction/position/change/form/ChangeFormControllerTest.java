@@ -129,7 +129,7 @@ class ChangeFormControllerTest extends AbstractControllerTest {
   void addToPosition_whenPositionIsRemovedInCorrection_thenForbidden() throws Exception {
     givenCorrectionAllocatedToUser();
     givenExecutedPosition();
-    when(licencePositionStagedPayloadService.isPositionRemovedInCorrection(CORRECTION, POSITION)).thenReturn(true);
+    when(correctionStagedPayloadService.isPositionRemovedInCorrection(CORRECTION, POSITION)).thenReturn(true);
 
     mockMvc.perform(get(addToPositionUrl())
             .with(user(regulatorUser)))

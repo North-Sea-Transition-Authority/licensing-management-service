@@ -29,7 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFound
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.ownedgisartefact.CorrectionOwnedGisArtefactService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.blocksurrendertype.BlockSurrenderType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
@@ -41,6 +41,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.RemoveChange;
@@ -53,6 +54,7 @@ public class PartialSurrenderCorrectionService {
 
   private static final String NOT_A_PARTIAL_SURRENDER = "Change with id %s is not a partial surrender change";
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final LicencePositionSpatialService licencePositionSpatialService;
   private final LicencePositionChangeService licencePositionChangeService;
@@ -63,6 +65,7 @@ public class PartialSurrenderCorrectionService {
   private final CorrectionOwnedGisArtefactService correctionOwnedGisArtefactService;
 
   PartialSurrenderCorrectionService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       LicencePositionSpatialService licencePositionSpatialService,
       LicencePositionChangeService licencePositionChangeService,
@@ -72,6 +75,7 @@ public class PartialSurrenderCorrectionService {
       MergeOperatorService mergeOperatorService,
       CorrectionOwnedGisArtefactService correctionOwnedGisArtefactService
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.licencePositionSpatialService = licencePositionSpatialService;
     this.licencePositionChangeService = licencePositionChangeService;
@@ -137,7 +141,7 @@ public class PartialSurrenderCorrectionService {
       String liveChangeId
   ) {
     return getCommittedPartialSurrender(
-        licencePositionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
+        correctionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
             .orElse(null))
         .orElseGet(() -> getLiveSurrenderOrThrow(liveChangeId));
   }
@@ -171,7 +175,7 @@ public class PartialSurrenderCorrectionService {
       LicencePosition licencePosition,
       PartialSurrenderOperation operation
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     return applyPartialSurrender(positionStagedPayload, operation);
@@ -194,7 +198,7 @@ public class PartialSurrenderCorrectionService {
       LicenceCorrection licenceCorrection,
       LicencePosition licencePosition
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
         .orElse(null);
 
@@ -206,7 +210,7 @@ public class PartialSurrenderCorrectionService {
     ).map(block -> {
       var operation = partialSurrenderOfOnly(getCommittedPartialSurrender(positionStagedPayload).orElse(null), block);
       var committedPositionStagedPayload = applyPartialSurrender(
-          licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition),
+          correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition),
           operation
       );
       return new SingleBlockSurrender(committedPositionStagedPayload, block);
@@ -247,7 +251,7 @@ public class PartialSurrenderCorrectionService {
       String originalChangeId,
       PartialSurrenderOperation operation
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     deleteOrphanedCommandJourneys(positionStagedPayload, operation);
@@ -314,7 +318,7 @@ public class PartialSurrenderCorrectionService {
       PartialSurrenderOperation discardedSurrender
   ) {
     var positionStagedPayload =
-        licencePositionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition);
+        correctionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     // the discarded surrender may carry a journey just created for it, which is staged nowhere
     var discardedCommandJourneyIds = new LinkedHashSet<>(commandJourneyIdsOf(discardedSurrender));
@@ -527,7 +531,7 @@ public class PartialSurrenderCorrectionService {
   ) {
     return singleBlock(
         licencePositionSpatialService.getBlockFeaturesGoingIntoChange(licenceCorrection, licencePosition, changeId),
-        licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
+        correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
             licenceCorrection,
             licencePosition,
             licencePositionStagedPayload,
@@ -566,7 +570,7 @@ public class PartialSurrenderCorrectionService {
       LicencePosition licencePosition,
       String liveChangeId
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
         .orElse(null);
 
@@ -751,7 +755,7 @@ public class PartialSurrenderCorrectionService {
       var liveChange = licencePositionChangeService.getByIdOrThrow(UUID.fromString(updateChange.changeId()));
 
       licencePositionStagedPayloadService.dropStagedChange(licencePositionStagedPayload, updateChange.changeId());
-      licencePositionStagedPayloadService.stageChangesOnPosition(
+      correctionStagedPayloadService.stageChangesOnPosition(
           licencePositionStagedPayload.getLicenceCorrection(),
           liveChange.getLicencePosition().getId(),
           List.of(LicencePositionChangeType.removeChange().withChangeId(updateChange.changeId()).build())

@@ -163,7 +163,7 @@ class CorrectPositionDateControllerTest extends AbstractControllerTest {
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
     when(correctPositionDateFormValidator.hasErrors(eq(form), any(BindingResult.class))).thenReturn(false);
     when(licencePositionService.findById(POSITION_ID)).thenReturn(Optional.of(POSITION));
-    when(licencePositionStagedPayloadService.correctPositionDate(correction, POSITION, POSITION_DATE))
+    when(correctionStagedPayloadService.correctPositionDate(correction, POSITION, POSITION_DATE))
         .thenReturn(positionStagedPayload);
 
     mockMvc.perform(post(ReverseRouter.route(on(CorrectPositionDateController.class)
@@ -179,7 +179,7 @@ class CorrectPositionDateControllerTest extends AbstractControllerTest {
                 .build())
         );
 
-    verify(licencePositionStagedPayloadService).correctPositionDate(correction, POSITION, POSITION_DATE);
+    verify(correctionStagedPayloadService).correctPositionDate(correction, POSITION, POSITION_DATE);
     verify(partialSurrenderCorrectionService).adjustPartialSurrenderBlocks(positionStagedPayload);
   }
 
@@ -206,7 +206,7 @@ class CorrectPositionDateControllerTest extends AbstractControllerTest {
             model().attribute("backLinkUrl", backLinkUrl)
         );
 
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService);
     verifyNoInteractions(partialSurrenderCorrectionService);
   }
 
@@ -225,7 +225,7 @@ class CorrectPositionDateControllerTest extends AbstractControllerTest {
 
     verifyNoInteractions(correctPositionDateFormValidator);
     verifyNoInteractions(licencePositionService);
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService);
   }
 
   private LicenceCorrection givenCorrectionAllocatedToUser() {

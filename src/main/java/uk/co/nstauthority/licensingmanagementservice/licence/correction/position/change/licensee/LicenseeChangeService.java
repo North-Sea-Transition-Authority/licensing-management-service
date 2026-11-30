@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenseeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
@@ -22,18 +22,24 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicenseeChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.LicencePositionPayload;
 
 @Service
 public class LicenseeChangeService {
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final ChronologicalPositionService chronologicalPositionService;
   private final LicencePositionNameService licencePositionNameService;
 
-  LicenseeChangeService(LicencePositionStagedPayloadService licencePositionStagedPayloadService,
-                        ChronologicalPositionService chronologicalPositionService,
-                        LicencePositionNameService licencePositionNameService) {
+  LicenseeChangeService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
+      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      ChronologicalPositionService chronologicalPositionService,
+      LicencePositionNameService licencePositionNameService
+  ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.chronologicalPositionService = chronologicalPositionService;
     this.licencePositionNameService = licencePositionNameService;
@@ -74,7 +80,7 @@ public class LicenseeChangeService {
       List<Integer> joiningLicenseeIds,
       List<Integer> withdrawingLicenseeIds
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     stageLicenseeChange(positionStagedPayload, joiningLicenseeIds, withdrawingLicenseeIds);
@@ -88,7 +94,7 @@ public class LicenseeChangeService {
       List<Integer> withdrawingLicenseeIds,
       String originalChangeId
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     var payload = positionStagedPayload.getPayload();
@@ -129,7 +135,7 @@ public class LicenseeChangeService {
   ) {
     var correctedChangeContext = getLicenseeChangeContext(licenceCorrection, licencePositionId);
 
-    var remainingPositionStagedPayloads = licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection)
+    var remainingPositionStagedPayloads = correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection)
         .stream()
         .filter(positionStagedPayload -> !positionStagedPayload.getId().equals(positionStagedPayloadToUndo.getId()))
         .toList();

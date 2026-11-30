@@ -15,7 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFound
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.ownedgisartefact.CorrectionOwnedGisArtefactService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaSetEquityCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
@@ -26,6 +26,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
@@ -34,6 +35,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Lic
 @Service
 public class SubareaChangeService {
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final LicencePositionSpatialService licencePositionSpatialService;
   private final FeatureService featureService;
@@ -42,6 +44,7 @@ public class SubareaChangeService {
   private final CorrectionOwnedGisArtefactService correctionOwnedGisArtefactService;
 
   SubareaChangeService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       LicencePositionSpatialService licencePositionSpatialService,
       FeatureService featureService,
@@ -49,6 +52,7 @@ public class SubareaChangeService {
       SubareaSetEquityCorrectionService subareaSetEquityCorrectionService,
       CorrectionOwnedGisArtefactService correctionOwnedGisArtefactService
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.licencePositionSpatialService = licencePositionSpatialService;
     this.featureService = featureService;
@@ -77,10 +81,10 @@ public class SubareaChangeService {
       LicencePosition licencePosition,
       UUID blockFeatureId
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
-    return licencePositionStagedPayloadService.replaceAddChangeForExecutedPosition(
+    return correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
         licenceCorrection,
         licencePosition,
         positionStagedPayload,
@@ -109,7 +113,7 @@ public class SubareaChangeService {
       LicencePosition licencePosition,
       LicencePositionChange liveChange
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
     var liveChangeId = liveChange.getId().toString();
     var liveOperation = getLiveSubareaOperationOrThrow(liveChange);

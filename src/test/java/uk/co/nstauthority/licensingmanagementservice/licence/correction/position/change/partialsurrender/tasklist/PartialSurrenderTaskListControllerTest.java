@@ -362,7 +362,7 @@ class PartialSurrenderTaskListControllerTest extends AbstractControllerTest {
         .withTargetLicencePosition(POSITION)
         .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder().build())
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(correction, POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(correction, POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
 
     return positionStagedPayload;

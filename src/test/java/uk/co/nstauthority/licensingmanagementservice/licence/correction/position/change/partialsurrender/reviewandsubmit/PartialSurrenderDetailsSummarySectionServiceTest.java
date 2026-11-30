@@ -15,11 +15,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
@@ -35,6 +36,9 @@ class PartialSurrenderDetailsSummarySectionServiceTest {
   private static final PartialSurrenderOperation SURRENDER = LicenceOperation.newPartialSurrenderOperation()
       .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
       .build();
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -67,7 +71,7 @@ class PartialSurrenderDetailsSummarySectionServiceTest {
     var licencePosition = LicencePositionTestUtil.newBuilder().withLicence(licence).build();
     var changeId = UUID.randomUUID().toString();
 
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, licencePosition))
         .thenReturn(SURRENDER_DATE);
 
     var result = partialSurrenderDetailsSummarySectionService.getSummarySection(
@@ -104,7 +108,7 @@ class PartialSurrenderDetailsSummarySectionServiceTest {
     );
 
     assertThat(result).get().usingRecursiveComparison().isEqualTo(expectedSection("P/1"));
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService, licencePositionStagedPayloadService);
   }
 
   @Test
@@ -131,7 +135,7 @@ class PartialSurrenderDetailsSummarySectionServiceTest {
     );
 
     assertThat(result).get().usingRecursiveComparison().isEqualTo(expectedSection("P/1"));
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService, licencePositionStagedPayloadService);
   }
 
   private SummarySection expectedSection(String licenceReference) {

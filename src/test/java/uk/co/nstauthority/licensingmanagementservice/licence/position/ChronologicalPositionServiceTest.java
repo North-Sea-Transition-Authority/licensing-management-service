@@ -22,7 +22,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
@@ -54,7 +54,7 @@ class ChronologicalPositionServiceTest {
   private LicencePositionChangeService licencePositionChangeService;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @InjectMocks
   private ChronologicalPositionService chronologicalPositionService;
@@ -151,7 +151,7 @@ class ChronologicalPositionServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(referenceStagedPayload));
 
     var result = chronologicalPositionService.getCorrectedChronologicalPositions(correction, POSITION_ID);
@@ -175,7 +175,7 @@ class ChronologicalPositionServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed))).thenReturn(List.of());
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of());
 
     var result = chronologicalPositionService.getCorrectedChronologicalPositions(correction, POSITION_ID);
 
@@ -223,7 +223,7 @@ class ChronologicalPositionServiceTest {
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(executed));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(executed)))
         .thenReturn(List.of(liveAdminChange, liveSetEquityChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(orderStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(orderStagedPayload));
 
     var result = chronologicalPositionService.getCorrectedChronologicalPositions(correction, POSITION_ID);
 
@@ -272,7 +272,7 @@ class ChronologicalPositionServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(source, target));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(source, target))).thenReturn(List.of(liveChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(moveStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(moveStagedPayload));
 
     var result = chronologicalPositionService.getCorrectedChronologicalPositions(correction, POSITION_ID);
 
@@ -337,7 +337,7 @@ class ChronologicalPositionServiceTest {
 
     when(licencePositionService.getExecutedChronologicalLicencePositions(LICENCE)).thenReturn(List.of(source));
     when(licencePositionChangeService.findByLicencePositionIn(List.of(source))).thenReturn(List.of(liveChange));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(addedPositionStagedPayload));
 
     var result = chronologicalPositionService.getCorrectedChronologicalPositions(correction, POSITION_ID);

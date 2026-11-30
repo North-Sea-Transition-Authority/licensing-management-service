@@ -161,7 +161,7 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
         new PartialSurrenderSummaryContext.LiveChange(correction, POSITION, LIVE_CHANGE_ID, surrender, state),
         regulatorUser
     )).thenReturn(summarySections);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(reviewAndSubmitForCorrectingChangeUrl())
             .with(user(regulatorUser)))
@@ -188,7 +188,7 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
         .thenReturn(Optional.of(LIVE_CHANGE_ID));
     when(partialSurrenderCorrectionService.findSingleBlockNotOperatedOn(positionStagedPayload))
         .thenReturn(Optional.of(BLOCK));
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(reviewAndSubmitForCorrectingChangeUrl())
             .with(user(regulatorUser)))
@@ -209,7 +209,7 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
     givenSurrenderUnderCorrection(correction);
     when(partialSurrenderCorrectionService.findCorrectedLiveChangeId(positionStagedPayload))
         .thenReturn(Optional.of(UUID.randomUUID().toString()));
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
 
     mockMvc.perform(get(reviewAndSubmitForCorrectingChangeUrl())
             .with(user(regulatorUser)))
@@ -255,7 +255,7 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
     var state = LicencePositionState.EMPTY.withBlock(UUID.randomUUID(), List.of());
     when(licencePositionSpatialService.getStateGoingIntoChange(correction, POSITION_ID, LIVE_CHANGE_ID))
         .thenReturn(state);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
     when(partialSurrenderValidator.validateForms(surrender, state)).thenReturn(List.of());
     when(partialSurrenderValidator.getBlockLineBoundingBoxes(Set.of(POSITION_DATE))).thenReturn(BLOCK_LINES);
     when(partialSurrenderValidator.validateSpatially(surrender, state, POSITION_DATE, LIVE_CHANGE_ID, BLOCK_LINES))
@@ -536,7 +536,7 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
     var correction = givenCorrectionAllocatedToUser(LICENCE);
     givenPositionOnCorrectionLicence(correction);
     givenSurrenderUnderCorrection(correction);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(correction, POSITION)).thenReturn(POSITION_DATE);
 
     mockMvc.perform(post(reviewAndSubmitForCorrectingChangeUrl()).with(user(regulatorUser)).with(csrf()))
         .andExpectAll(
@@ -635,7 +635,7 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
         .withTargetLicencePosition(POSITION)
         .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder().build())
         .build();
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(correction, POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(correction, POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
 
     return positionStagedPayload;

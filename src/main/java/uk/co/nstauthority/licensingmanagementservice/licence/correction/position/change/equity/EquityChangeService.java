@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import uk.co.fivium.gisframework.feature.Feature;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.setequity.SetEquityCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.EquitySetterOperation;
@@ -18,10 +18,12 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferE
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 
 @Service
 public class EquityChangeService {
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
   private final TransferEquityCorrectionService transferEquityCorrectionService;
   private final SetEquityCorrectionService setEquityCorrectionService;
@@ -29,12 +31,14 @@ public class EquityChangeService {
   private final FeatureService featureService;
 
   public EquityChangeService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService,
       TransferEquityCorrectionService transferEquityCorrectionService,
       SetEquityCorrectionService setEquityCorrectionService,
       LicencePositionChangeService licencePositionChangeService,
       FeatureService featureService
   ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
     this.transferEquityCorrectionService = transferEquityCorrectionService;
     this.setEquityCorrectionService = setEquityCorrectionService;
@@ -48,7 +52,7 @@ public class EquityChangeService {
   }
 
   public EquityChangeContext getEquityChangeContext(LicenceCorrection licenceCorrection, String changeId) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getPositionStagedPayloadContainingChange(licenceCorrection, changeId);
 
     return buildContext(licencePositionStagedPayloadService.resolveStagedChangeOperations(

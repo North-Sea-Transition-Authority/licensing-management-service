@@ -213,7 +213,7 @@ class CorrectChangeOrderControllerTest extends AbstractControllerTest {
   @Test
   void renderCorrectChangeOrder_whenAddedPosition_backLinkPointsToAddedPosition() throws Exception {
     givenCorrectionAllocatedToUser();
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.of(ADDED_POSITION_STAGED_PAYLOAD));
     when(correctChangeOrderService.getOrderableChanges(CORRECTION, POSITION_ID))
         .thenReturn(List.of(orderable(CHANGE_ID, "REF-A"), orderable(OTHER_CHANGE_ID, "REF-B")));
@@ -300,7 +300,7 @@ class CorrectChangeOrderControllerTest extends AbstractControllerTest {
   @Test
   void correctChangeOrder_whenValidOnAddedPosition_redirectsToAddedPosition() throws Exception {
     givenCorrectionAllocatedToUser();
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.of(ADDED_POSITION_STAGED_PAYLOAD));
     var form = new CorrectChangeOrderForm();
     form.getChangeMove().setInputValue(MOVE_AFTER_OTHER);
@@ -385,7 +385,7 @@ class CorrectChangeOrderControllerTest extends AbstractControllerTest {
   }
 
   private void givenExecutedPosition() {
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.empty());
   }
 

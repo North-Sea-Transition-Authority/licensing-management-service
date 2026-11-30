@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.Errors;
 import uk.co.fivium.formlibrary.validator.date.ThreeFieldDateInputValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.changeorder.CorrectChangeOrderService;
 import uk.co.nstauthority.licensingmanagementservice.util.DateUtil;
 
@@ -19,16 +19,16 @@ public class CorrectPositionChangeTypeFormValidator {
       "Enter a date that does not already have a partial surrender for this transaction";
 
   private final Clock clock;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final CorrectChangeOrderService correctChangeOrderService;
 
   CorrectPositionChangeTypeFormValidator(
       Clock clock,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService,
+      CorrectionStagedPayloadService correctionStagedPayloadService,
       CorrectChangeOrderService correctChangeOrderService
   ) {
     this.clock = clock;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.correctChangeOrderService = correctChangeOrderService;
   }
 
@@ -49,7 +49,7 @@ public class CorrectPositionChangeTypeFormValidator {
 
     if (!errors.hasErrors()) {
       var positionDate = form.getCorrectPositionDate().getAsLocalDate().orElseThrow();
-      var matchingPositionId = licencePositionStagedPayloadService
+      var matchingPositionId = correctionStagedPayloadService
           .findSameTransactionPositionOnDate(correction, sourcePositionId, positionDate)
           .matchingPositionId();
 

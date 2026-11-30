@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
@@ -16,13 +16,19 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTr
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 
 @Service
 public class SubareaSetEquityCorrectionService {
 
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
-  SubareaSetEquityCorrectionService(LicencePositionStagedPayloadService licencePositionStagedPayloadService) {
+  SubareaSetEquityCorrectionService(
+      CorrectionStagedPayloadService correctionStagedPayloadService,
+      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+  ) {
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
   }
 
@@ -68,7 +74,7 @@ public class SubareaSetEquityCorrectionService {
       LicencePosition licencePosition,
       SubareaOption subareaOption
   ) {
-    return licencePositionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
+    return correctionStagedPayloadService.findUpdatePositionStagedPayload(licenceCorrection, licencePosition)
         .map(positionStagedPayload -> getCommittedSubareaSetEquityOperations(positionStagedPayload, subareaOption))
         .orElse(List.of());
   }
@@ -93,11 +99,11 @@ public class SubareaSetEquityCorrectionService {
       SubareaOption subareaOption,
       List<SubareaSetEquityOperation> operations
   ) {
-    var positionStagedPayload = licencePositionStagedPayloadService
+    var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     // the subarea may have been created by a live change, so the equity is ordered after the live changes too
-    licencePositionStagedPayloadService.replaceAddChangeForExecutedPosition(
+    correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
         licenceCorrection,
         licencePosition,
         positionStagedPayload,
@@ -142,7 +148,7 @@ public class SubareaSetEquityCorrectionService {
     if (targetLicencePosition == null) {
       licencePositionStagedPayloadService.addChanges(positionStagedPayload, subareaEquityOperationsPerSubarea);
     } else {
-      licencePositionStagedPayloadService.addChangesForExecutedPosition(
+      correctionStagedPayloadService.addChangesForExecutedPosition(
           positionStagedPayload.getLicenceCorrection(),
           targetLicencePosition,
           positionStagedPayload,

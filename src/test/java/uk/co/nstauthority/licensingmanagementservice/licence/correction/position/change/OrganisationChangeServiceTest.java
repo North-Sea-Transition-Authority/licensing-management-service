@@ -27,7 +27,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.administrator.AdministratorChangeForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.explorationoperator.ExplorationOperatorChangeForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.storageoperator.StorageOperatorChangeForm;
@@ -46,6 +46,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
@@ -58,6 +59,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Upd
 
 @ExtendWith(MockitoExtension.class)
 class OrganisationChangeServiceTest {
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -148,7 +152,7 @@ class OrganisationChangeServiceTest {
       Class<? extends LicenceOperation> operationType,
       LicenceOperation operation
   ) {
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.empty());
 
     organisationChangeService.addOrganisationChange(
@@ -179,7 +183,7 @@ class OrganisationChangeServiceTest {
         .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload().withChanges(List.of()).build())
         .build();
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(existing));
 
     organisationChangeService.addOrganisationChange(
@@ -208,7 +212,7 @@ class OrganisationChangeServiceTest {
                 .build())
         .build();
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(Optional.of(existing));
 
     organisationChangeService.addOrganisationChange(
@@ -283,7 +287,7 @@ class OrganisationChangeServiceTest {
       OrganisationChangeForm newForm,
       OrganisationChangeForm expectedForm
   ) {
-    when(licencePositionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, operationType))
+    when(correctionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, operationType))
         .thenReturn(true);
     assertThat(organisationChangeService.populateOrganisationForm(
         ORGANISATION_ID,
@@ -298,7 +302,7 @@ class OrganisationChangeServiceTest {
       OrganisationChangeForm newForm,
       OrganisationChangeForm expectedForm
   ) {
-    when(licencePositionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, newForm.operationType()))
+    when(correctionStagedPayloadService.hasPendingChange(LICENCE_POSITION, LICENCE_CORRECTION, newForm.operationType()))
         .thenReturn(false);
     assertThat(organisationChangeService.populateOrganisationForm(
         ORGANISATION_ID,
@@ -419,7 +423,7 @@ class OrganisationChangeServiceTest {
     var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
         .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload().withChanges(List.of()).build())
         .build();
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
 
     organisationChangeService.correctOrganisationChange(
@@ -448,7 +452,7 @@ class OrganisationChangeServiceTest {
             .withChanges(List.of(UpdateChangeOperations.buildUpdateChange(liveChangeId, previousOperation)))
             .build())
         .build();
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
 
     organisationChangeService.correctOrganisationChange(
@@ -506,7 +510,7 @@ class OrganisationChangeServiceTest {
         2, new OrganisationNamePeriods("Uncorrected Current Org Name", List.of())
     ));
 
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(positionStagedPayloadToUndo, otherPositionStagedPayload));
     when(chronologicalPositionService.getCorrectedChronologicalPositions(correction, List.of(otherPositionStagedPayload), Set.of(POSITION_ID)))
         .thenReturn(targetPositions);

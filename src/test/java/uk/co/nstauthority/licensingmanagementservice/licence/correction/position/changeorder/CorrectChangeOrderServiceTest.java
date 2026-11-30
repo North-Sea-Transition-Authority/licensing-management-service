@@ -32,7 +32,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.OrderablePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionMove;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.PositionMoveDirection;
@@ -55,6 +55,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
@@ -95,6 +96,9 @@ class CorrectChangeOrderServiceTest {
   private OrganisationUnitQueryService organisationUnitQueryService;
 
   @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
+
+  @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
   @Mock
@@ -110,6 +114,7 @@ class CorrectChangeOrderServiceTest {
     correctChangeOrderService = new CorrectChangeOrderService(
         chronologicalPositionService,
         new LicencePositionNameService(organisationUnitQueryService, featureService),
+        correctionStagedPayloadService,
         licencePositionStagedPayloadService,
         licencePositionService,
         licencePositionChangeService
@@ -212,7 +217,7 @@ class CorrectChangeOrderServiceTest {
     givenOrderableChangesOn(CHANGE_A, CHANGE_B, CHANGE_C);
 
     var position = LicencePositionTestUtil.newBuilder().withId(POSITION_ID).withLicence(LICENCE).build();
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.empty());
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(position);
     when(licencePositionChangeService.findByLicencePositionId(POSITION_ID)).thenReturn(List.of(
@@ -220,7 +225,7 @@ class CorrectChangeOrderServiceTest {
         liveChange(CHANGE_B, 2),
         liveChange(CHANGE_C, 3)));
     var positionStagedPayload = updatePositionStagedPayload(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(CORRECTION, position))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(CORRECTION, position))
         .thenReturn(positionStagedPayload);
 
     correctChangeOrderService.correctChangeOrder(
@@ -237,7 +242,7 @@ class CorrectChangeOrderServiceTest {
     givenOrderableChangesOn(CHANGE_B, CHANGE_A);
 
     var position = LicencePositionTestUtil.newBuilder().withId(POSITION_ID).withLicence(LICENCE).build();
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.empty());
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(position);
     when(licencePositionChangeService.findByLicencePositionId(POSITION_ID)).thenReturn(List.of(
@@ -247,7 +252,7 @@ class CorrectChangeOrderServiceTest {
     var positionStagedPayload = updatePositionStagedPayload(List.of(
         new UpdateChangeOrder(CHANGE_B.toString(), 1),
         new UpdateChangeOrder(CHANGE_A.toString(), 2)));
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(CORRECTION, position))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(CORRECTION, position))
         .thenReturn(positionStagedPayload);
 
     correctChangeOrderService.correctChangeOrder(
@@ -263,7 +268,7 @@ class CorrectChangeOrderServiceTest {
     var addedStagedPayload = addedPositionStagedPayload(List.of(
         new AddChange(CHANGE_A.toString(), 1, List.of()),
         new AddChange(CHANGE_B.toString(), 2, List.of())));
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.of(addedStagedPayload));
 
     correctChangeOrderService.correctChangeOrder(
@@ -285,7 +290,7 @@ class CorrectChangeOrderServiceTest {
     var subareaChangeA = new AddChange(CHANGE_A.toString(), 1, List.of(subareaAddOperation(UUID.randomUUID())));
     var subareaChangeB = new AddChange(CHANGE_B.toString(), 2, List.of(subareaAddOperation(UUID.randomUUID())));
     var addedStagedPayload = addedPositionStagedPayload(List.of(subareaChangeA, subareaChangeB));
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.of(addedStagedPayload));
 
     correctChangeOrderService.correctChangeOrder(
@@ -310,7 +315,7 @@ class CorrectChangeOrderServiceTest {
         movedLiveChange,
         new UpdateChangeOrder(CHANGE_B.toString(), 2)
     ));
-    when(licencePositionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.findFirstAddedPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(Optional.of(addedStagedPayload));
 
     correctChangeOrderService.correctChangeOrder(
@@ -343,7 +348,7 @@ class CorrectChangeOrderServiceTest {
             "Cannot move change %s to licence position %s as it is already on it".formatted(CHANGE_A, POSITION_ID)
         );
 
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService, licencePositionStagedPayloadService);
   }
 
   @Test
@@ -359,7 +364,7 @@ class CorrectChangeOrderServiceTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Cannot move change %s as it is not on licence position %s".formatted(CHANGE_A, POSITION_ID));
 
-    verifyNoInteractions(licencePositionStagedPayloadService);
+    verifyNoInteractions(correctionStagedPayloadService, licencePositionStagedPayloadService);
   }
 
   @Test
@@ -368,7 +373,7 @@ class CorrectChangeOrderServiceTest {
 
     var movedChange = new AddChange(CHANGE_A.toString(), 1, List.of(subareaAddOperation(UUID.randomUUID())));
     var sourceStagedPayload = addedPositionStagedPayload(List.of(movedChange));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(movedChange));
@@ -383,7 +388,7 @@ class CorrectChangeOrderServiceTest {
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
     verify(licencePositionStagedPayloadService).dropStagedChangeAndOrder(sourceStagedPayload, CHANGE_A.toString());
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         CORRECTION,
         TARGET_POSITION_ID,
         List.of(new AddChange(CHANGE_A.toString(), 4, movedChange.operations()))
@@ -396,7 +401,7 @@ class CorrectChangeOrderServiceTest {
 
     var movedChange = new AddChange(CHANGE_A.toString(), 1, List.of(subareaAddOperation(UUID.randomUUID())));
     var sourceStagedPayload = addedPositionStagedPayload(List.of(movedChange));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(movedChange));
@@ -406,7 +411,7 @@ class CorrectChangeOrderServiceTest {
 
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         CORRECTION,
         TARGET_POSITION_ID,
         List.of(new AddChange(CHANGE_A.toString(), 3, movedChange.operations()))
@@ -419,20 +424,20 @@ class CorrectChangeOrderServiceTest {
 
     var liveOperation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
     var sourceStagedPayload = updatePositionStagedPayload(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.empty());
     when(licencePositionChangeService.getByIdOrThrow(CHANGE_A))
         .thenReturn(liveChangeOn(SOURCE_POSITION, CHANGE_A, 1, liveOperation));
     var targetStagedPayload = addedPositionStagedPayload(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, TARGET_POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, TARGET_POSITION_ID))
         .thenReturn(targetStagedPayload);
     when(licencePositionStagedPayloadService.getChangesForAddedPosition(targetStagedPayload)).thenReturn(List.of());
 
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         CORRECTION,
         TARGET_POSITION_ID,
         List.of(updateChange(CHANGE_A, liveOperation), new UpdateChangeOrder(CHANGE_A.toString(), 1))
@@ -445,7 +450,7 @@ class CorrectChangeOrderServiceTest {
 
     var stagedEdit = updateChange(CHANGE_A, new SubareaOperation(UUID.randomUUID(), List.of(), List.of()));
     var sourceStagedPayload = updatePositionStagedPayload(List.of(stagedEdit, new UpdateChangeOrder(CHANGE_A.toString(), 3)));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(stagedEdit));
@@ -460,7 +465,7 @@ class CorrectChangeOrderServiceTest {
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
     verify(licencePositionStagedPayloadService).dropStagedChangeAndOrder(sourceStagedPayload, CHANGE_A.toString());
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         CORRECTION,
         TARGET_POSITION_ID,
         List.of(stagedEdit, new UpdateChangeOrder(CHANGE_A.toString(), 3))
@@ -473,7 +478,7 @@ class CorrectChangeOrderServiceTest {
 
     var stagedEdit = updateChange(CHANGE_A, new SubareaOperation(UUID.randomUUID(), List.of(), List.of()));
     var sourceStagedPayload = addedPositionStagedPayload(List.of(stagedEdit, new UpdateChangeOrder(CHANGE_A.toString(), 2)));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(stagedEdit));
@@ -494,7 +499,7 @@ class CorrectChangeOrderServiceTest {
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
     verify(licencePositionStagedPayloadService).dropStagedChangeAndOrder(sourceStagedPayload, CHANGE_A.toString());
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         CORRECTION,
         TARGET_POSITION_ID,
         List.of(stagedEdit, new UpdateChangeOrder(CHANGE_A.toString(), 3))
@@ -508,7 +513,7 @@ class CorrectChangeOrderServiceTest {
     var liveOperation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
     var stagedMove = updateChange(CHANGE_A, liveOperation);
     var sourceStagedPayload = addedPositionStagedPayload(List.of(stagedMove, new UpdateChangeOrder(CHANGE_A.toString(), 1)));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(stagedMove));
@@ -525,7 +530,7 @@ class CorrectChangeOrderServiceTest {
 
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(
         CORRECTION,
         TARGET_POSITION_ID,
         List.of(new UpdateChangeOrder(CHANGE_A.toString(), 3))
@@ -539,7 +544,7 @@ class CorrectChangeOrderServiceTest {
     var liveOperation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
     var stagedMove = updateChange(CHANGE_A, liveOperation);
     var sourceStagedPayload = addedPositionStagedPayload(List.of(stagedMove, new UpdateChangeOrder(CHANGE_A.toString(), 2)));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(stagedMove));
@@ -557,12 +562,12 @@ class CorrectChangeOrderServiceTest {
     correctChangeOrderService.moveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
     verify(licencePositionStagedPayloadService).dropStagedChangeAndOrder(sourceStagedPayload, CHANGE_A.toString());
-    verify(licencePositionStagedPayloadService, never()).stageChangesOnPosition(any(), any(), any());
+    verify(correctionStagedPayloadService, never()).stageChangesOnPosition(any(), any(), any());
   }
 
   @Test
   void moveChangeToDate_whenAnotherPositionOnTheDateHasTheSameTransaction_thenMovesTheChangeOntoIt() {
-    when(licencePositionStagedPayloadService.findSameTransactionPositionOnDate(CORRECTION, POSITION_ID, NEW_POSITION_DATE))
+    when(correctionStagedPayloadService.findSameTransactionPositionOnDate(CORRECTION, POSITION_ID, NEW_POSITION_DATE))
         .thenReturn(new SameTransactionPositionLookup(TRANSACTION_ID, TARGET_POSITION_ID));
     var movedChange = givenAnAddedChangeOnTheSource();
     givenEmptyAddedTarget();
@@ -571,29 +576,29 @@ class CorrectChangeOrderServiceTest {
 
     assertThat(result).isEqualTo(
         new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.MOVED_TO_EXISTING_POSITION, TARGET_POSITION_ID));
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
         new AddChange(CHANGE_A.toString(), 1, movedChange.operations())));
-    verify(licencePositionStagedPayloadService, never()).addNewPosition(any(), any(), any(), any());
+    verify(correctionStagedPayloadService, never()).addNewPosition(any(), any(), any(), any());
   }
 
   @Test
   void moveChangeToDate_whenOnlyOtherTransactionsAreOnTheDateAndNoPlacementIsGiven_thenNeedsThePositionOrder() {
     givenNoSameTransactionPositionOnTheDate();
-    when(licencePositionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, NEW_POSITION_DATE))
+    when(correctionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, NEW_POSITION_DATE))
         .thenReturn(List.of(new OrderablePosition(UUID.randomUUID(), NEW_POSITION_DATE, 1, "REF-OTHER", false)));
 
     var result = correctChangeOrderService.moveChangeToDate(CORRECTION, POSITION_ID, CHANGE_A, NEW_POSITION_DATE, null);
 
     assertThat(result).isEqualTo(
         new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.NEEDS_POSITION_ORDER, null));
-    verify(licencePositionStagedPayloadService, never()).stageChangesOnPosition(any(), any(), any());
-    verify(licencePositionStagedPayloadService, never()).addNewPosition(any(), any(), any(), any());
+    verify(correctionStagedPayloadService, never()).stageChangesOnPosition(any(), any(), any());
+    verify(correctionStagedPayloadService, never()).addNewPosition(any(), any(), any(), any());
   }
 
   @Test
   void moveChangeToDate_whenTheDateIsEmptyAndTheChangeWasAddedInTheCorrection_thenMovesItOntoANewPosition() {
     givenNoSameTransactionPositionOnTheDate();
-    when(licencePositionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, NEW_POSITION_DATE))
+    when(correctionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, NEW_POSITION_DATE))
         .thenReturn(List.of());
     givenNewPositionAddedWithTheSourceReferenceAndTransaction();
     var movedChange = givenAnAddedChangeOnTheSource();
@@ -603,9 +608,9 @@ class CorrectChangeOrderServiceTest {
 
     assertThat(result).isEqualTo(
         new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.MOVED_TO_NEW_POSITION, TARGET_POSITION_ID));
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
         new AddChange(CHANGE_A.toString(), 1, movedChange.operations())));
-    verify(licencePositionStagedPayloadService, never()).correctPositionOrder(any(), any(), any(), any());
+    verify(correctionStagedPayloadService, never()).correctPositionOrder(any(), any(), any(), any());
   }
 
   @Test
@@ -622,19 +627,19 @@ class CorrectChangeOrderServiceTest {
     assertThat(result).isEqualTo(
         new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.MOVED_TO_NEW_POSITION, TARGET_POSITION_ID));
 
-    var inOrder = inOrder(licencePositionStagedPayloadService);
-    inOrder.verify(licencePositionStagedPayloadService)
+    var inOrder = inOrder(correctionStagedPayloadService);
+    inOrder.verify(correctionStagedPayloadService)
         .correctPositionOrder(CORRECTION, TARGET_POSITION_ID, placementTargetId, PositionMoveDirection.BEFORE);
-    inOrder.verify(licencePositionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
+    inOrder.verify(correctionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
         new AddChange(CHANGE_A.toString(), 1, movedChange.operations())));
   }
 
   @Test
   void moveChangeToDate_whenTheDateIsTheSourcePositionsDate_thenMovesItOntoANewPositionWithANewTransaction() {
     givenNoSameTransactionPositionOnTheDate();
-    when(licencePositionStagedPayloadService.getOrderableDatePosition(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableDatePosition(CORRECTION, POSITION_ID))
         .thenReturn(new OrderablePosition(POSITION_ID, NEW_POSITION_DATE, 1, SOURCE_REFERENCE, false));
-    when(licencePositionStagedPayloadService.addNewPosition(CORRECTION, NEW_POSITION_DATE, SOURCE_REFERENCE))
+    when(correctionStagedPayloadService.addNewPosition(CORRECTION, NEW_POSITION_DATE, SOURCE_REFERENCE))
         .thenReturn(TARGET_POSITION_ID);
     var movedChange = givenAnAddedChangeOnTheSource();
     givenEmptyAddedTarget();
@@ -644,24 +649,24 @@ class CorrectChangeOrderServiceTest {
 
     assertThat(result).isEqualTo(
         new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.MOVED_TO_NEW_POSITION, TARGET_POSITION_ID));
-    verify(licencePositionStagedPayloadService, never()).addNewPosition(any(), any(), any(), any());
-    verify(licencePositionStagedPayloadService)
+    verify(correctionStagedPayloadService, never()).addNewPosition(any(), any(), any(), any());
+    verify(correctionStagedPayloadService)
         .correctPositionOrder(CORRECTION, TARGET_POSITION_ID, POSITION_ID, PositionMoveDirection.AFTER);
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
         new AddChange(CHANGE_A.toString(), 1, movedChange.operations())));
   }
 
   @Test
   void moveChangeToDate_whenTheDateIsEmptyAndALiveChangeHasNoStagedEdits_thenMovesItOntoANewPosition() {
     givenNoSameTransactionPositionOnTheDate();
-    when(licencePositionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, NEW_POSITION_DATE))
+    when(correctionStagedPayloadService.getOrderablePositionsOnDate(CORRECTION, NEW_POSITION_DATE))
         .thenReturn(List.of());
     givenOrderableChangesOn(CHANGE_A);
     givenNewPositionAddedWithTheSourceReferenceAndTransaction();
 
     var liveOperation = new SubareaOperation(UUID.randomUUID(), List.of(), List.of());
     var sourceStagedPayload = updatePositionStagedPayload(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.empty());
@@ -673,20 +678,20 @@ class CorrectChangeOrderServiceTest {
 
     assertThat(result).isEqualTo(
         new MoveChangeToDateResult(MoveChangeToDateResult.Outcome.MOVED_TO_NEW_POSITION, TARGET_POSITION_ID));
-    verify(licencePositionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
+    verify(correctionStagedPayloadService).stageChangesOnPosition(CORRECTION, TARGET_POSITION_ID, List.of(
         updateChange(CHANGE_A, liveOperation),
         new UpdateChangeOrder(CHANGE_A.toString(), 1)));
   }
 
   private void givenNoSameTransactionPositionOnTheDate() {
-    when(licencePositionStagedPayloadService.findSameTransactionPositionOnDate(CORRECTION, POSITION_ID, NEW_POSITION_DATE))
+    when(correctionStagedPayloadService.findSameTransactionPositionOnDate(CORRECTION, POSITION_ID, NEW_POSITION_DATE))
         .thenReturn(new SameTransactionPositionLookup(TRANSACTION_ID, null));
   }
 
   private void givenNewPositionAddedWithTheSourceReferenceAndTransaction() {
-    when(licencePositionStagedPayloadService.getOrderableDatePosition(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrderableDatePosition(CORRECTION, POSITION_ID))
         .thenReturn(new OrderablePosition(POSITION_ID, NEW_POSITION_DATE.minusMonths(1), 1, SOURCE_REFERENCE, false));
-    when(licencePositionStagedPayloadService.addNewPosition(CORRECTION, NEW_POSITION_DATE, SOURCE_REFERENCE, TRANSACTION_ID))
+    when(correctionStagedPayloadService.addNewPosition(CORRECTION, NEW_POSITION_DATE, SOURCE_REFERENCE, TRANSACTION_ID))
         .thenReturn(TARGET_POSITION_ID);
   }
 
@@ -739,12 +744,12 @@ class CorrectChangeOrderServiceTest {
     var result = correctChangeOrderService.canMoveChangeToPosition(CORRECTION, POSITION_ID, CHANGE_A, TARGET_POSITION_ID);
 
     assertThat(result).isTrue();
-    verify(licencePositionStagedPayloadService, never()).getOrBuildPositionStagedPayload(CORRECTION, TARGET_POSITION_ID);
+    verify(correctionStagedPayloadService, never()).getOrBuildPositionStagedPayload(CORRECTION, TARGET_POSITION_ID);
   }
 
   private void givenAddedSourceChanges(List<PositionChange> changes) {
     var sourceStagedPayload = addedPositionStagedPayload(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.getChangesForAddedPosition(sourceStagedPayload)).thenReturn(changes);
   }
@@ -760,7 +765,7 @@ class CorrectChangeOrderServiceTest {
 
     var movedChange = new AddChange(CHANGE_A.toString(), 2, List.of(subareaAddOperation(UUID.randomUUID())));
     var sourceStagedPayload = addedPositionStagedPayload(List.of(movedChange));
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, POSITION_ID))
         .thenReturn(sourceStagedPayload);
     when(licencePositionStagedPayloadService.findStagedChange(sourceStagedPayload, CHANGE_A.toString()))
         .thenReturn(Optional.of(movedChange));
@@ -769,7 +774,7 @@ class CorrectChangeOrderServiceTest {
 
   private void givenEmptyAddedTarget() {
     var targetStagedPayload = addedPositionStagedPayload(List.of());
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, TARGET_POSITION_ID))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, TARGET_POSITION_ID))
         .thenReturn(targetStagedPayload);
     when(licencePositionStagedPayloadService.getChangesForAddedPosition(targetStagedPayload)).thenReturn(List.of());
   }
@@ -783,9 +788,9 @@ class CorrectChangeOrderServiceTest {
             .withChanges(List.of())
             .build())
         .build();
-    when(licencePositionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, targetPosition.getId()))
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(CORRECTION, targetPosition.getId()))
         .thenReturn(targetStagedPayload);
-    when(licencePositionStagedPayloadService.getChangesForExecutedPosition(CORRECTION, targetPosition, targetStagedPayload))
+    when(correctionStagedPayloadService.getChangesForExecutedPosition(CORRECTION, targetPosition, targetStagedPayload))
         .thenReturn(changes);
   }
 

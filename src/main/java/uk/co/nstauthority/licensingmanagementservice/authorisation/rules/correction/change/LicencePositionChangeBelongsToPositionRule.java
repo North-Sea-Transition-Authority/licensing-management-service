@@ -10,8 +10,9 @@ import org.springframework.stereotype.Component;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleResult;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil;
 import uk.co.nstauthority.licensingmanagementservice.util.RequestUtil;
 
 @Component
@@ -22,16 +23,16 @@ public class LicencePositionChangeBelongsToPositionRule implements AccessInterce
 
   private final LicencePositionChangeService licencePositionChangeService;
   private final LicenceCorrectionService licenceCorrectionService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   public LicencePositionChangeBelongsToPositionRule(
       LicencePositionChangeService licencePositionChangeService,
       LicenceCorrectionService licenceCorrectionService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.licencePositionChangeService = licencePositionChangeService;
     this.licenceCorrectionService = licenceCorrectionService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   @Override
@@ -65,8 +66,8 @@ public class LicencePositionChangeBelongsToPositionRule implements AccessInterce
   private boolean isMovedToPositionInCorrection(HttpServletRequest request, UUID licencePositionId, UUID changeId) {
     return RequestUtil.getId(request, CORRECTION_ID_PATH_VARIABLE)
         .flatMap(licenceCorrectionService::findById)
-        .map(licencePositionStagedPayloadService::getPositionStagedPayloads)
-        .map(LicencePositionStagedPayloadService::getUpdatedChangePositionIds)
+        .map(correctionStagedPayloadService::getPositionStagedPayloads)
+        .map(LicencePositionChangeUtil::getUpdatedChangePositionIds)
         .map(stagedPositionIds -> licencePositionId.equals(stagedPositionIds.get(changeId.toString())))
         .orElse(false);
   }

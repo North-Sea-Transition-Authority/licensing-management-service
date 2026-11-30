@@ -13,14 +13,16 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayload;
 
@@ -32,16 +34,16 @@ public class ChronologicalPositionService {
 
   private final LicencePositionService licencePositionService;
   private final LicencePositionChangeService licencePositionChangeService;
-  private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private final CorrectionStagedPayloadService correctionStagedPayloadService;
 
   public ChronologicalPositionService(
       LicencePositionService licencePositionService,
       LicencePositionChangeService licencePositionChangeService,
-      LicencePositionStagedPayloadService licencePositionStagedPayloadService
+      CorrectionStagedPayloadService correctionStagedPayloadService
   ) {
     this.licencePositionService = licencePositionService;
     this.licencePositionChangeService = licencePositionChangeService;
-    this.licencePositionStagedPayloadService = licencePositionStagedPayloadService;
+    this.correctionStagedPayloadService = correctionStagedPayloadService;
   }
 
   public List<ChronologicalPosition> getLiveChronologicalPositions(Licence licence) {
@@ -98,7 +100,7 @@ public class ChronologicalPositionService {
   ) {
     return getCorrectedChronologicalPositions(
         licenceCorrection,
-        licencePositionStagedPayloadService.getPositionStagedPayloads(licenceCorrection),
+        correctionStagedPayloadService.getPositionStagedPayloads(licenceCorrection),
         retainedRemovedPositionIds
     );
   }
@@ -133,7 +135,7 @@ public class ChronologicalPositionService {
 
     var correctedPayloadsByPositionId =
         LicencePositionStagedPayloadService.updatedPositionPayloadsByTargetId(updatedStagedPayloads);
-    var updatedChangePositionIds = LicencePositionStagedPayloadService.getUpdatedChangePositionIds(
+    var updatedChangePositionIds = LicencePositionChangeUtil.getUpdatedChangePositionIds(
         Stream.concat(updatedStagedPayloads.stream(), addedStagedPayloads.stream()).toList()
     );
 
@@ -151,7 +153,7 @@ public class ChronologicalPositionService {
                   correctedPayload != null ? correctedPayload.changes() : List.of()
               )
               .stream()
-              .map(change -> LicencePositionStagedPayloadService.isMovedAway(
+              .map(change -> LicencePositionChangeUtil.isMovedAway(
                   change.changeId(),
                   position.getId(),
                   updatedChangePositionIds

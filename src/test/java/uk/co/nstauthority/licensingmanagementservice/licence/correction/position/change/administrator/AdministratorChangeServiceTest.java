@@ -22,7 +22,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
@@ -32,6 +32,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionUpdateOperation;
@@ -50,6 +51,9 @@ class AdministratorChangeServiceTest {
   private static final Integer ADMINISTRATOR_ID = 116;
   private static final Integer UPDATED_ADMINISTRATOR_ID = 999;
   private static final UUID POSITION_ID = UUID.randomUUID();
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -71,6 +75,7 @@ class AdministratorChangeServiceTest {
   @BeforeEach
   void setUp() {
     administratorChangeService = new AdministratorChangeService(
+        correctionStagedPayloadService,
         licencePositionStagedPayloadService,
         licencePositionChangeService,
         chronologicalPositionService,
@@ -86,7 +91,7 @@ class AdministratorChangeServiceTest {
     var licencePosition = LicencePositionTestUtil.newBuilder().build();
     var originalChangeId = UUID.randomUUID();
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(Optional.empty());
     when(licencePositionChangeService.getByIdOrThrow(originalChangeId)).thenReturn(liveAdminChange(UPDATED_ADMINISTRATOR_ID));
 
@@ -114,7 +119,7 @@ class AdministratorChangeServiceTest {
     var licencePosition = LicencePositionTestUtil.newBuilder().build();
     var originalChangeId = UUID.randomUUID();
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(Optional.empty());
     when(licencePositionChangeService.getByIdOrThrow(originalChangeId)).thenReturn(liveAdminChange(ADMINISTRATOR_ID));
 
@@ -132,7 +137,7 @@ class AdministratorChangeServiceTest {
         .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload().withChanges(List.of()).build())
         .build();
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(Optional.of(existing));
 
     administratorChangeService
@@ -155,7 +160,7 @@ class AdministratorChangeServiceTest {
             .build())
         .build();
 
-    when(licencePositionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, licencePosition))
         .thenReturn(Optional.of(existing));
 
     administratorChangeService

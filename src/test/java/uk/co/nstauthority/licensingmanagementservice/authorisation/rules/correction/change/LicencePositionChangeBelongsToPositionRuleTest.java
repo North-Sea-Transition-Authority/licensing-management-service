@@ -21,7 +21,7 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.Interce
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
@@ -42,7 +42,7 @@ class LicencePositionChangeBelongsToPositionRuleTest extends AbstractInterceptor
   private LicenceCorrectionService licenceCorrectionService;
 
   @Mock
-  private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @InjectMocks
   private LicencePositionChangeBelongsToPositionRule rule;
@@ -178,7 +178,7 @@ class LicencePositionChangeBelongsToPositionRuleTest extends AbstractInterceptor
         .build();
 
     when(licenceCorrectionService.findById(correction.getId())).thenReturn(Optional.of(correction));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(positionStagedPayload));
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction)).thenReturn(List.of(positionStagedPayload));
   }
 
   private void stubPathVariables(UUID licencePositionId, UUID changeId) {

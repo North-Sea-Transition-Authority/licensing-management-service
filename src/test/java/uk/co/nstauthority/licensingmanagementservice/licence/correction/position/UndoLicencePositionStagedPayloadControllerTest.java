@@ -169,7 +169,7 @@ class UndoLicencePositionStagedPayloadControllerTest extends AbstractControllerT
                 .build())
         );
 
-    verify(licencePositionStagedPayloadService).undoPositionStagedPayload(POSITION_STAGED_PAYLOAD);
+    verify(licencePositionStagedPayloadService).delete(POSITION_STAGED_PAYLOAD);
   }
 
   @Test
@@ -193,7 +193,7 @@ class UndoLicencePositionStagedPayloadControllerTest extends AbstractControllerT
             redirectedUrl(LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION, position.getId()))
         );
 
-    verify(licencePositionStagedPayloadService).undoPositionStagedPayload(positionStagedPayload);
+    verify(licencePositionStagedPayloadService).delete(positionStagedPayload);
   }
 
   @Test

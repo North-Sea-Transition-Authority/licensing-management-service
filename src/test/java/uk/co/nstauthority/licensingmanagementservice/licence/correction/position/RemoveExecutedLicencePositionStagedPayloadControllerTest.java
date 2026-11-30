@@ -168,7 +168,7 @@ class RemoveExecutedLicencePositionStagedPayloadControllerTest extends AbstractC
                 .build())
         );
 
-    verify(licencePositionStagedPayloadService).removeExecutedPosition(correction, position);
+    verify(correctionStagedPayloadService).removeExecutedPosition(correction, position);
   }
 
   @Test
@@ -184,7 +184,7 @@ class RemoveExecutedLicencePositionStagedPayloadControllerTest extends AbstractC
             InvokingUserCanViewCorrectionInterceptorRule.notAssignedMessage(CORRECTION_ID, regulatorUser.wuaId()))
         );
 
-    verify(licencePositionStagedPayloadService, never()).removeExecutedPosition(any(), any());
+    verify(correctionStagedPayloadService, never()).removeExecutedPosition(any(), any());
   }
 
   @Test
@@ -198,12 +198,12 @@ class RemoveExecutedLicencePositionStagedPayloadControllerTest extends AbstractC
             .with(csrf()))
         .andExpect(status().isForbidden());
 
-    verify(licencePositionStagedPayloadService, never()).removeExecutedPosition(any(), any());
+    verify(correctionStagedPayloadService, never()).removeExecutedPosition(any(), any());
   }
 
   private LicencePosition givenPositionRemovable(LicenceCorrection correction, boolean removable) {
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(POSITION);
-    when(licencePositionStagedPayloadService.canRemovePosition(correction, POSITION)).thenReturn(removable);
+    when(correctionStagedPayloadService.canRemovePosition(correction, POSITION)).thenReturn(removable);
     return POSITION;
   }
 

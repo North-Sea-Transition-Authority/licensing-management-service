@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.servlet.ModelAndView;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.action.ChangeAction;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
@@ -26,6 +26,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.PartialSurrenderChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.util.DateUtil;
@@ -45,6 +46,9 @@ class PartialSurrenderChangeActionHandlerTest {
   private static final LocalDate POSITION_DATE = LocalDate.of(2024, Month.JUNE, 1);
   private static final List<PartialSurrenderChangeView.BlockRow> BLOCK_ROWS =
       List.of(new PartialSurrenderChangeView.BlockRow("30/1", List.of("Full surrender")));
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -71,7 +75,7 @@ class PartialSurrenderChangeActionHandlerTest {
     var surrender = surrenderDated(null);
     when(partialSurrenderCorrectionService.getLiveSurrenderOrThrow(CHANGE_ID)).thenReturn(surrender);
     when(partialSurrenderCorrectionService.getBlockRows(surrender)).thenReturn(BLOCK_ROWS);
-    when(licencePositionStagedPayloadService.getEffectivePositionDate(CORRECTION, POSITION)).thenReturn(POSITION_DATE);
+    when(correctionStagedPayloadService.getEffectivePositionDate(CORRECTION, POSITION)).thenReturn(POSITION_DATE);
 
     var result = partialSurrenderChangeActionHandler.executedChangeConfirmation(CORRECTION, POSITION, LIVE_CHANGE);
 

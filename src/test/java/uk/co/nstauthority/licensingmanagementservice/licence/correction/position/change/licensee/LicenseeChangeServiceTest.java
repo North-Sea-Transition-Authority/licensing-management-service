@@ -26,7 +26,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenseeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionNameService;
@@ -38,6 +38,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicenseeChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.UpdateLicencePositionPayloadTestUtil;
@@ -47,6 +48,9 @@ class LicenseeChangeServiceTest {
 
   @Captor
   private ArgumentCaptor<LicencePositionStagedPayload> licencePositionStagedPayloadCaptor;
+
+  @Mock
+  private CorrectionStagedPayloadService correctionStagedPayloadService;
 
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
@@ -68,6 +72,7 @@ class LicenseeChangeServiceTest {
   @BeforeEach
   void setUp() {
     licenseeChangeService = new LicenseeChangeService(
+        correctionStagedPayloadService,
         licencePositionStagedPayloadService,
         chronologicalPositionService,
         new LicencePositionNameService(organisationUnitQueryService, featureService)
@@ -100,7 +105,7 @@ class LicenseeChangeServiceTest {
     var payload = UpdateLicencePositionPayloadTestUtil.newBuilder().build();
     var licencePositionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().withPayload(payload).build();
 
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition))
         .thenReturn(licencePositionStagedPayload);
 
     licenseeChangeService.addLicenseeChange(new CorrectionPosition.Executed(licenceCorrection, licencePosition), joiningLicenseeIds, withdrawingLicenseeIds);
@@ -126,7 +131,7 @@ class LicenseeChangeServiceTest {
     var payload = UpdateLicencePositionPayloadTestUtil.newBuilder().build();
     var licencePositionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().withPayload(payload).build();
 
-    when(licencePositionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition))
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition))
         .thenReturn(licencePositionStagedPayload);
 
     licenseeChangeService.correctExistingLicenseeChange(
@@ -167,7 +172,7 @@ class LicenseeChangeServiceTest {
         .thenReturn(correctedPositions);
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1, 2)))
         .thenReturn(Map.of(1, namePeriods("BP"), 2, namePeriods("FLAMSTONE")));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(positionStagedPayloadToUndo, otherStagedPayload));
     when(chronologicalPositionService.getCorrectedChronologicalPositions(correction, List.of(otherStagedPayload), Set.of(POSITION_ID)))
         .thenReturn(targetPositions);
@@ -204,7 +209,7 @@ class LicenseeChangeServiceTest {
         .thenReturn(correctedPositions);
     when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1, 2, 3)))
         .thenReturn(Map.of(1, namePeriods("BP"), 2, namePeriods("FLAMSTONE"), 3, namePeriods("SHELL")));
-    when(licencePositionStagedPayloadService.getPositionStagedPayloads(correction))
+    when(correctionStagedPayloadService.getPositionStagedPayloads(correction))
         .thenReturn(List.of(positionStagedPayloadToUndo, otherStagedPayload));
     when(chronologicalPositionService.getCorrectedChronologicalPositions(correction, List.of(otherStagedPayload), Set.of(POSITION_ID)))
         .thenReturn(List.of());

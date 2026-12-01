@@ -13,8 +13,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
+import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 
 @ExtendWith(MockitoExtension.class)
@@ -75,5 +77,27 @@ class ApplicationServiceTest {
     assertThatThrownBy(() -> applicationService.getApplication(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, applicationId))
         .isInstanceOf(LmsEntityNotFoundException.class)
         .hasMessageContaining("schedule amendment application");
+  }
+
+  @Test
+  void getApplicationDetail_whenContinuation_returnsContinuationDetail() {
+    var applicationDetail = new LicenceContinuationApplicationDetail(UUID.randomUUID());
+    when(licenceContinuationService.getDetailByIdOrThrow(applicationDetail.getId())).thenReturn(applicationDetail);
+
+    var result = applicationService.getApplicationDetail(ApplicationType.CONTINUATION_APPLICATION, applicationDetail.getId());
+
+    assertThat(result).isEqualTo(applicationDetail);
+  }
+
+  @Test
+  void getApplicationDetail_whenAmendment_returnsAmendmentDetail() {
+    var applicationDetail = new ScheduleWorkProgrammeApplicationDetail(UUID.randomUUID());
+    when(scheduleWorkProgrammeApplicationService.getDetailByIdOrThrow(applicationDetail.getId()))
+        .thenReturn(applicationDetail);
+
+    var result = applicationService.getApplicationDetail(
+        ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, applicationDetail.getId());
+
+    assertThat(result).isEqualTo(applicationDetail);
   }
 }

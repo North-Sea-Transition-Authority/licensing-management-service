@@ -143,7 +143,11 @@ public class LicenceContinuationApplicationOverviewController {
         );
 
     if (tab == OverviewTab.CASE_EVENTS) {
-      var caseEventCards = caseEventService.getCaseEventViews(applicationDetail.getLicenceContinuationApplication())
+      var caseEventCards = caseEventService.getCaseEventViews(
+              applicationDetail.getLicenceContinuationApplication(),
+              fileId -> ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+                  .downloadCaseEventFile(licenceContinuationApplicationDetailId, null, fileId, null))
+          )
           .stream()
           .map(CaseEventView::toSummaryCard)
           .toList();
@@ -164,6 +168,24 @@ public class LicenceContinuationApplicationOverviewController {
         fileId,
         () -> ContinuationLetterFileUsages.fromApplication(applicationDetail),
         userDetail
+    );
+  }
+
+  @GetMapping("/case-event-files/{fileId}")
+  public ResponseEntity<InputStreamResource> downloadCaseEventFile(
+      @PathVariable UUID licenceContinuationApplicationDetailId,
+      LicenceContinuationApplicationDetail applicationDetail,
+      @PathVariable UUID fileId,
+      ServiceUserDetail serviceUserDetail
+  ) {
+    if (!regulatorRoleService.isRegulator(serviceUserDetail)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+          "User with wuaId %d cannot download case event files".formatted(serviceUserDetail.wuaId()));
+    }
+
+    return fileControllerHelperService.downloadIf(
+        fileId,
+        file -> caseEventService.isFileOnApplicationEvent(file.getId(), applicationDetail.getLicenceContinuationApplication())
     );
   }
 }

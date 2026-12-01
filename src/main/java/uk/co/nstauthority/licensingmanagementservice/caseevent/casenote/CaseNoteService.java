@@ -1,46 +1,42 @@
 package uk.co.nstauthority.licensingmanagementservice.caseevent.casenote;
 
 import jakarta.transaction.Transactional;
-import java.time.Clock;
 import org.springframework.stereotype.Service;
-import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
+import uk.co.fivium.fileuploadlibrary.fds.UploadedFileForm;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEvent;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
+import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 
 @Service
 public class CaseNoteService {
 
-  private final CaseNoteRepository caseNoteRepository;
   private final CaseEventService caseEventService;
-  private final Clock clock;
+  private final ApplicationFileService applicationFileService;
 
   public CaseNoteService(
-      CaseNoteRepository caseNoteRepository,
       CaseEventService caseEventService,
-      Clock clock
+      ApplicationFileService applicationFileService
   ) {
-    this.caseNoteRepository = caseNoteRepository;
     this.caseEventService = caseEventService;
-    this.clock = clock;
+    this.applicationFileService = applicationFileService;
   }
 
   @Transactional
-  public CaseNote addCaseNote(
-      Application application,
-      String noteText,
-      ServiceUserDetail author
-  ) {
-    var caseNote = caseNoteRepository.save(new CaseNote(
-        application.getId(),
-        noteText,
-        clock.instant(),
-        author.wuaId(),
-        author.proxyWuaId()
-    ));
+  public CaseEvent addCaseNote(Application application, CaseNoteForm form) {
+    var fileIds = form.getDocuments().stream()
+        .map(UploadedFileForm::getFileId)
+        .toList();
 
-    caseEventService.recordCaseEvent(CaseEventType.CASE_NOTE_ADDED, application, new CaseNotePayload(caseNote.getId()));
-    return caseNote;
+    var caseEvent = caseEventService.recordCaseEvent(
+        CaseEventType.CASE_NOTE_ADDED,
+        application,
+        new CaseNotePayload(form.getNoteText(), fileIds)
+    );
+
+    applicationFileService.saveDocuments(CaseNoteFileUsage.fromCaseEventId(caseEvent.getId()), form.getDocuments());
+    return caseEvent;
   }
 }

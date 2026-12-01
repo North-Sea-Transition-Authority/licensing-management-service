@@ -41,7 +41,7 @@ class CaseEventServiceTest {
 
   private static final Instant NOW = Instant.parse("2026-09-24T10:15:30Z");
   private static final UUID APPLICATION_ID = UUID.randomUUID();
-  private static final CaseNotePayload PAYLOAD = new CaseNotePayload(UUID.randomUUID());
+  private static final CaseNotePayload PAYLOAD = new CaseNotePayload("Case note text", List.of());
 
   @Mock
   private CaseEventRepository caseEventRepository;
@@ -414,6 +414,70 @@ class CaseEventServiceTest {
         .thenReturn(List.of(dspCorrectedEvent));
 
     assertThat(caseEventService.isFileOnApplicationEvent(replacedFileId, application)).isTrue();
+  }
+
+  @Test
+  void getCaseEventViews_whenCaseNoteEventWithFiles_thenShowsNoteTextAndFilesWithDownloadLinks() {
+    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
+    var file = ApplicationFileTestUtil.createUploadFile();
+    var caseNoteEvent = new CaseEvent(APPLICATION_ID,
+        CaseEventType.CASE_NOTE_ADDED, eventInstant, new CaseEventUser(10L, null, false),
+        new CaseNotePayload("Spoke to the operator", List.of(file.getId())));
+
+    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
+        .thenReturn(List.of(caseNoteEvent));
+    stubCaseManagerUser();
+    when(fileService.findAll(List.of(file.getId()))).thenReturn(List.of(file));
+
+    var result = caseEventService.getCaseEventViews(application, fileId -> "/download/" + fileId);
+
+    assertThat(result).containsExactly(
+        new CaseEventView(
+            CaseEventType.CASE_NOTE_ADDED,
+            Map.of(CaseNotePayload.CASE_NOTE_KEY, "Spoke to the operator"),
+            Map.of(CaseNotePayload.CASE_NOTE_FILES_KEY,
+                List.of(UploadedFileView.from(file, "/download/" + file.getId()))),
+            "Case Manager (case.manager@example.com)",
+            eventInstant
+        )
+    );
+  }
+
+  @Test
+  void getCaseEventViews_whenCaseNoteEventWithoutFiles_thenShowsNoteTextOnly() {
+    var eventInstant = Instant.parse("2026-09-24T12:00:00Z");
+    var caseNoteEvent = new CaseEvent(APPLICATION_ID,
+        CaseEventType.CASE_NOTE_ADDED, eventInstant, new CaseEventUser(10L, null, false),
+        new CaseNotePayload("Spoke to the operator", List.of()));
+
+    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
+        .thenReturn(List.of(caseNoteEvent));
+    stubCaseManagerUser();
+
+    var result = caseEventService.getCaseEventViews(application, fileId -> "/download/" + fileId);
+
+    assertThat(result).containsExactly(
+        new CaseEventView(
+            CaseEventType.CASE_NOTE_ADDED,
+            Map.of(CaseNotePayload.CASE_NOTE_KEY, "Spoke to the operator"),
+            "Case Manager (case.manager@example.com)",
+            eventInstant
+        )
+    );
+    verifyNoInteractions(fileService);
+  }
+
+  @Test
+  void isFileOnApplicationEvent_whenACaseNoteOnTheApplicationReferencesTheFile_thenTrue() {
+    var fileId = UUID.randomUUID();
+    var caseNoteEvent = new CaseEvent(APPLICATION_ID,
+        CaseEventType.CASE_NOTE_ADDED, Instant.parse("2026-09-24T12:00:00Z"), new CaseEventUser(10L, null, false),
+        new CaseNotePayload("Spoke to the operator", List.of(fileId)));
+
+    when(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(APPLICATION_ID))
+        .thenReturn(List.of(caseNoteEvent));
+
+    assertThat(caseEventService.isFileOnApplicationEvent(fileId, application)).isTrue();
   }
 
   private void stubCaseManagerUser() {

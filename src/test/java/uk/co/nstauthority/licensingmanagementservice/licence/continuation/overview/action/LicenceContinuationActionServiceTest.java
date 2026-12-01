@@ -8,6 +8,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -133,10 +135,11 @@ class LicenceContinuationActionServiceTest {
 
     var availableActions = licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail);
 
-    assertThat(availableActions).hasSize(3);
+    assertThat(availableActions).hasSize(4);
     assertThat(availableActions.get(0).primaryAction()).isTrue();
     assertThat(availableActions.get(1).primaryAction()).isFalse();
     assertThat(availableActions.get(2).primaryAction()).isFalse();
+    assertThat(availableActions.get(3).primaryAction()).isFalse();
   }
 
   @Test
@@ -212,7 +215,81 @@ class LicenceContinuationActionServiceTest {
 
     assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .extracting(ActionItemView::displayName)
-        .containsExactly(LicenceContinuationActionItem.WITHDRAW_CONTINUATION.getDisplayName());
+        .containsExactly(
+            LicenceContinuationActionItem.WITHDRAW_CONTINUATION.getDisplayName(),
+            LicenceContinuationActionItem.ADD_CASE_NOTE.getDisplayName()
+        );
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = Role.class, names = {
+      "CONTINUATION_REVIEWER_OFFSHORE",
+      "CONTINUATION_REVIEWER_ONSHORE",
+      "DECISION_ISSUER_OFFSHORE",
+      "DECISION_ISSUER_ONSHORE",
+      "DECISION_ISSUER_CARBON_STORAGE",
+      "CONTINUATION_ISSUER",
+      "DECISION_EXECUTOR"
+  })
+  void getAvailableUserActionItems_whenCaseNoteRole_thenAddCaseNoteAvailable(Role role) {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(role)));
+
+    assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_whenNotCaseNoteRole_thenAddCaseNoteNotAvailable() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(Role.CASE_MANAGER_OFFSHORE)));
+
+    assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApplicationStatus.class, names = {"SUBMITTED", "ISSUE_DECISION", "COMPLETE", "WITHDRAWN"})
+  void getAvailableUserActionItems_whenSubmittedOrLaterStatus_thenAddCaseNoteAvailable(ApplicationStatus status) {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(status)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+
+    assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApplicationStatus.class, names = {"DRAFT", "DELETED"})
+  void getAvailableUserActionItems_whenNotSubmitted_thenAddCaseNoteNotAvailable(ApplicationStatus status) {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(status)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+
+    assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  private TeamRole teamRole(Role role) {
+    return TeamRoleTestUtil.newBuilder()
+        .withRole(role)
+        .withTeam(new Team())
+        .withWuaId(USER_WUA_ID)
+        .build();
   }
 
   private TeamRole reviewerTeamRole() {

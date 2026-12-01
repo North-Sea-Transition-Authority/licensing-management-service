@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,6 +23,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Steward
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
+import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
@@ -93,6 +95,18 @@ public class ScheduleWorkProgrammeApplicationActionService {
           .requiresAnyRoleFrom(detail -> StreamUtil.toSet(stewardRole(detail), caseManagerRole(detail)))
           .isPrimaryButton(false)
           .allowWhenDraftUpdateOpen(false)
+        .registerAction(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE)
+          .requiresAnyStatusFrom(
+              ApplicationStatus.SUBMITTED,
+              ApplicationStatus.DSP_UPLOADED,
+              ApplicationStatus.DRAFT_DECISION,
+              ApplicationStatus.ISSUE_DECISION,
+              ApplicationStatus.COMPLETE,
+              ApplicationStatus.WITHDRAWN
+          )
+          .requiresAnyRoleFrom(ScheduleWorkProgrammeApplicationActionService::getCaseNoteRoles)
+          .isPrimaryButton(false)
+          .allowWhenDraftUpdateOpen(true)
         .build();
 
     ACTIONS_TO_ROLES.putAll(registeredActions.roleMap);
@@ -161,6 +175,14 @@ public class ScheduleWorkProgrammeApplicationActionService {
 
   private static Optional<Role> stewardRole(ScheduleWorkProgrammeApplicationDetail detail) {
     return StewardRoles.getRequiredRoleForLicenceType(detail.getLicence().getType());
+  }
+
+  private static Set<Role> getCaseNoteRoles(ScheduleWorkProgrammeApplicationDetail detail) {
+    var roles = new HashSet<>(RegulatorRoleService.DECISION_ISSUER_ROLES);
+    roles.add(Role.DECISION_EXECUTOR);
+    caseManagerRole(detail).ifPresent(roles::add);
+    stewardRole(detail).ifPresent(roles::add);
+    return roles;
   }
 
   private static boolean stewardIsAllocated(ScheduleWorkProgrammeApplicationDetail detail) {

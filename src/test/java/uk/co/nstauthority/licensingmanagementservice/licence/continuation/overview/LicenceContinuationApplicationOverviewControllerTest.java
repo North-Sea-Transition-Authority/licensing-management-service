@@ -18,16 +18,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 import static uk.co.nstauthority.licensingmanagementservice.authentication.TestUserProvider.user;
 
+import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -37,6 +41,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventView;
+import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
@@ -213,7 +218,8 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
         "John Smith",
         Instant.parse("2026-09-24T10:15:30Z")
     );
-    when(caseEventService.getCaseEventViews(applicationDetail.getLicenceContinuationApplication()))
+    when(caseEventService.getCaseEventViews(
+        eq(applicationDetail.getLicenceContinuationApplication()), any(Function.class)))
         .thenReturn(List.of(caseEventView));
 
     mockMvc.perform(
@@ -299,6 +305,58 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     assertThat(fileUsageSupplierCaptor.getValue().get())
         .isEqualTo(ContinuationLetterFileUsages.fromApplication(applicationDetail));
+  }
+
+  @Test
+  void downloadCaseEventFile_whenRegulator_thenDownloadsFileReferencedByAnEventOnTheApplication() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    var fileId = UUID.randomUUID();
+    stubCanViewApplication(applicationDetail, regulatorUser);
+    when(regulatorRoleService.isRegulator(regulatorUser)).thenReturn(true);
+    var fileResponse = ResponseEntity.ok(new InputStreamResource(new ByteArrayInputStream(new byte[0])));
+    when(fileControllerHelperService.downloadIf(eq(fileId), any(Predicate.class)))
+        .thenReturn(fileResponse);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+                .downloadCaseEventFile(applicationDetail.getId(), null, fileId, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isOk());
+
+    var isAllowedCaptor = ArgumentCaptor.forClass(Predicate.class);
+    verify(fileControllerHelperService).downloadIf(eq(fileId), isAllowedCaptor.capture());
+    var file = ApplicationFileTestUtil.createUploadFile();
+    when(caseEventService.isFileOnApplicationEvent(file.getId(), applicationDetail.getLicenceContinuationApplication()))
+        .thenReturn(true);
+    assertThat(isAllowedCaptor.getValue().test(file)).isTrue();
+  }
+
+  @Test
+  void downloadCaseEventFile_whenNonRegulator_thenForbidden() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    var fileId = UUID.randomUUID();
+    stubCanViewApplication(applicationDetail, USER);
+    when(regulatorRoleService.isRegulator(USER)).thenReturn(false);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+                .downloadCaseEventFile(applicationDetail.getId(), null, fileId, null)))
+                .with(user(USER))
+        )
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(fileControllerHelperService);
+  }
+
+  private void stubCanViewApplication(LicenceContinuationApplicationDetail applicationDetail, ServiceUserDetail user) {
+    when(licenceContinuationService.getDetailByIdOrThrow(applicationDetail.getId()))
+        .thenReturn(applicationDetail);
+    when(applicationAccessService.userHasViewAccessToApplication(
+        eq(applicationDetail),
+        anyMap(),
+        eq(user.wuaId())))
+        .thenReturn(true);
   }
 
   private void stubOverviewFor(

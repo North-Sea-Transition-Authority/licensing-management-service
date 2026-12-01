@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.caseevent;
 
+import com.google.common.annotations.VisibleForTesting;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -39,6 +40,11 @@ public class CaseEvent {
   private CaseEventPayload payload;
 
   protected CaseEvent() {
+  }
+
+  @VisibleForTesting
+  CaseEvent(UUID id) {
+    this.id = id;
   }
 
   CaseEvent(

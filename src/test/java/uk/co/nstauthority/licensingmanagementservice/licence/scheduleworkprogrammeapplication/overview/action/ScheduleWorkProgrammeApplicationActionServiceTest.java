@@ -8,6 +8,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -353,7 +355,8 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
     assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .containsExactly(
             ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP.toActionItemView(applicationDetail, false),
-            ScheduleWorkProgrammeApplicationActionItem.RESUME_DRAFT_DECISION.toActionItemView(applicationDetail, true));
+            ScheduleWorkProgrammeApplicationActionItem.RESUME_DRAFT_DECISION.toActionItemView(applicationDetail, true),
+            ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
   }
 
   @Test
@@ -373,7 +376,7 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
     when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole));
 
     assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
-        .isEmpty();
+        .containsExactly(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
   }
 
   @Test
@@ -570,6 +573,107 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
     assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .extracting(ActionItemView::displayName)
         .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP.getDisplayName());
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = Role.class, names = {
+      "CASE_MANAGER_OFFSHORE",
+      "STEWARD_OFFSHORE",
+      "DECISION_ISSUER_OFFSHORE",
+      "DECISION_ISSUER_ONSHORE",
+      "DECISION_ISSUER_CARBON_STORAGE",
+      "DECISION_EXECUTOR"
+  })
+  void getAvailableUserActionItems_whenCaseNoteRole_thenAddCaseNoteAvailable(Role role) {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(role)));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_whenNotCaseNoteRole_thenAddCaseNoteNotAvailable() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID))
+        .thenReturn(Set.of(teamRole(Role.CONTINUATION_REVIEWER_OFFSHORE)));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApplicationStatus.class, names = {
+      "SUBMITTED",
+      "DSP_UPLOADED",
+      "DRAFT_DECISION",
+      "ISSUE_DECISION",
+      "COMPLETE",
+      "WITHDRAWN"
+  })
+  void getAvailableUserActionItems_whenSubmittedOrLaterStatus_thenAddCaseNoteAvailable(ApplicationStatus status) {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(status)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(Role.CASE_MANAGER_OFFSHORE)));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApplicationStatus.class, names = {"DRAFT", "DELETED"})
+  void getAvailableUserActionItems_whenNotSubmitted_thenAddCaseNoteNotAvailable(ApplicationStatus status) {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(status)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(Role.CASE_MANAGER_OFFSHORE)));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_whenLaterVersionExists_thenAddCaseNoteStillAvailable() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(true);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  private TeamRole teamRole(Role role) {
+    return TeamRoleTestUtil.newBuilder()
+        .withRole(role)
+        .withTeam(new Team())
+        .withWuaId(USER_WUA_ID)
+        .build();
   }
 
   private TeamRole stewardTeamRole() {

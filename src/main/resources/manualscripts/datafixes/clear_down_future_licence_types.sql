@@ -139,9 +139,6 @@ WHERE application_id IN (SELECT id FROM future_continuation_applications);
 
 -- Rows shared by both application types
 
-DELETE FROM lms.case_notes
-WHERE application_id IN (SELECT id FROM future_swp_applications)
-   OR application_id IN (SELECT id FROM future_continuation_applications);
 DELETE FROM lms.case_events
 WHERE application_id IN (SELECT id FROM future_swp_applications)
    OR application_id IN (SELECT id FROM future_continuation_applications);

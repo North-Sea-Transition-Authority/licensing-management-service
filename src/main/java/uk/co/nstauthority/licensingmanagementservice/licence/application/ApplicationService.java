@@ -30,4 +30,17 @@ public class ApplicationService {
           throw new IllegalStateException("Licence assignment applications cannot be created yet");
     };
   }
+
+  public ApplicationDetail getApplicationDetail(
+      ApplicationType applicationType,
+      UUID applicationDetailId
+  ) {
+    return switch (applicationType) {
+      case CONTINUATION_APPLICATION -> licenceContinuationService.getDetailByIdOrThrow(applicationDetailId);
+      case SCHEDULE_AMENDMENT_APPLICATION ->
+          scheduleWorkProgrammeApplicationService.getDetailByIdOrThrow(applicationDetailId);
+      case LICENCE_ASSIGNMENT_APPLICATION ->
+          throw new IllegalStateException("Licence assignment applications cannot be created yet");
+    };
+  }
 }

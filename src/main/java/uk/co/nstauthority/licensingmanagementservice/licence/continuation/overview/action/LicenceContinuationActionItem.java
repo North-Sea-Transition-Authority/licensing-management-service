@@ -4,6 +4,8 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 
 import java.util.function.Function;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.casenote.AddCaseNoteController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationReviewConfirmationController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationWithdrawConfirmationController;
@@ -29,6 +31,12 @@ public enum LicenceContinuationActionItem implements Displayable {
       3,
           detail -> ReverseRouter.route(on(LicenceContinuationRequestUpdateController.class)
                                             .render(detail.getId(), null))
+  ),
+  ADD_CASE_NOTE(
+      "Add a case note",
+      4,
+          detail -> ReverseRouter.route(on(AddCaseNoteController.class)
+                                            .render(ApplicationType.CONTINUATION_APPLICATION, detail.getId()))
   );
 
   private final String displayName;

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.function.SingletonSupplier;
@@ -24,6 +25,13 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
 
 @Service
 public class LicenceContinuationActionService {
+  private static final Set<Role> CASE_NOTE_ROLES = Stream.of(
+          RegulatorRoleService.CONTINUATION_REVIEWER_ROLES,
+          RegulatorRoleService.DECISION_ISSUER_ROLES,
+          Set.of(Role.CONTINUATION_ISSUER, Role.DECISION_EXECUTOR)
+      )
+      .flatMap(Set::stream)
+      .collect(Collectors.toUnmodifiableSet());
   private static final Map<LicenceContinuationActionItem, Set<Role>> ACTIONS_TO_ROLES
       = new EnumMap<>(LicenceContinuationActionItem.class);
   private static final Map<ApplicationStatus,
@@ -61,6 +69,15 @@ public class LicenceContinuationActionService {
           .requiresAnyRoleFrom(RegulatorRoleService.CONTINUATION_REVIEWER_ROLES)
           .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
           .allowWhenDraftUpdateOpen(false)
+        .registerAction(LicenceContinuationActionItem.ADD_CASE_NOTE)
+          .requiresAnyRoleFrom(CASE_NOTE_ROLES)
+          .requiresAnyStatusFrom(
+              ApplicationStatus.SUBMITTED,
+              ApplicationStatus.ISSUE_DECISION,
+              ApplicationStatus.COMPLETE,
+              ApplicationStatus.WITHDRAWN
+          )
+          .allowWhenDraftUpdateOpen(true)
         .build();
 
     ACTIONS_TO_ROLES.putAll(registeredActions.roleMap);

@@ -16,13 +16,17 @@ import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.envers.Audited;
+import uk.co.nstauthority.licensingmanagementservice.endpointvalidation.PathVariableEntity;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 
 @Audited
 @Entity(name = "application_details")
 @Inheritance(strategy = InheritanceType.JOINED)
 @DiscriminatorColumn(name = "application_type", discriminatorType = DiscriminatorType.STRING)
+@PathVariableEntity(pathVariableName = ApplicationDetail.APPLICATION_DETAIL_ID)
 public abstract class ApplicationDetail {
+
+  public static final String APPLICATION_DETAIL_ID = "applicationDetailId";
 
   @Id
   @UuidGenerator

@@ -4,6 +4,8 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 
 import java.util.function.Function;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.casenote.AddCaseNoteController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.requestupdate.RequestUpdateController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.steward.AllocateStewardController;
@@ -40,6 +42,12 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
       "Updates and FIRs",
       40,
           detail -> ReverseRouter.route(on(RequestUpdateController.class).render(detail.getId(), null))
+  ),
+  ADD_CASE_NOTE(
+      "Add a case note",
+      50,
+          detail -> ReverseRouter.route(on(AddCaseNoteController.class)
+              .render(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, detail.getId()))
   );
 
   private final String displayName;

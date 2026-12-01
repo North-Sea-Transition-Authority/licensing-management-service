@@ -969,8 +969,9 @@ LMS. The mapping is:
 | Continuation — other requirement documents | application **detail** id | `CONTINUATION-OTHER-REQUIREMENT-DOCUMENT` |
 | Continuation — additional supporting documents | application **detail** id | `CONTINUATION-ADDITIONAL-SUPPORTING-DOCUMENT` |
 | Continuation — issued letter | **application** id | `APPLICATION-CONTINUATION-LETTER` |
+| Either type — files attached to a case note | **case event** id (`case_events.id`) | `CASE-NOTE-DOCUMENT` |
 
-These six are the only usage types LMS writes. Historic rows may still carry a usage type no
+These seven are the only usage types LMS writes. Historic rows may still carry a usage type no
 longer in the list.
 
 A final decision support paper that a correction has replaced keeps its usage id and usage type
@@ -981,6 +982,14 @@ usage type but has `document_type` `superseded-final-decision-support-paper-adde
 
 DSP files and addendums are filed under the application id, so they are not copied when a new
 detail version is created.
+
+A case note is stored only as a "Case note added" case event. There is no separate case note
+table. The event's payload holds the note (JSON with `type` `case-note`, `noteText` and
+`fileIds`). Case note files are keyed on that case event rather than the application, with
+`document_type` `case-note-document`, and their ids are also listed in the payload's `fileIds`.
+Attaching files to a note is optional, so most case notes have no file rows and an empty
+`fileIds`. A note's files are linked at the moment the note is saved and are never added to or
+removed afterwards.
 
 Files filed under an application **detail** id for supporting documents and continuation
 other requirement documents are copied, not moved, when a new detail version is created (see

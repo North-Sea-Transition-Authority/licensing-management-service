@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Optional;
 import uk.co.nstauthority.licensingmanagementservice.endpointvalidation.PathVariableEnum;
 import uk.co.nstauthority.licensingmanagementservice.fds.tag.TagColour;
 import uk.co.nstauthority.licensingmanagementservice.phasedrelease.PhaseGated;
@@ -102,6 +103,12 @@ public enum ApplicationType implements Displayable, PathVariableEnum, PhaseGated
   @Override
   public ReleaseFeature getReleaseFeature() {
     return releaseFeature;
+  }
+
+  public static Optional<ApplicationType> getByUrlSlug(String urlSlug) {
+    return Arrays.stream(values())
+        .filter(type -> type.getUrlSlug().equals(urlSlug))
+        .findFirst();
   }
 
   public static Map<String, String> getSelectionDisplayOptions() {

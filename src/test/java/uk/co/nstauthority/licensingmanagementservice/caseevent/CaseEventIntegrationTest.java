@@ -17,8 +17,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
-import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteRepository;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteForm;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseAllocationPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseEventPayload;
@@ -46,9 +45,6 @@ class CaseEventIntegrationTest {
   private CaseEventRepository caseEventRepository;
 
   @Autowired
-  private CaseNoteRepository caseNoteRepository;
-
-  @Autowired
   private CaseNoteService caseNoteService;
 
   @Autowired
@@ -61,21 +57,18 @@ class CaseEventIntegrationTest {
   private EntityManager em;
 
   @Test
-  void addCaseNote_whenTransactionRollsBack_thenNeitherNoteNorEventIsSaved() {
-    var author = ServiceUserDetailTestUtil.newBuilder().build();
+  void addCaseNote_whenTransactionRollsBack_thenNoEventIsSaved() {
+    var form = new CaseNoteForm();
+    form.setNoteText("Chased the operator for the missing map");
 
-    var saved = transactionTemplate.execute(status -> {
+    var applicationId = transactionTemplate.execute(status -> {
       var application = persistApplication(persistLicenceSchedule());
-      var caseNote = caseNoteService.addCaseNote(application, "Chased the operator for the missing map", author);
+      caseNoteService.addCaseNote(application, form);
       status.setRollbackOnly();
-      return new SavedCaseNote(application.getId(), caseNote.getId());
+      return application.getId();
     });
 
-    assertThat(caseNoteRepository.findById(saved.caseNoteId())).isEmpty();
-    assertThat(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(saved.applicationId())).isEmpty();
-  }
-
-  private record SavedCaseNote(UUID applicationId, UUID caseNoteId) {
+    assertThat(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(applicationId)).isEmpty();
   }
 
   @Test
@@ -160,14 +153,14 @@ class CaseEventIntegrationTest {
           CaseEventType.CASE_NOTE_ADDED,
           Instant.parse("2026-09-01T09:00:00Z"),
           CaseEventUser.system(),
-          new CaseNotePayload(null)
+          new CaseNotePayload(null, List.of())
       ));
       em.flush();
       em.clear();
 
       assertThat(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(application.getId()))
           .extracting(CaseEvent::getPayload)
-          .containsExactly(new CaseNotePayload(null));
+          .containsExactly(new CaseNotePayload(null, List.of()));
 
       status.setRollbackOnly();
     });
@@ -175,18 +168,16 @@ class CaseEventIntegrationTest {
 
   @Test
   void payload_whenStoredRowHasAnUnknownField_thenStillLoads() {
-    var caseNoteId = UUID.randomUUID();
-
     transactionTemplate.executeWithoutResult(status -> {
       var application = persistApplication(persistLicenceSchedule());
       insertRawPayload(
           application.getId(),
-          "{\"type\": \"case-note\", \"caseNoteId\": \"%s\", \"removedField\": \"x\"}".formatted(caseNoteId)
+          "{\"type\": \"case-note\", \"noteText\": \"Spoke to the operator\", \"removedField\": \"x\"}"
       );
 
       assertThat(caseEventRepository.findByApplicationIdOrderByEventInstantDesc(application.getId()))
           .extracting(CaseEvent::getPayload)
-          .containsExactly(new CaseNotePayload(caseNoteId));
+          .containsExactly(new CaseNotePayload("Spoke to the operator", List.of()));
 
       status.setRollbackOnly();
     });
@@ -223,7 +214,7 @@ class CaseEventIntegrationTest {
 
   private static Stream<Arguments> payloads() {
     return Stream.of(
-        Arguments.of(CaseEventType.CASE_NOTE_ADDED, new CaseNotePayload(UUID.randomUUID())),
+        Arguments.of(CaseEventType.CASE_NOTE_ADDED, new CaseNotePayload("Spoke to the operator", List.of(UUID.randomUUID()))),
         Arguments.of(CaseEventType.STEWARD_ALLOCATED, new CaseAllocationPayload(123L)),
         Arguments.of(CaseEventType.APPLICATION_UPDATE_REQUESTED, new CaseUpdateRequestPayload(LocalDate.of(2026, Month.DECEMBER, 1), "Further information is needed")),
         Arguments.of(CaseEventType.APPLICATION_UPDATE_SUBMITTED, new CaseUpdateSubmittedPayload(2)),

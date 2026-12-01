@@ -238,7 +238,6 @@ class SubareaEndOperationTest {
 
     var routes = operation.getOperationUrls();
 
-    assertThat(routes.correct(target)).isNull();
     assertThat(routes.view(target)).isNull();
   }
 }

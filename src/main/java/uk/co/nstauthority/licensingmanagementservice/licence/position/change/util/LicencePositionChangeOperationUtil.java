@@ -156,4 +156,14 @@ public final class LicencePositionChangeOperationUtil {
       case UpdateChangeOrder ignored -> change;
     };
   }
+
+  public static LicencePositionChangeType rebuildKeepingChangeId(
+      LicencePositionChangeType change,
+      LicenceOperation operation
+  ) {
+    var rebuiltChange = rebuildWith(change, operation);
+    return rebuiltChange instanceof AddChange addChange
+        ? new AddChange(change.changeId(), addChange.changeOrder(), addChange.operations())
+        : rebuiltChange;
+  }
 }

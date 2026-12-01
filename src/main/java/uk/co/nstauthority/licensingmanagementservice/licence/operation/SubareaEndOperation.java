@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.operation;
 
+import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 import static uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil.UNKNOWN_BLOCK;
 
 import jakarta.annotation.Nullable;
@@ -11,7 +12,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.action.ChangeActionHandler;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.LicencePositionSubareaEndController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
@@ -21,6 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEndChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
+import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 /**
  * A subarea leaving a block the licence keeps.
@@ -42,6 +46,13 @@ public record SubareaEndOperation(
 
   public SubareaEndOperation(UUID blockFeatureId, SubareaDetails endedSubarea) {
     this(UUID.randomUUID(), blockFeatureId, endedSubarea);
+  }
+
+  public static SubareaEndOperation subareaEndOperation(SubareaOption option) {
+    return LicenceOperation.newSubareaEndOperation()
+        .withBlockFeatureId(option.feature().getId())
+        .withEndedSubarea(option.subarea())
+        .build();
   }
 
   @Override
@@ -92,7 +103,11 @@ public record SubareaEndOperation(
 
   @Override
   public OperationRoutes getOperationUrls() {
-    return OperationRoutes.none();
+    return target -> switch (target.state()) {
+      case ADDED -> ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+          .renderCorrectAddedChange(target.correctionPosition(), target.changeId()));
+      case LIVE, OPERATIONS_UPDATED, ORDER_UPDATED, REMOVED -> null;
+    };
   }
 
   @Override

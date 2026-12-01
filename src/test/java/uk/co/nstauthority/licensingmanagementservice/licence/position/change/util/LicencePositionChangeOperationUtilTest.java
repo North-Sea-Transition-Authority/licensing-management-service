@@ -251,6 +251,30 @@ class LicencePositionChangeOperationUtilTest {
   }
 
   @Test
+  void rebuildKeepingChangeId_whenAddChange_thenKeepsItsChangeIdAndOrder() {
+    var addChange = AddChange.buildOperationsChange(List.of(partialSurrender(FEATURE_ID)), 4);
+    var corrected = partialSurrender(UUID.randomUUID());
+
+    var result = LicencePositionChangeOperationUtil.rebuildKeepingChangeId(addChange, corrected);
+
+    assertThat(result).isEqualTo(new AddChange(
+        addChange.changeId(),
+        4,
+        AddChange.buildOperationsChange(List.of(corrected), 4).operations()
+    ));
+  }
+
+  @Test
+  void rebuildKeepingChangeId_whenUpdateChange_thenKeepsItKeyedOnTheOriginalChange() {
+    var updateChange = UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, partialSurrender(FEATURE_ID));
+    var corrected = partialSurrender(UUID.randomUUID());
+
+    var result = LicencePositionChangeOperationUtil.rebuildKeepingChangeId(updateChange, corrected);
+
+    assertThat(result).isEqualTo(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, corrected));
+  }
+
+  @Test
   void removeChangesOf_dropsOnlyTheChangesCarryingTheOperation() {
     var administratorChange = AddChange.buildOperationsChange(List.of(ADMINISTRATOR_OPERATION), 1);
     var changes = List.<LicencePositionChangeType>of(

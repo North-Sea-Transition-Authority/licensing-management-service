@@ -7,6 +7,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
@@ -54,7 +55,7 @@ public class LicencePositionSubareaEndController {
       );
     }
 
-    return subareaEndModelAndView(correctionPosition, new SubareaEndForm(), subareaOptions);
+    return subareaEndModelAndView(correctionPosition, new SubareaEndForm(), subareaOptions, addChangeUrl(correctionPosition));
   }
 
   @PostMapping
@@ -68,8 +69,8 @@ public class LicencePositionSubareaEndController {
     var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareas(correctionPosition);
     var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
 
-    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet())) {
-      return subareaEndModelAndView(correctionPosition, form, subareaOptions);
+    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet(), correctionPosition, null)) {
+      return subareaEndModelAndView(correctionPosition, form, subareaOptions, addChangeUrl(correctionPosition));
     }
 
     subareaEndCorrectionService.commitSubareaEnd(
@@ -81,16 +82,70 @@ public class LicencePositionSubareaEndController {
     return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correctionPosition);
   }
 
+  @GetMapping("/{changeId}")
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView renderCorrectAddedChange(
+      CorrectionPosition correctionPosition,
+      @PathVariable String changeId
+  ) {
+    var addedSubareaEnd = subareaEndCorrectionService.getAddedSubareaEnd(correctionPosition, changeId);
+    var subareaOptions = SubareaOption.toOptionMap(
+        subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, changeId)
+    );
+
+    return subareaEndModelAndView(
+        correctionPosition,
+        SubareaEndForm.from(addedSubareaEnd),
+        subareaOptions,
+        LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
+    );
+  }
+
+  @PostMapping("/{changeId}")
+  @LicencePositionIsNotRemovedInCorrection
+  ModelAndView submitCorrectAddedChange(
+      CorrectionPosition correctionPosition,
+      @PathVariable String changeId,
+      @ModelAttribute("form") SubareaEndForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, changeId);
+    var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
+
+    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet(), correctionPosition, changeId)) {
+      return subareaEndModelAndView(
+          correctionPosition,
+          form,
+          subareaOptions,
+          LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
+      );
+    }
+
+    subareaEndCorrectionService.correctAddedSubareaEnd(
+        correctionPosition,
+        changeId,
+        SubareaOption.findOrThrow(relinquishedSubareas, form.getSubarea())
+    );
+
+    NotificationBanner.newSuccessBannerWithHeader("Subarea end change corrected", redirectAttributes);
+    return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correctionPosition);
+  }
+
   private ModelAndView subareaEndModelAndView(
       CorrectionPosition correctionPosition,
       SubareaEndForm form,
-      Map<String, String> subareaOptions
+      Map<String, String> subareaOptions,
+      String backLinkUrl
   ) {
     return new ModelAndView("lms/licence/correction/change/subareaend/subareaEnd")
         .addObject("pageCaption", correctionPosition.correction().getLicence().getLicenceReference())
         .addObject("form", form)
         .addObject("subareaOptions", subareaOptions)
-        .addObject("backLinkUrl",
-            ReverseRouter.route(on(LicencePositionAddChangeController.class).renderForPosition(correctionPosition)));
+        .addObject("backLinkUrl", backLinkUrl);
+  }
+
+  private static String addChangeUrl(CorrectionPosition correctionPosition) {
+    return ReverseRouter.route(on(LicencePositionAddChangeController.class).renderForPosition(correctionPosition));
   }
 }

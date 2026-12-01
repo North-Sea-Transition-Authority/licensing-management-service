@@ -150,14 +150,22 @@ public class LicencePositionSpatialService {
       LicencePositionStagedPayload licencePositionStagedPayload,
       String changeId
   ) {
-    var licencePositionId = licencePositionStagedPayload.getPositionId();
+    return getStateAtEndOfPositionWithoutChange(
+        licencePositionStagedPayload.getLicenceCorrection(),
+        licencePositionStagedPayload.getPositionId(),
+        changeId
+    );
+  }
+
+  public LicencePositionState getStateAtEndOfPositionWithoutChange(
+      LicenceCorrection licenceCorrection,
+      UUID licencePositionId,
+      String changeId
+  ) {
     var state = LicencePositionState.EMPTY;
 
     var changes = getChangesGoingIntoChange(
-        chronologicalPositionService.getCorrectedChronologicalPositions(
-            licencePositionStagedPayload.getLicenceCorrection(),
-            licencePositionId
-        ),
+        chronologicalPositionService.getCorrectedChronologicalPositions(licenceCorrection, licencePositionId),
         licencePositionId,
         null
     );

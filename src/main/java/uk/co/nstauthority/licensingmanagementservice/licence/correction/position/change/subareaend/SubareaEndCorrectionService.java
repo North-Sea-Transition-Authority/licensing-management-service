@@ -1,5 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend;
 
+import static uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation.subareaEndOperation;
+
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -7,17 +9,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.co.fivium.gisframework.feature.Feature;
 import uk.co.fivium.gisframework.feature.FeatureService;
+import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.LicencePositionPayload;
 
 @Service
 public class SubareaEndCorrectionService {
@@ -54,12 +59,7 @@ public class SubareaEndCorrectionService {
       CorrectionPosition correctionPosition,
       SubareaOption option
   ) {
-    List<List<SubareaEndOperation>> operationsPerChange = List.of(List.of(
-        LicenceOperation.newSubareaEndOperation()
-            .withBlockFeatureId(option.feature().getId())
-            .withEndedSubarea(option.subarea())
-            .build()
-    ));
+    List<List<SubareaEndOperation>> operationsPerChange = List.of(List.of(subareaEndOperation(option)));
 
     switch (correctionPosition) {
       case CorrectionPosition.Executed(LicenceCorrection correction, LicencePosition licencePosition) ->
@@ -74,13 +74,64 @@ public class SubareaEndCorrectionService {
     }
   }
 
+  SubareaEndOperation getAddedSubareaEnd(
+      CorrectionPosition correctionPosition,
+      String changeId
+  ) {
+    var stagedChange = licencePositionStagedPayloadService
+        .getStagedChangeOrThrow(getPositionStagedPayloadOrThrow(correctionPosition), changeId);
+
+    return licencePositionStagedPayloadService.findStagedChangeOperation(stagedChange, SubareaEndOperation.class)
+        .orElseThrow(() -> new LmsEntityNotFoundException("subarea end change", changeId));
+  }
+
+  @Transactional
+  public void correctAddedSubareaEnd(
+      CorrectionPosition correctionPosition,
+      String changeId,
+      SubareaOption option
+  ) {
+    var positionStagedPayload = getPositionStagedPayloadOrThrow(correctionPosition);
+    var stagedChange = licencePositionStagedPayloadService.getStagedChangeOrThrow(positionStagedPayload, changeId);
+    if (!LicencePositionChangeOperationUtil.containsOperation(stagedChange, SubareaEndOperation.class)) {
+      throw new LmsEntityNotFoundException("subarea end change", changeId);
+    }
+
+    var payload = positionStagedPayload.getPayload();
+    var changes = payload.changes().stream()
+        .map(change -> stagedChange.equals(change)
+            ? LicencePositionChangeOperationUtil.rebuildKeepingChangeId(change, subareaEndOperation(option))
+            : change)
+        .toList();
+
+    positionStagedPayload.setPayload(LicencePositionPayload.withChanges(payload, changes));
+    licencePositionStagedPayloadService.save(positionStagedPayload);
+  }
+
   /**
    * The subareas relinquished by a partial surrender that are still not ended at the end of the position.
    */
   List<SubareaOption> getRelinquishedSubareas(CorrectionPosition correctionPosition) {
-    var blockFeatureIdToRelinquishedSubareas = licencePositionSpatialService
-        .getStateGoingIntoChange(correctionPosition.correction(), correctionPosition.positionId(), null)
-        .blockFeatureIdToRelinquishedSubareas();
+    return toSubareaOptions(licencePositionSpatialService.getStateGoingIntoChange(
+        correctionPosition.correction(),
+        correctionPosition.positionId(),
+        null
+    ));
+  }
+
+  List<SubareaOption> getRelinquishedSubareasWithoutChange(
+      CorrectionPosition correctionPosition,
+      String changeId
+  ) {
+    return toSubareaOptions(licencePositionSpatialService.getStateAtEndOfPositionWithoutChange(
+        correctionPosition.correction(),
+        correctionPosition.positionId(),
+        changeId
+    ));
+  }
+
+  private List<SubareaOption> toSubareaOptions(LicencePositionState state) {
+    var blockFeatureIdToRelinquishedSubareas = state.blockFeatureIdToRelinquishedSubareas();
 
     if (blockFeatureIdToRelinquishedSubareas.isEmpty()) {
       return List.of();
@@ -94,5 +145,12 @@ public class SubareaEndCorrectionService {
         .flatMap(blockAndSubareas -> blockAndSubareas.getValue().stream()
             .map(subarea -> new SubareaOption(blockFeatureIdToFeature.get(blockAndSubareas.getKey()), subarea)))
         .toList();
+  }
+
+  private LicencePositionStagedPayload getPositionStagedPayloadOrThrow(CorrectionPosition correctionPosition) {
+    return correctionStagedPayloadService.findPositionStagedPayload(correctionPosition)
+        .orElseThrow(() -> new LmsEntityNotFoundException(
+            "No position staged payload for position %s".formatted(correctionPosition.positionId())
+        ));
   }
 }

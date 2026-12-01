@@ -21,10 +21,12 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.tasklist.PartialSurrenderTaskListController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.setequity.LicencePositionSetEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subarea.review.SubareaChangeReviewController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.LicencePositionSubareaEndController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.changeorder.CorrectChangeOrderController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.correctchangetypeposition.CorrectPositionChangeTypeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.VisibleLicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
@@ -75,6 +77,10 @@ class ChangeViewUrlsFactoryTest {
   private static final UUID SUBAREA_BLOCK_FEATURE_ID = UUID.randomUUID();
   private static final VisibleLicenceOperation SUBAREA =
       LicenceOperation.newSubAreaOperation().withBlockFeatureId(SUBAREA_BLOCK_FEATURE_ID).build();
+  private static final VisibleLicenceOperation SUBAREA_END = LicenceOperation.newSubareaEndOperation()
+      .withBlockFeatureId(SUBAREA_BLOCK_FEATURE_ID)
+      .withEndedSubarea(new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"))
+      .build();
   private static final VisibleLicenceOperation LICENSEE = LicenceOperation.newLicenseeOperation().build();
   private static final VisibleLicenceOperation STORAGE_OPERATOR =
       LicenceOperation.newStorageOperatorOperation().withOperator(1).build();
@@ -247,6 +253,11 @@ class ChangeViewUrlsFactoryTest {
     var subareaCorrecting = ReverseRouter.route(on(SubareaChangeReviewController.class)
         .renderLiveReview(CORRECTION, LICENCE_POSITION, CHANGE_ENTITY, null));
 
+    var subareaEndAdded = ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+        .renderCorrectAddedChange(STAGED_POSITION, CHANGE_ID.toString()));
+    var subareaEndExecuted = ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+        .renderCorrectAddedChange(EXECUTED_CORRECTION_POSITION, CHANGE_ID.toString()));
+
     return Stream.of(
         Arguments.of("administrator, live", ADMINISTRATOR, EXECUTED_POSITION, live,
             adminCorrecting, remove, null, null, null),
@@ -342,7 +353,20 @@ class ChangeViewUrlsFactoryTest {
             subareaCorrect, null, undo, null, subareaCorrect),
         Arguments.of("subarea, moved to added position", SUBAREA, ADDED_POSITION, operationsUpdated,
             subareaCorrect, null, undo, null, subareaCorrect),
-
+        Arguments.of("subarea end, live", SUBAREA_END, EXECUTED_POSITION, live,
+            null, null, null, null, null),
+        Arguments.of("subarea end, added", SUBAREA_END, EXECUTED_POSITION, added,
+            subareaEndExecuted, null, null, null, null),
+        Arguments.of("subarea end, operations updated", SUBAREA_END, EXECUTED_POSITION, operationsUpdated,
+            null, null, null, null, null),
+        Arguments.of("subarea end, order updated", SUBAREA_END, EXECUTED_POSITION, orderUpdated,
+            null, null, null, null, null),
+        Arguments.of("subarea end, removed", SUBAREA_END, EXECUTED_POSITION, removed,
+            null, null, null, null, null),
+        Arguments.of("subarea end, added position", SUBAREA_END, ADDED_POSITION, added,
+            subareaEndAdded, null, null, null, null),
+        Arguments.of("subarea end, moved to added position", SUBAREA_END, ADDED_POSITION, operationsUpdated,
+            null, null, null, null, null),
         Arguments.of("exploration operator, live", EXPLORATION_OPERATOR, EXECUTED_POSITION, live,
             explorationOperatorCorrecting, remove, null, null, null),
         Arguments.of("exploration operator, added", EXPLORATION_OPERATOR, EXECUTED_POSITION, added,

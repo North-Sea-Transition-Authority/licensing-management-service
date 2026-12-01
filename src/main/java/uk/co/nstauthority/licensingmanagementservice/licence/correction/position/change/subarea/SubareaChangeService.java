@@ -180,7 +180,7 @@ public class SubareaChangeService {
     var payload = positionStagedPayload.getPayload();
     var changes = payload.changes().stream()
         .map(stagedChange -> stagedChange.changeId().equals(change.changeId())
-            ? rebuildKeepingChangeId(stagedChange, completedOperation)
+            ? LicencePositionChangeOperationUtil.rebuildKeepingChangeId(stagedChange, completedOperation)
             : stagedChange)
         .toList();
     positionStagedPayload.setPayload(LicencePositionPayload.withChanges(payload, changes));
@@ -220,16 +220,6 @@ public class SubareaChangeService {
     return subareas.stream()
         .filter(subarea -> featureIds.contains(subarea.featureId()))
         .toList();
-  }
-
-  private static LicencePositionChangeType rebuildKeepingChangeId(
-      LicencePositionChangeType change,
-      LicenceOperation operation
-  ) {
-    var rebuiltChange = LicencePositionChangeOperationUtil.rebuildWith(change, operation);
-    return rebuiltChange instanceof AddChange addChange
-        ? new AddChange(change.changeId(), addChange.changeOrder(), addChange.operations())
-        : rebuiltChange;
   }
 
   public LicencePositionChangeType getSubareaChangeOrThrow(

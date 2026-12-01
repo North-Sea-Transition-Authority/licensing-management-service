@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.action.ChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.LicencePositionSubareaEndController;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
@@ -68,7 +69,7 @@ public record SubareaEndOperation(
   @Nullable
   @Override
   public Class<? extends ChangeActionHandler> changeActionHandlerType() {
-    return null;
+    return SubareaEndChangeActionHandler.class;
   }
 
   @Override

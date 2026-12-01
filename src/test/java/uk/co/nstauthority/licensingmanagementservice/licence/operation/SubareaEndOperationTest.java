@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContextTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.ChangeUrlTarget;
@@ -228,7 +229,7 @@ class SubareaEndOperationTest {
   void changeActionHandlerType() {
     var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
 
-    assertThat(operation.changeActionHandlerType()).isNull();
+    assertThat(operation.changeActionHandlerType()).isEqualTo(SubareaEndChangeActionHandler.class);
   }
 
   @Test

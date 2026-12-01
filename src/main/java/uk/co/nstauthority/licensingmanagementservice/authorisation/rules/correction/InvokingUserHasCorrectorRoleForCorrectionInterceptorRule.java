@@ -11,13 +11,14 @@ import org.springframework.stereotype.Component;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleResult;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRuleOrder;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
 
 @Component
-@Order(8)
+@Order(AccessInterceptorRuleOrder.ENTITY_ACCESS)
 public class InvokingUserHasCorrectorRoleForCorrectionInterceptorRule implements AccessInterceptorRule {
 
   private final LicenceCorrectionService licenceCorrectionService;

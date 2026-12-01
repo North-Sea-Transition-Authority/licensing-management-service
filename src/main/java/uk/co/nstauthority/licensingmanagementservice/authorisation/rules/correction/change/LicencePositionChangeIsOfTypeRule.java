@@ -11,11 +11,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleResult;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRuleOrder;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
 
 @Component
-@Order(10)
+@Order(AccessInterceptorRuleOrder.ENTITY_STATE)
 public class LicencePositionChangeIsOfTypeRule implements AccessInterceptorRule {
 
   private final LicencePositionChangeService licencePositionChangeService;

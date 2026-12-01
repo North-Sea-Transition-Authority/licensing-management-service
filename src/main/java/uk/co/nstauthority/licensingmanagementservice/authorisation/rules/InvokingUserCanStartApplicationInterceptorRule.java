@@ -12,7 +12,7 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleR
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 
 @Component
-@Order(6)
+@Order(AccessInterceptorRuleOrder.USER_PERMISSION)
 public class InvokingUserCanStartApplicationInterceptorRule implements AccessInterceptorRule {
 
   private final IndustryRoleService industryRoleService;

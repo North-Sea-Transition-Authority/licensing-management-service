@@ -19,7 +19,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @Component
-@Order(2)
+@Order(AccessInterceptorRuleOrder.USER_PERMISSION)
 public class HasRoleInStaticTeamInterceptorRule implements AccessInterceptorRule {
 
   private final TeamQueryService teamQueryService;

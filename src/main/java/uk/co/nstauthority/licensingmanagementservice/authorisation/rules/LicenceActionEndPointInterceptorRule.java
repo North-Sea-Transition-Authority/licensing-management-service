@@ -23,7 +23,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.LicenceActionService;
 
 @Component
-@Order(3)
+@Order(AccessInterceptorRuleOrder.ENTITY_STATE)
 public class LicenceActionEndPointInterceptorRule implements AccessInterceptorRule {
 
   private final UserDetailService userDetailService;

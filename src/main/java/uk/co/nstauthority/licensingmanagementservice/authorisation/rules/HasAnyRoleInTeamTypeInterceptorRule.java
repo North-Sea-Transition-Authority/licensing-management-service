@@ -17,7 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 import uk.co.nstauthority.licensingmanagementservice.teams.management.TeamManagementService;
 
 @Component
-@Order(1)
+@Order(AccessInterceptorRuleOrder.USER_PERMISSION)
 public class HasAnyRoleInTeamTypeInterceptorRule implements AccessInterceptorRule {
 
   private final TeamManagementService teamManagementService;

@@ -11,7 +11,7 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaItemViewService;
 
 @Component
-@Order(10)
+@Order(AccessInterceptorRuleOrder.AFTER_ACCESS_CHECKS)
 public class LogWorkAreaItemViewInterceptorRule implements AccessInterceptorRule {
 
   private final WorkAreaItemViewService workAreaItemViewService;

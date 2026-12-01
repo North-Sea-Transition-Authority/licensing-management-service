@@ -16,9 +16,15 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Controller;
 import uk.co.fivium.digitalenummaterialisationlibrary.enummaterialisation.MaterialisableEnum;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRuleOrder;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatus;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
@@ -100,4 +106,34 @@ class TestArchUnitRules {
       .that().areDeclaredInClassesThat(ArchUnitUtils.isCorrectionController())
       .and().areDeclaredInClassesThat(DescribedPredicate.not(isExemptReadOnlyController))
       .should().notBeAnnotatedWith(CorrectionHasStatus.class);
+
+  private static final Set<Integer> ACCESS_INTERCEPTOR_RULE_ORDERS = Arrays.stream(AccessInterceptorRuleOrder.class.getFields())
+      .filter(field -> Modifier.isStatic(field.getModifiers()))
+      .map(field -> {
+        try {
+          return field.getInt(null);
+        } catch (IllegalAccessException e) {
+          throw new IllegalStateException(e);
+        }
+      })
+      .collect(Collectors.toSet());
+
+  @ArchTest
+  public static final ArchRule accessInterceptorRulesUseAnOrderBand = classes()
+      .that().implement(AccessInterceptorRule.class)
+      .and().areNotInterfaces()
+      .and(DescribedPredicate.describe("production classes", ArchUnitUtils::isProductionClass))
+      .should(new ArchCondition<>("be annotated with @Order using an AccessInterceptorRuleOrder value") {
+        @Override
+        public void check(JavaClass javaClass, ConditionEvents events) {
+          var hasBandOrder = javaClass.tryGetAnnotationOfType(Order.class)
+              .map(order -> ACCESS_INTERCEPTOR_RULE_ORDERS.contains(order.value()))
+              .orElse(false);
+          if (!hasBandOrder) {
+            events.add(SimpleConditionEvent.violated(javaClass,
+                "%s must be annotated with @Order using an AccessInterceptorRuleOrder value"
+                    .formatted(javaClass.getName())));
+          }
+        }
+      });
 }

@@ -10,11 +10,12 @@ import org.springframework.stereotype.Component;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleResult;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRuleOrder;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 
 @Component
-@Order(8)
+@Order(AccessInterceptorRuleOrder.ENTITY_ACCESS)
 public class InvokingUserCanViewCorrectionInterceptorRule implements AccessInterceptorRule {
 
   private final LicenceCorrectionService licenceCorrectionService;

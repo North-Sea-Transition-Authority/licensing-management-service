@@ -6,6 +6,7 @@ public enum CaseEventType implements Displayable {
   APPLICATION_SUBMITTED("Application submitted"),
   APPLICATION_UPDATE_REQUESTED("Application update requested"),
   APPLICATION_UPDATE_SUBMITTED("Application update submitted"),
+  FURTHER_INFORMATION_REQUESTED("Further information requested"),
   CASE_NOTE_ADDED("Case note added"),
   DECISION_RECORDED("Decision recorded"),
   DRAFT_DECISION_STARTED("Draft decision started"),

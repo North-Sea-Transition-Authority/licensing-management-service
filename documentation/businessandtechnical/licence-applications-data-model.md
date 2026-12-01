@@ -1087,10 +1087,13 @@ submitted in the calendar year, so it is effectively a count of distinct applica
 The regulator's request form asks whether the request is an application update or a further
 information request. The choice is not stored. Choosing an application update does everything
 in §11.1.1. Choosing a further information request does **none** of it: no new
-`application_details` row is inserted, no child rows or files are copied and no case event is
-recorded. The application stays at the version and status it already had. The only thing
-written is one row in `further_information_requests`, and a "Further information request"
-email is sent. It goes to the same recipients as the "Application update requested" email
+`application_details` row is inserted and no child rows or files are copied. The application
+stays at the version and status it already had. What is written is one row in
+`further_information_requests` and a "Further information requested" case event
+(`case_events.event_type = 'FURTHER_INFORMATION_REQUESTED'`), attributed to the requesting
+user and recorded against the application like the update requested event, with its own
+payload type (holding the deadline and the reason, shown on the case event card as "Request deadline" and
+"Request reason"). No case note is created. A "Further information request" email is also sent. It goes to the same recipients as the "Application update requested" email
 (§11.1.1: the responsible organisation's application submitters and the licence contact,
 de-duplicated, with the same handling of a missing group, no recipients or a failed send) and
 carries the deadline and reason of the request. The email is not recorded in the database

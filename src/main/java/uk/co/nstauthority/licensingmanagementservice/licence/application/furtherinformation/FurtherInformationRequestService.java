@@ -3,6 +3,9 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application.furthe
 import jakarta.transaction.Transactional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationRequestedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
@@ -11,25 +14,36 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.request
 public class FurtherInformationRequestService {
 
   private final FurtherInformationRequestRepository furtherInformationRequestRepository;
+  private final CaseEventService caseEventService;
   private final RequestUpdateEmailService requestUpdateEmailService;
 
   FurtherInformationRequestService(
       FurtherInformationRequestRepository furtherInformationRequestRepository,
+      CaseEventService caseEventService,
       RequestUpdateEmailService requestUpdateEmailService
   ) {
     this.furtherInformationRequestRepository = furtherInformationRequestRepository;
+    this.caseEventService = caseEventService;
     this.requestUpdateEmailService = requestUpdateEmailService;
   }
 
   @Transactional
   public FurtherInformationRequest createRequest(ApplicationDetail applicationDetail, RequestUpdateForm form) {
+    var application = applicationDetail.getApplication();
+
     var request = new FurtherInformationRequest();
-    request.setApplicationId(applicationDetail.getApplication().getId());
+    request.setApplicationId(application.getId());
     request.setStatus(FurtherInformationRequestStatus.OPEN);
     form.getUpdateDeadlineDate().getAsLocalDate().ifPresent(request::setDeadlineDate);
     request.setRequestReason(form.getUpdateReason());
 
     var savedRequest = furtherInformationRequestRepository.save(request);
+
+    caseEventService.recordCaseEvent(
+        CaseEventType.FURTHER_INFORMATION_REQUESTED,
+        application,
+        new FurtherInformationRequestedPayload(savedRequest.getDeadlineDate(), savedRequest.getRequestReason())
+    );
 
     requestUpdateEmailService.sendFurtherInformationRequestedEmails(applicationDetail, savedRequest);
 

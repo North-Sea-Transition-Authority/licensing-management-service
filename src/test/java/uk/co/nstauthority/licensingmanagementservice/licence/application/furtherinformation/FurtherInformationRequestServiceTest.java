@@ -14,6 +14,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationRequestedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.UpdateRequestType;
@@ -29,13 +32,16 @@ class FurtherInformationRequestServiceTest {
   private FurtherInformationRequestRepository repository;
 
   @Mock
+  private CaseEventService caseEventService;
+
+  @Mock
   private RequestUpdateEmailService requestUpdateEmailService;
 
   @InjectMocks
   private FurtherInformationRequestService service;
 
   @Test
-  void createRequest_savesOpenRequestAndSendsEmail() {
+  void createRequest_savesOpenRequestRecordsCaseEventAndSendsEmail() {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
@@ -59,6 +65,11 @@ class FurtherInformationRequestServiceTest {
     expected.setRequestReason(REASON);
 
     assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expected);
+    verify(caseEventService).recordCaseEvent(
+        CaseEventType.FURTHER_INFORMATION_REQUESTED,
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        new FurtherInformationRequestedPayload(DEADLINE, REASON)
+    );
     verify(requestUpdateEmailService).sendFurtherInformationRequestedEmails(applicationDetail, captor.getValue());
   }
 }

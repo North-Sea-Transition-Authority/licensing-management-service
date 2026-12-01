@@ -11,13 +11,13 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
@@ -445,9 +445,12 @@ public class CrossLicenceEventTrackerService {
         .stream()
         .collect(Collectors.partitioningBy(eventCache -> eventCache.getEventType() == ScheduleEventType.AREA));
 
+    // More than one row can share an original_event_id: the application refresh forks a row per competing
+    // application. Every such row is kept and given the schedule's data, each keeping its own application columns.
     var existingEventCaches = eventCachesByIsAreaEvent.get(false)
         .stream()
-        .collect(StreamUtil.toLinkedHashMap(LicenceEventCache::getOriginalEventId, Function.identity()));
+        .filter(eventCache -> eventCache.getOriginalEventId() != null)
+        .collect(Collectors.groupingBy(LicenceEventCache::getOriginalEventId, LinkedHashMap::new, Collectors.toList()));
 
     var terms = licenceScheduleTermService.getTermsByLicenceScheduleDetail(licenceScheduleDetail);
     var phases = licenceSchedulePhaseService.getPhasesByLicenceScheduleDetail(licenceScheduleDetail);
@@ -647,11 +650,18 @@ public class CrossLicenceEventTrackerService {
     return newEventCache;
   }
 
+  private List<LicenceEventCache> getEventCachesToCreateOrUpdate(
+      UUID originalEventId,
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
+  ) {
+    return existingEventCaches.getOrDefault(originalEventId, List.of(new LicenceEventCache()));
+  }
+
   private void refreshLicenceTerms(
       Licence licence,
       List<LicenceScheduleTerm> terms,
       List<LicenceSchedulePhase> phases,
-      Map<UUID, LicenceEventCache> existingEventCaches
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
   ) {
     var termIdsWithPhases = phases.stream()
         .map(LicenceSchedulePhase::getLicenceScheduleTerm)
@@ -662,81 +672,86 @@ public class CrossLicenceEventTrackerService {
 
     var termsToAdd = terms.stream()
         .filter(term -> !termIdsWithPhases.contains(term.getId()))
-        .map(term -> createOrUpdateEventCacheForTerm(licence, term, terms, existingEventCaches))
+        .flatMap(term -> createOrUpdateEventCachesForTerm(licence, term, terms, existingEventCaches).stream())
         .toList();
 
     licenceEventCacheRepository.saveAll(termsToAdd);
 
     // A term that has gained phases since it was last cached should no longer have its own term-level
-    // row - the phases now cover that transition individually. Remove any such now-stale cache entry.
+    // rows - the phases now cover that transition individually. Remove every such now-stale cache entry,
+    // including any forked for a competing application.
     var staleTermCaches = terms.stream()
         .filter(term -> termIdsWithPhases.contains(term.getId()))
-        .map(term -> existingEventCaches.get(term.getOriginalEventId()))
-        .filter(cache -> cache != null && cache.getEventType() == ScheduleEventType.TERM)
+        .flatMap(term -> existingEventCaches.getOrDefault(term.getOriginalEventId(), List.of()).stream())
+        .filter(cache -> cache.getEventType() == ScheduleEventType.TERM)
         .toList();
 
     licenceEventCacheRepository.deleteAll(staleTermCaches);
   }
 
-  private LicenceEventCache createOrUpdateEventCacheForTerm(
+  private List<LicenceEventCache> createOrUpdateEventCachesForTerm(
       Licence licence,
       LicenceScheduleTerm term,
       List<LicenceScheduleTerm> terms,
-      Map<UUID, LicenceEventCache> existingEventCaches
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
   ) {
     var nextTermIndex = terms.indexOf(term) + 1;
     var nextTermPhase = nextTermIndex < terms.size()
         ? terms.get(nextTermIndex).getTermType().getDisplayName()
         : "";
 
-    var cache = existingEventCaches.getOrDefault(term.getOriginalEventId(), new LicenceEventCache());
-    cache.setLicenceId(licence.getId());
-    cache.setLicenceReference(licence.getLicenceReference());
-    cache.setOriginalEventId(term.getOriginalEventId());
-    cache.setEventType(ScheduleEventType.TERM);
-    cache.setCurrentTermPhase(term.getTermType().getDisplayName());
-    cache.setNextTermPhase(nextTermPhase);
-    cache.setEventDate(term.getEndDate());
+    var caches = getEventCachesToCreateOrUpdate(term.getOriginalEventId(), existingEventCaches);
+    caches.forEach(cache -> {
+      cache.setLicenceId(licence.getId());
+      cache.setLicenceReference(licence.getLicenceReference());
+      cache.setOriginalEventId(term.getOriginalEventId());
+      cache.setEventType(ScheduleEventType.TERM);
+      cache.setCurrentTermPhase(term.getTermType().getDisplayName());
+      cache.setNextTermPhase(nextTermPhase);
+      cache.setEventDate(term.getEndDate());
+    });
 
-    return cache;
+    return caches;
   }
 
   private void refreshLicencePhases(
       Licence licence,
       List<LicenceScheduleTerm> terms,
       List<LicenceSchedulePhase> phases,
-      Map<UUID, LicenceEventCache> existingEventCaches
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
   ) {
     phases.sort(Comparator.comparing(phase -> phase.getPhaseType().getDisplayOrder()));
 
     var phasesToAdd = phases.stream()
-        .map(phase -> createOrUpdateEventCacheForPhase(licence, phase, terms, phases, existingEventCaches))
+        .flatMap(phase -> createOrUpdateEventCachesForPhase(licence, phase, terms, phases, existingEventCaches).stream())
         .toList();
 
     licenceEventCacheRepository.saveAll(phasesToAdd);
   }
 
-  private LicenceEventCache createOrUpdateEventCacheForPhase(
+  private List<LicenceEventCache> createOrUpdateEventCachesForPhase(
       Licence licence,
       LicenceSchedulePhase phase,
       List<LicenceScheduleTerm> terms,
       List<LicenceSchedulePhase> phases,
-      Map<UUID, LicenceEventCache> existingEventCaches
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
   ) {
     var nextTermPhase = getNextPhaseInSameTerm(phase, phases)
         .map(nextPhase -> nextPhase.getPhaseType().getDisplayName())
         .orElseGet(() -> getNextTermDisplayName(terms, phase.getLicenceScheduleTerm().getId()));
 
-    var cache = existingEventCaches.getOrDefault(phase.getOriginalEventId(), new LicenceEventCache());
-    cache.setLicenceId(licence.getId());
-    cache.setLicenceReference(licence.getLicenceReference());
-    cache.setOriginalEventId(phase.getOriginalEventId());
-    cache.setEventType(ScheduleEventType.PHASE);
-    cache.setCurrentTermPhase(phase.getPhaseType().getDisplayName());
-    cache.setNextTermPhase(nextTermPhase);
-    cache.setEventDate(phase.getEndDate());
+    var caches = getEventCachesToCreateOrUpdate(phase.getOriginalEventId(), existingEventCaches);
+    caches.forEach(cache -> {
+      cache.setLicenceId(licence.getId());
+      cache.setLicenceReference(licence.getLicenceReference());
+      cache.setOriginalEventId(phase.getOriginalEventId());
+      cache.setEventType(ScheduleEventType.PHASE);
+      cache.setCurrentTermPhase(phase.getPhaseType().getDisplayName());
+      cache.setNextTermPhase(nextTermPhase);
+      cache.setEventDate(phase.getEndDate());
+    });
 
-    return cache;
+    return caches;
   }
 
   private void refreshWorkProgrammeActivities(
@@ -744,36 +759,48 @@ public class CrossLicenceEventTrackerService {
       List<WorkProgrammeActivity> workProgrammeActivities,
       List<LicenceScheduleTerm> terms,
       List<LicenceSchedulePhase> phases,
-      Map<UUID, LicenceEventCache> existingEventCaches
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
   ) {
     var activitiesToAdd = workProgrammeActivities.stream()
-        .map(activity -> createOrUpdateEventCacheForActivity(licence, activity, terms, phases, existingEventCaches))
+        .flatMap(activity ->
+            createOrUpdateEventCachesForActivity(licence, activity, terms, phases, existingEventCaches).stream()
+        )
         .toList();
 
     licenceEventCacheRepository.saveAll(activitiesToAdd);
   }
 
-  private LicenceEventCache createOrUpdateEventCacheForActivity(
+  private List<LicenceEventCache> createOrUpdateEventCachesForActivity(
       Licence licence,
       WorkProgrammeActivity workProgrammeActivity,
       List<LicenceScheduleTerm> terms,
       List<LicenceSchedulePhase> phases,
-      Map<UUID, LicenceEventCache> existingEventCaches
+      Map<UUID, List<LicenceEventCache>> existingEventCaches
   ) {
-    var cache = existingEventCaches.getOrDefault(workProgrammeActivity.getOriginalEventId(), new LicenceEventCache());
-    cache.setLicenceId(licence.getId());
-    cache.setLicenceReference(licence.getLicenceReference());
-    cache.setOriginalEventId(workProgrammeActivity.getOriginalEventId());
-    cache.setEventType(ScheduleEventType.WORK_PROGRAMME_ACTIVITY);
-    cache.setActivityType(workProgrammeActivity.getCategoryString());
-    cache.setEventDate(getWorkProgrammeActivityDate(workProgrammeActivity));
+    var isTiedToTermOrPhase = !workProgrammeActivity.getDateOption().equals(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    var currentTermPhase = isTiedToTermOrPhase
+        ? getWorkProgrammeActivityCurrentTermPhase(workProgrammeActivity)
+        : null;
+    var nextTermPhase = isTiedToTermOrPhase
+        ? getWorkProgrammeActivityNextTermPhase(workProgrammeActivity, terms, phases)
+        : null;
 
-    if (!workProgrammeActivity.getDateOption().equals(WorkProgrammeActivityDateOption.RELATIVE_DATE)) {
-      cache.setCurrentTermPhase(getWorkProgrammeActivityCurrentTermPhase(workProgrammeActivity));
-      cache.setNextTermPhase(getWorkProgrammeActivityNextTermPhase(workProgrammeActivity, terms, phases));
-    }
+    var caches = getEventCachesToCreateOrUpdate(workProgrammeActivity.getOriginalEventId(), existingEventCaches);
+    caches.forEach(cache -> {
+      cache.setLicenceId(licence.getId());
+      cache.setLicenceReference(licence.getLicenceReference());
+      cache.setOriginalEventId(workProgrammeActivity.getOriginalEventId());
+      cache.setEventType(ScheduleEventType.WORK_PROGRAMME_ACTIVITY);
+      cache.setActivityType(workProgrammeActivity.getCategoryString());
+      cache.setEventDate(getWorkProgrammeActivityDate(workProgrammeActivity));
 
-    return cache;
+      if (isTiedToTermOrPhase) {
+        cache.setCurrentTermPhase(currentTermPhase);
+        cache.setNextTermPhase(nextTermPhase);
+      }
+    });
+
+    return caches;
   }
 
   private LocalDate getWorkProgrammeActivityDate(WorkProgrammeActivity workProgrammeActivity) {

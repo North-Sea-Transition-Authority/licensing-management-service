@@ -212,6 +212,92 @@ class CrossLicenceEventTrackerServiceTest {
   }
 
   @Test
+  void refreshScheduleCache_whenTermGainsPhasesWithForkedRows_thenEveryStaleTermLevelCacheIsDeleted() {
+    var licence = LicenceTestUtil.builder().withId(100).withLicenceReference("P 111").build();
+    var licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
+        LicenceScheduleTestUtil.createLicenceSchedule(licence)
+    );
+
+    var initialTerm = buildTerm(TermType.INITIAL, LocalDate.of(2030, Month.JANUARY, 1));
+    var phaseA = buildPhase(initialTerm, PhaseType.PHASE_A, LocalDate.of(2027, Month.JANUARY, 1));
+
+    var firstStaleTermCache = buildForkedEventCache(
+        initialTerm.getOriginalEventId(), ScheduleEventType.TERM, UUID.randomUUID(), 111L
+    );
+    var secondStaleTermCache = buildForkedEventCache(
+        initialTerm.getOriginalEventId(), ScheduleEventType.TERM, UUID.randomUUID(), 222L
+    );
+
+    when(licenceEventCacheRepository.getAllByLicenceId(licence.getId()))
+        .thenReturn(List.of(firstStaleTermCache, secondStaleTermCache));
+    when(licenceScheduleTermService.getTermsByLicenceScheduleDetail(licenceScheduleDetail))
+        .thenReturn(new ArrayList<>(List.of(initialTerm)));
+    when(licenceSchedulePhaseService.getPhasesByLicenceScheduleDetail(licenceScheduleDetail))
+        .thenReturn(new ArrayList<>(List.of(phaseA)));
+    when(workProgrammeActivityService.getWorkProgrammeActivities(licenceScheduleDetail)).thenReturn(List.of());
+
+    crossLicenceEventTrackerService.refreshScheduleCache(licenceScheduleDetail);
+
+    verify(licenceEventCacheRepository).deleteAll(List.of(firstStaleTermCache, secondStaleTermCache));
+  }
+
+  @Test
+  void refreshScheduleCache_whenActivityForkedForCompetingApplications_thenUpdatesEveryRowKeepingApplicationColumns() {
+    var licence = LicenceTestUtil.builder().withId(100).withLicenceReference("P 111").build();
+    var licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
+        LicenceScheduleTestUtil.createLicenceSchedule(licence)
+    );
+
+    var initialTerm = buildTerm(TermType.INITIAL, LocalDate.of(2030, Month.JANUARY, 1));
+    var activity = buildWorkProgrammeActivity(
+        WorkProgrammeActivityCategory.DRILL_WELL, null, WorkProgrammeActivityDateOption.WITHIN_A_TERM, initialTerm, null, null
+    );
+
+    var firstApplicationId = UUID.randomUUID();
+    var secondApplicationId = UUID.randomUUID();
+    var firstForkedCache = buildForkedEventCache(
+        activity.getOriginalEventId(), ScheduleEventType.WORK_PROGRAMME_ACTIVITY, firstApplicationId, 111L
+    );
+    var secondForkedCache = buildForkedEventCache(
+        activity.getOriginalEventId(), ScheduleEventType.WORK_PROGRAMME_ACTIVITY, secondApplicationId, 222L
+    );
+
+    when(licenceEventCacheRepository.getAllByLicenceId(licence.getId()))
+        .thenReturn(List.of(firstForkedCache, secondForkedCache));
+    when(licenceScheduleTermService.getTermsByLicenceScheduleDetail(licenceScheduleDetail))
+        .thenReturn(new ArrayList<>(List.of(initialTerm)));
+    when(licenceSchedulePhaseService.getPhasesByLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(new ArrayList<>());
+    when(workProgrammeActivityService.getWorkProgrammeActivities(licenceScheduleDetail)).thenReturn(List.of(activity));
+
+    crossLicenceEventTrackerService.refreshScheduleCache(licenceScheduleDetail);
+
+    verify(licenceEventCacheRepository, times(4)).saveAll(eventCacheListCaptor.capture());
+    var savedActivityCaches = eventCacheListCaptor.getAllValues().get(2);
+
+    var firstExpectedCache = buildExpectedActivityEventCache(
+        licence, activity.getOriginalEventId(), WorkProgrammeActivityCategory.DRILL_WELL.getDisplayName(),
+        initialTerm.getEndDate(), "Initial Term", ""
+    );
+    firstExpectedCache.setId(firstForkedCache.getId());
+    firstExpectedCache.setApplicationId(firstApplicationId);
+    firstExpectedCache.setApplicationType(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+    firstExpectedCache.setStewardWuaId(111L);
+
+    var secondExpectedCache = buildExpectedActivityEventCache(
+        licence, activity.getOriginalEventId(), WorkProgrammeActivityCategory.DRILL_WELL.getDisplayName(),
+        initialTerm.getEndDate(), "Initial Term", ""
+    );
+    secondExpectedCache.setId(secondForkedCache.getId());
+    secondExpectedCache.setApplicationId(secondApplicationId);
+    secondExpectedCache.setApplicationType(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+    secondExpectedCache.setStewardWuaId(222L);
+
+    assertThat(savedActivityCaches)
+        .usingRecursiveFieldByFieldElementComparator()
+        .containsExactly(firstExpectedCache, secondExpectedCache);
+  }
+
+  @Test
   void refreshScheduleCache_whenPhaseIsFollowedByAnotherPhaseInSameTerm_thenNextTermPhaseIsThatPhase() {
     var licence = LicenceTestUtil.builder().withId(100).withLicenceReference("P 111").build();
     var licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
@@ -871,6 +957,28 @@ class CrossLicenceEventTrackerServiceTest {
     var eventCache = new LicenceEventCache();
     eventCache.setId(UUID.randomUUID());
     eventCache.setEventType(ScheduleEventType.AREA);
+    return eventCache;
+  }
+
+  private LicenceEventCache buildForkedEventCache(
+      UUID originalEventId,
+      ScheduleEventType eventType,
+      UUID applicationId,
+      Long stewardWuaId
+  ) {
+    var eventCache = new LicenceEventCache();
+    eventCache.setId(UUID.randomUUID());
+    eventCache.setLicenceId(100);
+    eventCache.setLicenceReference("P OLD");
+    eventCache.setOriginalEventId(originalEventId);
+    eventCache.setEventType(eventType);
+    eventCache.setCurrentTermPhase("Old Term");
+    eventCache.setNextTermPhase("Old Next Term");
+    eventCache.setActivityType("Old activity");
+    eventCache.setEventDate(LocalDate.of(2020, Month.JANUARY, 1));
+    eventCache.setApplicationId(applicationId);
+    eventCache.setApplicationType(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+    eventCache.setStewardWuaId(stewardWuaId);
     return eventCache;
   }
 

@@ -98,7 +98,8 @@ Rows are identified within a licence by `original_event_id` — that is the key 
 refresh matches on — but **no unique index enforces it**, and since §4.5 it is no longer just a
 theoretical gap: a term, phase or activity with more than one application currently targeting
 it will legitimately have more than one row sharing an `original_event_id`, one per
-application. Area event rows (`event_type` `AREA`) are the exception to identification by
+application. The schedule refresh treats all of them as the same event and updates every one
+(§4.2). Area event rows (`event_type` `AREA`) are the exception to identification by
 `original_event_id` altogether: theirs is always null, and they are replaced rather than matched
 (§4.6).
 
@@ -160,10 +161,25 @@ will show that application's data without any schedule apply happening in betwee
 
 ### 4.2 What the refresh writes
 
-The refresh loads every existing cache row for the licence, keys all but the area event rows by
+The refresh loads every existing cache row for the licence, groups all but the area event rows by
 `original_event_id`, and then for each term, phase and activity in the applied schedule either
-updates the matching row or inserts a new one. Area events are handled differently (§4.6). Four
-event types are written:
+updates **every** row with that `original_event_id` or, when there is none, inserts a new one.
+There is more than one matching row when the event has been forked for competing applications
+(§4.5); the refresh keeps all of them and inserts nothing extra. Area events are handled
+differently (§4.6).
+
+A term, phase or activity row with a null `original_event_id` is left out of that grouping and
+never matched, updated or deleted by the refresh. The service always writes `original_event_id`
+on those rows, so such a row is anomalous rather than something the refresh produces. (Area
+event rows always have a null `original_event_id`, but they are not grouped at all — §4.6.)
+
+An update rewrites the schedule-derived columns — `licence_id`, `licence_reference`,
+`event_type`, `current_term_phase`, `next_term_phase`, `event_date` and, for activities,
+`activity_type` — from the applied schedule, as set out below. It never writes
+`application_id`, `application_type` or `steward_wua_id`, so each forked row keeps the
+application it belongs to while showing the newly applied schedule's position and date.
+
+Four event types are written:
 
 | Cached | Row written for | `event_date` |
 |---|---|---|
@@ -173,8 +189,10 @@ event types are written:
 | Area events | **only area events with an `event_date`** (§4.6) | the area event's `event_date` |
 
 For work programme activities, `current_term_phase` and `next_term_phase` are populated **only
-when the activity is tied to a term or phase**. An activity with a relative date leaves both
-null, because it is not anchored to a position in the sequence.
+when the activity is tied to a term or phase**. An activity with a relative date does not
+write either, because it is not anchored to a position in the sequence: both are null on a row
+inserted for it, but a row that already held values — an activity once tied to a term or phase
+and since changed to a relative date — keeps the values it had.
 
 Rates, other schedule events and licence expiry are **never cached**, even though `event_type`
 has values for them (§5.1).
@@ -194,7 +212,10 @@ circumstances described in §4.5 — do not assume they follow the same "always 
 
 Terms are cached only when they have no phases, because a term with phases is represented on
 the tracker by those phases instead. If a schedule update adds phases to a term that
-previously had none, the refresh **deletes** the term's cache row.
+previously had none, the refresh **deletes** the term's cache rows — every `TERM` row with
+that term's `original_event_id`, including any forked for competing applications (§4.5). The
+application links on those rows go with them; the term's new phase rows are not linked to any
+application until one that concerns them is submitted.
 
 Apart from the replacement of area event rows (§4.6), this is the only delete the refresh
 performs. In particular, removing a term, phase or activity from the schedule does not remove
@@ -233,6 +254,12 @@ cache row matching one of those `original_event_id`s:
 
 This is what makes duplicate `original_event_id`s a real occurrence rather than a schema-only
 possibility (§3).
+
+A forked row survives later schedule applies. Each apply updates every row sharing the
+`original_event_id` with the applied schedule's data and leaves each row's `application_id`,
+`application_type` and `steward_wua_id` as they were (§4.2). So the rows for one event always
+carry the same licence, position and date, and differ only in which application they belong to
+— until the term-gains-phases case removes them all together (§4.4).
 
 **Continuation applications** work out their event far more simply, and only ever touch **one**
 row: the phase the application currently sits within, taken directly from the application, or —
@@ -398,13 +425,17 @@ last refreshed, which the table has no column for. Revision metadata lives in th
    not an activity — filter on `event_type` before treating it as one (§4.6).
 4. **`original_event_id` has no foreign key** and is not unique — and, since §4.5, it is
    expected to repeat when more than one application currently targets the same term, phase or
-   activity. It is always null on area event rows (§4.6). A cache row can also outlive the
-   event it describes.
+   activity. A schedule apply updates every repeated row alike and keeps each one's application
+   columns (§4.2), so the repeats agree on everything but the application. Count distinct
+   `original_event_id`s, not rows, to count terms, phases and activities. It is always null on
+   area event rows (§4.6), so count those by row. A cache row can also outlive the event it
+   describes.
 5. **Rates, other schedule events and expiry dates are absent**, so the tracker is not a
    complete view of a schedule's dated items.
 6. **Rows are not deleted when events are**, with the exception of a term that gains phases
-   (§4.4). Area event rows are the other exception: they are deleted and reinserted on every
-   refresh, so their `id`s are not stable (§4.6).
+   (§4.4) — which deletes all of that term's rows, forked ones included, and with them their
+   application links. Area event rows are the other exception: they are deleted and reinserted
+   on every refresh, so their `id`s are not stable (§4.6).
 7. **`licence_reference` is a copy.** It is correct as of the licence's last schedule apply,
    not as of now.
 8. **The application-linked columns are a submission-time snapshot, not a live link** (§4.5).

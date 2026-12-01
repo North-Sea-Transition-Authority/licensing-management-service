@@ -75,6 +75,9 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
   @Autowired
   private TeamQueryService teamQueryService;
 
+  @Autowired
+  private LicenceEventCacheRepository licenceEventCacheRepository;
+
   @MockitoBean
   private OrganisationApi organisationApi;
 
@@ -836,6 +839,90 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
     phase.setPhaseDuration(new ThreeFieldDuration(1, 0, 0));
     entityManager.persist(phase);
     return phase;
+  }
+
+  @Test
+  void refreshScheduleCache_whenEventForkedForCompetingApplications_thenUpdatesEveryRowKeepingApplicationColumns() {
+    var licence = LicenceTestUtil.builder()
+        .withId(9900)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .withLicenceNumber("990")
+        .withLicenceReference("P 990")
+        .build();
+    entityManager.persist(licence);
+
+    var licenceSchedule = LicenceScheduleTestUtil.createLicenceSchedule(null, licence);
+    entityManager.persist(licenceSchedule);
+
+    var licenceScheduleDetail = LicenceScheduleTestUtil.licenceScheduleDetailBuilder(licenceSchedule).build();
+    entityManager.persist(licenceScheduleDetail);
+
+    var term = persistTerm(licenceSchedule, licenceScheduleDetail, TermType.INITIAL);
+    term.setEndDate(LocalDate.of(2031, Month.MARCH, 1));
+
+    var firstApplication = persistScheduleWorkProgrammeApplication(licenceSchedule, "LMS/EAA/2041/1");
+    var secondApplication = persistScheduleWorkProgrammeApplication(licenceSchedule, "LMS/EAA/2041/2");
+
+    persistStaleForkedTermEventCache(licence, term, firstApplication, 111L);
+    persistStaleForkedTermEventCache(licence, term, secondApplication, 222L);
+    entityManager.flush();
+
+    crossLicenceEventTrackerService.refreshScheduleCache(licenceScheduleDetail);
+    entityManager.flush();
+    entityManager.clear();
+
+    var eventCaches = licenceEventCacheRepository.getAllByLicenceId(licence.getId());
+
+    assertThat(eventCaches)
+        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
+        .containsExactlyInAnyOrder(
+            buildExpectedRefreshedTermEventCache(licence, term, firstApplication, 111L),
+            buildExpectedRefreshedTermEventCache(licence, term, secondApplication, 222L)
+        );
+  }
+
+  private ScheduleWorkProgrammeApplication persistScheduleWorkProgrammeApplication(
+      LicenceSchedule licenceSchedule, String applicationReference
+  ) {
+    var application = new ScheduleWorkProgrammeApplication();
+    application.setLicenceSchedule(licenceSchedule);
+    application.setApplicationReference(applicationReference);
+    entityManager.persist(application);
+    return application;
+  }
+
+  private void persistStaleForkedTermEventCache(
+      Licence licence, LicenceScheduleTerm term, ScheduleWorkProgrammeApplication application, Long stewardWuaId
+  ) {
+    var eventCache = new LicenceEventCache();
+    eventCache.setLicenceId(licence.getId());
+    eventCache.setLicenceReference("P OLD");
+    eventCache.setOriginalEventId(term.getOriginalEventId());
+    eventCache.setEventType(ScheduleEventType.TERM);
+    eventCache.setCurrentTermPhase("Old Term");
+    eventCache.setNextTermPhase("Old Next Term");
+    eventCache.setEventDate(LocalDate.of(2020, Month.JANUARY, 1));
+    eventCache.setApplicationId(application.getId());
+    eventCache.setApplicationType(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+    eventCache.setStewardWuaId(stewardWuaId);
+    entityManager.persist(eventCache);
+  }
+
+  private LicenceEventCache buildExpectedRefreshedTermEventCache(
+      Licence licence, LicenceScheduleTerm term, ScheduleWorkProgrammeApplication application, Long stewardWuaId
+  ) {
+    var eventCache = new LicenceEventCache();
+    eventCache.setLicenceId(licence.getId());
+    eventCache.setLicenceReference(licence.getLicenceReference());
+    eventCache.setOriginalEventId(term.getOriginalEventId());
+    eventCache.setEventType(ScheduleEventType.TERM);
+    eventCache.setCurrentTermPhase(TermType.INITIAL.getDisplayName());
+    eventCache.setNextTermPhase("");
+    eventCache.setEventDate(term.getEndDate());
+    eventCache.setApplicationId(application.getId());
+    eventCache.setApplicationType(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+    eventCache.setStewardWuaId(stewardWuaId);
+    return eventCache;
   }
 
   private void persistScheduleAmendmentApplicationWithEventCache(

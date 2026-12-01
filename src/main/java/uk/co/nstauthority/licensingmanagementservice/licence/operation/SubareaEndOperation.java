@@ -30,7 +30,7 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
  * A subarea leaving a block the licence keeps.
  *
  * @param blockFeatureId the block the subarea sat on
- * @param endedSubarea the subarea ended
+ * @param endedSubarea   the subarea ended
  */
 public record SubareaEndOperation(
     UUID id,
@@ -106,7 +106,10 @@ public record SubareaEndOperation(
     return target -> switch (target.state()) {
       case ADDED -> ReverseRouter.route(on(LicencePositionSubareaEndController.class)
           .renderCorrectAddedChange(target.correctionPosition(), target.changeId()));
-      case LIVE, OPERATIONS_UPDATED, ORDER_UPDATED, REMOVED -> null;
+      case LIVE, OPERATIONS_UPDATED, ORDER_UPDATED ->
+          target.addedPosition() ? null : ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+              .renderCorrectLiveChange(target.correction(), target.licencePosition(), target.changeEntity()));
+      case REMOVED -> null;
     };
   }
 

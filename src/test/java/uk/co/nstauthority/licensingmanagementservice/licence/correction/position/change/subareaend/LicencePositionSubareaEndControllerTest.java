@@ -31,6 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.validation.BindingResult;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatusInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.change.LicencePositionChangeIsOfTypeRule;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -42,16 +43,19 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
-@ContextConfiguration(classes = LicencePositionSubareaEndController.class)
+@ContextConfiguration(classes = {LicencePositionSubareaEndController.class, LicencePositionChangeIsOfTypeRule.class})
 @ActiveProfiles("test")
 class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
 
@@ -83,6 +87,16 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
       RELINQUISHED_SUBAREA.key(), "Block 30/1 - Subarea A"
   );
   private static final String CHANGE_ID = UUID.randomUUID().toString();
+  private static final CorrectionPosition EXECUTED_POSITION = new CorrectionPosition.Executed(CORRECTION, POSITION);
+  private static final SubareaEndOperation SUBAREA_END = new SubareaEndOperation(
+      RELINQUISHED_SUBAREA.feature().getId(),
+      RELINQUISHED_SUBAREA.subarea()
+  );
+  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
+      .withId(UUID.randomUUID())
+      .withLicencePosition(POSITION)
+      .withOperations(List.of(SUBAREA_END))
+      .build();
 
   @MockitoBean
   private SubareaEndCorrectionService subareaEndCorrectionService;
@@ -345,6 +359,128 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
 
     verify(subareaEndFormValidator).hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), eq(CHANGE_ID));
     verify(subareaEndCorrectionService).correctAddedSubareaEnd(correctionPosition, CHANGE_ID, RELINQUISHED_SUBAREA);
+  }
+
+  @Test
+  void renderCorrectLiveChange_rendersFormWithEndedSubareaSelected() throws Exception {
+    givenCorrectionAllocatedToUser(CORRECTION);
+    givenLiveChange(LIVE_CHANGE);
+    when(subareaEndCorrectionService.getCorrectedSubareaEnd(CORRECTION, POSITION, LIVE_CHANGE)).thenReturn(SUBAREA_END);
+    when(subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(EXECUTED_POSITION, LIVE_CHANGE.getId().toString()))
+        .thenReturn(List.of(RELINQUISHED_SUBAREA));
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+            .renderCorrectLiveChange(CORRECTION, POSITION, LIVE_CHANGE)))
+            .with(user(regulatorUser)))
+        .andExpectAll(
+            status().isOk(),
+            view().name(VIEW_NAME),
+            model().attribute("form", hasProperty("subarea", is(RELINQUISHED_SUBAREA.key()))),
+            model().attribute("pageCaption", "P/1"),
+            model().attribute("subareaOptions", SUBAREA_OPTIONS),
+            model().attribute("backLinkUrl", LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION, POSITION_ID))
+        );
+  }
+
+  @Test
+  void submitCorrectLiveChange_whenInvalid_rendersFormWithoutCorrecting() throws Exception {
+    givenCorrectionAllocatedToUser(CORRECTION);
+    givenLiveChange(LIVE_CHANGE);
+    when(subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(EXECUTED_POSITION, LIVE_CHANGE.getId().toString()))
+        .thenReturn(List.of(RELINQUISHED_SUBAREA));
+    var form = new SubareaEndForm();
+    when(subareaEndFormValidator.hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(EXECUTED_POSITION), eq(LIVE_CHANGE.getId().toString())))
+        .thenReturn(true);
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+            .submitCorrectLiveChange(CORRECTION, POSITION, LIVE_CHANGE, null, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpectAll(
+            status().isOk(),
+            view().name(VIEW_NAME),
+            model().attribute("subareaOptions", SUBAREA_OPTIONS),
+            model().attribute("backLinkUrl", LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION, POSITION_ID))
+        );
+
+    verify(subareaEndCorrectionService).getRelinquishedSubareasWithoutChange(EXECUTED_POSITION, LIVE_CHANGE.getId().toString());
+    verifyNoMoreInteractions(subareaEndCorrectionService);
+  }
+
+  @Test
+  void submitCorrectLiveChange_whenValid_correctsChangeAndRedirectsToPosition() throws Exception {
+    givenCorrectionAllocatedToUser(CORRECTION);
+    givenLiveChange(LIVE_CHANGE);
+    when(subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(EXECUTED_POSITION, LIVE_CHANGE.getId().toString()))
+        .thenReturn(List.of(RELINQUISHED_SUBAREA));
+    var form = new SubareaEndForm();
+    form.setSubarea(RELINQUISHED_SUBAREA.key());
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+            .submitCorrectLiveChange(CORRECTION, POSITION, LIVE_CHANGE, null, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpectAll(
+            status().is3xxRedirection(),
+            redirectedUrl(LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION, POSITION_ID)),
+            notificationBanner(NotificationBanner.newSuccessBanner()
+                .withHeadingContent("Subarea end change corrected")
+                .build())
+        );
+
+    verify(subareaEndFormValidator).hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(EXECUTED_POSITION), eq(LIVE_CHANGE.getId().toString()));
+    verify(subareaEndCorrectionService).correctLiveSubareaEnd(
+        CORRECTION,
+        POSITION,
+        LIVE_CHANGE.getId().toString(),
+        RELINQUISHED_SUBAREA
+    );
+  }
+
+  @Test
+  void renderCorrectLiveChange_whenChangeIsNotSubareaEnd_thenNotFound() throws Exception {
+    givenCorrectionAllocatedToUser(CORRECTION);
+    var administratorChange = administratorChange();
+    givenLiveChange(administratorChange);
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+            .renderCorrectLiveChange(CORRECTION, POSITION, administratorChange)))
+            .with(user(regulatorUser)))
+        .andExpect(status().isNotFound());
+
+    verifyNoInteractions(subareaEndCorrectionService);
+  }
+
+  @Test
+  void submitCorrectLiveChange_whenChangeIsNotSubareaEnd_thenNotFound() throws Exception {
+    givenCorrectionAllocatedToUser(CORRECTION);
+    var administratorChange = administratorChange();
+    givenLiveChange(administratorChange);
+    var form = new SubareaEndForm();
+    form.setSubarea(RELINQUISHED_SUBAREA.key());
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+            .submitCorrectLiveChange(CORRECTION, POSITION, administratorChange, null, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpect(status().isNotFound());
+
+    verifyNoInteractions(subareaEndCorrectionService, subareaEndFormValidator);
+  }
+
+  private void givenLiveChange(LicencePositionChange change) {
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(POSITION);
+    when(licencePositionService.findById(POSITION_ID)).thenReturn(Optional.of(POSITION));
+    givenCorrectionPosition(EXECUTED_POSITION);
+    when(licencePositionChangeService.findById(change.getId())).thenReturn(Optional.of(change));
+  }
+
+  private static LicencePositionChange administratorChange() {
+    return LicencePositionChangeTestUtil.newBuilder()
+        .withId(UUID.randomUUID())
+        .withLicencePosition(POSITION)
+        .withOperations(List.of(LicenceOperation.newAdministratorChange().withOperator(1).build()))
+        .build();
   }
 
   private SubareaEndForm givenValidSubmission(CorrectionPosition correctionPosition) {

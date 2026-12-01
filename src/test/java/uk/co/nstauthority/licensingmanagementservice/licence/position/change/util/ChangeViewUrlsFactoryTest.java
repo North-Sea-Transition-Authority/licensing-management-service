@@ -257,6 +257,8 @@ class ChangeViewUrlsFactoryTest {
         .renderCorrectAddedChange(STAGED_POSITION, CHANGE_ID.toString()));
     var subareaEndExecuted = ReverseRouter.route(on(LicencePositionSubareaEndController.class)
         .renderCorrectAddedChange(EXECUTED_CORRECTION_POSITION, CHANGE_ID.toString()));
+    var subareaEndCorrecting = ReverseRouter.route(on(LicencePositionSubareaEndController.class)
+        .renderCorrectLiveChange(CORRECTION, LICENCE_POSITION, CHANGE_ENTITY));
 
     return Stream.of(
         Arguments.of("administrator, live", ADMINISTRATOR, EXECUTED_POSITION, live,
@@ -354,13 +356,13 @@ class ChangeViewUrlsFactoryTest {
         Arguments.of("subarea, moved to added position", SUBAREA, ADDED_POSITION, operationsUpdated,
             subareaCorrect, null, undo, null, subareaCorrect),
         Arguments.of("subarea end, live", SUBAREA_END, EXECUTED_POSITION, live,
-            null, null, null, null, null),
+            subareaEndCorrecting, null, null, null, null),
         Arguments.of("subarea end, added", SUBAREA_END, EXECUTED_POSITION, added,
             subareaEndExecuted, null, null, null, null),
         Arguments.of("subarea end, operations updated", SUBAREA_END, EXECUTED_POSITION, operationsUpdated,
-            null, null, null, null, null),
+            subareaEndCorrecting, null, null, null, null),
         Arguments.of("subarea end, order updated", SUBAREA_END, EXECUTED_POSITION, orderUpdated,
-            null, null, null, null, null),
+            subareaEndCorrecting, null, null, null, null),
         Arguments.of("subarea end, removed", SUBAREA_END, EXECUTED_POSITION, removed,
             null, null, null, null, null),
         Arguments.of("subarea end, added position", SUBAREA_END, ADDED_POSITION, added,

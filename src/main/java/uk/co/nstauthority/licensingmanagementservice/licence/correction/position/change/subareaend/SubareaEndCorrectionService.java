@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
@@ -108,9 +109,45 @@ public class SubareaEndCorrectionService {
     licencePositionStagedPayloadService.save(positionStagedPayload);
   }
 
-  /**
-   * The subareas relinquished by a partial surrender that are still not ended at the end of the position.
-   */
+  SubareaEndOperation getCorrectedSubareaEnd(
+      LicenceCorrection correction,
+      LicencePosition licencePosition,
+      LicencePositionChange liveChange
+  ) {
+    var liveChangeId = liveChange.getId().toString();
+
+    return correctionStagedPayloadService.findUpdatePositionStagedPayload(correction, licencePosition)
+        .flatMap(positionStagedPayload -> licencePositionStagedPayloadService.findStagedChange(
+            positionStagedPayload,
+            liveChangeId
+        ))
+        .flatMap(stagedChange -> licencePositionStagedPayloadService.findStagedChangeOperation(
+            stagedChange,
+            SubareaEndOperation.class
+        ))
+        .or(() -> LicencePositionChangeOperationUtil.findOperation(liveChange, SubareaEndOperation.class))
+        .orElseThrow(() -> new LmsEntityNotFoundException("subarea end change", liveChangeId));
+  }
+
+  @Transactional
+  public void correctLiveSubareaEnd(
+      LicenceCorrection correction,
+      LicencePosition licencePosition,
+      String liveChangeId,
+      SubareaOption option
+  ) {
+    var positionStagedPayload = correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(correction, licencePosition);
+    var payload = positionStagedPayload.getPayload();
+    var changes = LicencePositionChangeOperationUtil.upsertUpdateChangeById(
+        payload.changes(),
+        liveChangeId,
+        subareaEndOperation(option)
+    );
+
+    positionStagedPayload.setPayload(LicencePositionPayload.withChanges(payload, changes));
+    licencePositionStagedPayloadService.save(positionStagedPayload);
+  }
+
   List<SubareaOption> getRelinquishedSubareas(CorrectionPosition correctionPosition) {
     return toSubareaOptions(licencePositionSpatialService.getStateGoingIntoChange(
         correctionPosition.correction(),

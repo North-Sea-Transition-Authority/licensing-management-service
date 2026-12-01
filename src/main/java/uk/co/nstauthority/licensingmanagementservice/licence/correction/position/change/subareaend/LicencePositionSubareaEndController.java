@@ -16,18 +16,25 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correct
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionLicenceIsType;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrection;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionIsNotRemovedInCorrection;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.change.LicencePositionChangeBelongsToPosition;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.change.LicencePositionChangeIsOfType;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.position.LicencePositionBelongsToCorrectionLicence;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
-@RequestMapping("/licence-corrections/{correctionId}/position/{licencePositionId}/subarea-end")
+@RequestMapping("/licence-corrections/{correctionId}")
 @InvokingUserCanViewCorrection
 @CorrectionHasStatus(LicenceCorrectionStatus.IN_PROGRESS)
 @CorrectionLicenceIsType({LicenceType.SEAWARD_PRODUCTION, LicenceType.LANDWARD_PRODUCTION})
@@ -44,7 +51,7 @@ public class LicencePositionSubareaEndController {
     this.subareaEndFormValidator = subareaEndFormValidator;
   }
 
-  @GetMapping
+  @GetMapping("/position/{licencePositionId}/subarea-end")
   @LicencePositionIsNotRemovedInCorrection
   public ModelAndView renderForPosition(CorrectionPosition correctionPosition) {
     var subareaOptions = SubareaOption.toOptionMap(subareaEndCorrectionService.getRelinquishedSubareas(correctionPosition));
@@ -58,7 +65,7 @@ public class LicencePositionSubareaEndController {
     return subareaEndModelAndView(correctionPosition, new SubareaEndForm(), subareaOptions, addChangeUrl(correctionPosition));
   }
 
-  @PostMapping
+  @PostMapping("/position/{licencePositionId}/subarea-end")
   @LicencePositionIsNotRemovedInCorrection
   ModelAndView submitForPosition(
       CorrectionPosition correctionPosition,
@@ -82,7 +89,7 @@ public class LicencePositionSubareaEndController {
     return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correctionPosition);
   }
 
-  @GetMapping("/{changeId}")
+  @GetMapping("/position/{licencePositionId}/subarea-end/{changeId}")
   @LicencePositionIsNotRemovedInCorrection
   public ModelAndView renderCorrectAddedChange(
       CorrectionPosition correctionPosition,
@@ -101,7 +108,7 @@ public class LicencePositionSubareaEndController {
     );
   }
 
-  @PostMapping("/{changeId}")
+  @PostMapping("/position/{licencePositionId}/subarea-end/{changeId}")
   @LicencePositionIsNotRemovedInCorrection
   ModelAndView submitCorrectAddedChange(
       CorrectionPosition correctionPosition,
@@ -125,6 +132,68 @@ public class LicencePositionSubareaEndController {
     subareaEndCorrectionService.correctAddedSubareaEnd(
         correctionPosition,
         changeId,
+        SubareaOption.findOrThrow(relinquishedSubareas, form.getSubarea())
+    );
+
+    NotificationBanner.newSuccessBannerWithHeader("Subarea end change corrected", redirectAttributes);
+    return LicencePositionStagedPayloadRouteUtil.redirectToPositionPage(correctionPosition);
+  }
+
+  @GetMapping("/position/{licencePositionId}/change/{changeId}/subarea-end")
+  @LicencePositionIsNotRemovedInCorrection
+  @LicencePositionChangeBelongsToPosition
+  @LicencePositionBelongsToCorrectionLicence
+  @LicencePositionChangeIsOfType(SubareaEndOperation.class)
+  public ModelAndView renderCorrectLiveChange(
+      LicenceCorrection correction,
+      LicencePosition licencePosition,
+      LicencePositionChange change
+  ) {
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
+    var correctedSubareaEnd = subareaEndCorrectionService.getCorrectedSubareaEnd(correction, licencePosition, change);
+    var subareaOptions = SubareaOption.toOptionMap(
+        subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, change.getId().toString())
+    );
+
+    return subareaEndModelAndView(
+        correctionPosition,
+        SubareaEndForm.from(correctedSubareaEnd),
+        subareaOptions,
+        LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
+    );
+  }
+
+  @PostMapping("/position/{licencePositionId}/change/{changeId}/subarea-end")
+  @LicencePositionIsNotRemovedInCorrection
+  @LicencePositionChangeBelongsToPosition
+  @LicencePositionBelongsToCorrectionLicence
+  @LicencePositionChangeIsOfType(SubareaEndOperation.class)
+  ModelAndView submitCorrectLiveChange(
+      LicenceCorrection correction,
+      LicencePosition licencePosition,
+      LicencePositionChange change,
+      @ModelAttribute("form") SubareaEndForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
+    var liveChangeId = change.getId().toString();
+    var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, liveChangeId);
+    var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
+
+    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet(), correctionPosition, liveChangeId)) {
+      return subareaEndModelAndView(
+          correctionPosition,
+          form,
+          subareaOptions,
+          LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
+      );
+    }
+
+    subareaEndCorrectionService.correctLiveSubareaEnd(
+        correction,
+        licencePosition,
+        liveChangeId,
         SubareaOption.findOrThrow(relinquishedSubareas, form.getSubarea())
     );
 

@@ -35,6 +35,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDe
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
@@ -43,6 +45,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePosit
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.UpdateChangeOperations;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.LicencePositionPayload;
 
 @ExtendWith(MockitoExtension.class)
@@ -301,6 +304,84 @@ class SubareaEndCorrectionServiceTest {
     verify(licencePositionStagedPayloadService, never()).save(positionStagedPayload);
   }
 
+  @Test
+  void getCorrectedSubareaEnd_whenCorrectionHasStagedAnUpdate_thenReturnsTheStagedOperation() {
+    var liveChange = liveSubareaEndChange();
+    var stagedOperation = new SubareaEndOperation(FIRST_BLOCK_ID, SUBAREA_B);
+    var stagedChange = UpdateChangeOperations.buildUpdateChange(liveChange.getId().toString(), stagedOperation);
+    var positionStagedPayload = positionStagedPayloadWithChanges(List.of(stagedChange));
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(CORRECTION, POSITION))
+        .thenReturn(Optional.of(positionStagedPayload));
+    when(licencePositionStagedPayloadService.findStagedChange(positionStagedPayload, liveChange.getId().toString()))
+        .thenReturn(Optional.of(stagedChange));
+    when(licencePositionStagedPayloadService.findStagedChangeOperation(stagedChange, SubareaEndOperation.class))
+        .thenReturn(Optional.of(stagedOperation));
+
+    var result = subareaEndCorrectionService.getCorrectedSubareaEnd(CORRECTION, POSITION, liveChange);
+
+    assertThat(result).isEqualTo(stagedOperation);
+  }
+
+  @Test
+  void getCorrectedSubareaEnd_whenNotYetCorrected_thenReturnsTheLiveOperation() {
+    var liveChange = liveSubareaEndChange();
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(CORRECTION, POSITION)).thenReturn(Optional.empty());
+
+    var result = subareaEndCorrectionService.getCorrectedSubareaEnd(CORRECTION, POSITION, liveChange);
+
+    assertThat(result).isEqualTo(liveChange.getOperations().getFirst());
+  }
+
+  @Test
+  void getCorrectedSubareaEnd_whenChangeIsNotASubareaEnd_thenThrows() {
+    var liveChange = LicencePositionChangeTestUtil.newBuilder()
+        .withId(UUID.randomUUID())
+        .withLicencePosition(POSITION)
+        .build();
+    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(CORRECTION, POSITION)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> subareaEndCorrectionService.getCorrectedSubareaEnd(CORRECTION, POSITION, liveChange))
+        .isInstanceOf(LmsEntityNotFoundException.class)
+        .hasMessage("Could not find subarea end change with id: %s".formatted(liveChange.getId()));
+  }
+
+  @Test
+  void correctLiveSubareaEnd() {
+    var liveChangeId = UUID.randomUUID().toString();
+    var otherChange = subareaEndChange(SECOND_BLOCK_ID, SUBAREA_C, 1);
+    var previousCorrection = UpdateChangeOperations.buildUpdateChange(
+        liveChangeId,
+        new SubareaEndOperation(FIRST_BLOCK_ID, SUBAREA_A)
+    );
+    var positionStagedPayload = positionStagedPayloadWithChanges(List.of(previousCorrection, otherChange));
+    when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(CORRECTION, POSITION))
+        .thenReturn(positionStagedPayload);
+
+    subareaEndCorrectionService.correctLiveSubareaEnd(
+        CORRECTION,
+        POSITION,
+        liveChangeId,
+        new SubareaOption(FIRST_BLOCK, SUBAREA_B)
+    );
+
+    verify(licencePositionStagedPayloadService).save(positionStagedPayload);
+    assertThat(positionStagedPayload.getPayload().changes())
+        .usingRecursiveComparison()
+        .ignoringFieldsMatchingRegexes(".*operationId", ".*operation\\.id")
+        .isEqualTo(List.of(
+            otherChange,
+            UpdateChangeOperations.buildUpdateChange(liveChangeId, new SubareaEndOperation(FIRST_BLOCK_ID, SUBAREA_B))
+        ));
+  }
+
+  private static LicencePositionChange liveSubareaEndChange() {
+    return LicencePositionChangeTestUtil.newBuilder()
+        .withId(UUID.randomUUID())
+        .withLicencePosition(POSITION)
+        .withOperations(List.of(new SubareaEndOperation(FIRST_BLOCK_ID, SUBAREA_A)))
+        .build();
+  }
+
   private static AddChange subareaEndChange(
       UUID blockFeatureId,
       SubareaDetails subarea,
@@ -313,16 +394,20 @@ class SubareaEndCorrectionServiceTest {
       List<LicencePositionChangeType> changes,
       LicencePositionChangeType stagedChange
   ) {
-    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload()
-            .withChanges(changes)
-            .build())
-        .build();
+    var positionStagedPayload = positionStagedPayloadWithChanges(changes);
     when(correctionStagedPayloadService.findPositionStagedPayload(EXECUTED_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionStagedPayloadService.getStagedChangeOrThrow(positionStagedPayload, stagedChange.changeId()))
         .thenReturn(stagedChange);
     return positionStagedPayload;
+  }
+
+  private static LicencePositionStagedPayload positionStagedPayloadWithChanges(List<LicencePositionChangeType> changes) {
+    return LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withPayload(LicencePositionPayload.newUpdateLicencePositionPayload()
+            .withChanges(changes)
+            .build())
+        .build();
   }
 
   private void assertSingleChangeEnding(SubareaDetails subarea) {

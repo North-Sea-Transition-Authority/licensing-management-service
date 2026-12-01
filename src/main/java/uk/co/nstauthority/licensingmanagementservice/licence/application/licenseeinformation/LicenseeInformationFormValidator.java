@@ -1,4 +1,4 @@
-package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.startjourney;
+package uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation;
 
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Service;
@@ -8,7 +8,7 @@ import org.springframework.validation.ValidationUtils;
 @Service
 public class LicenseeInformationFormValidator {
 
-  boolean isValid(LicenseeInformationForm form, Errors errors) {
+  public boolean isValid(LicenseeInformationForm form, Errors errors) {
     ValidationUtils.rejectIfEmpty(errors, "responsibleOrganisationUnitId", "responsibleOrganisationUnitId.required",
         "Select the licensee for this application");
 

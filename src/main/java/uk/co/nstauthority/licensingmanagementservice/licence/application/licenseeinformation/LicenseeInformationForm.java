@@ -1,4 +1,4 @@
-package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.startjourney;
+package uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation;
 
 public class LicenseeInformationForm {
 

@@ -82,6 +82,7 @@ public class LicenceContinuationApplicationDetailDuplicationService {
     newDetail.setCreatedDatetime(Instant.now(clock));
     newDetail.setCreatedByWuaId(user.wuaId());
     newDetail.setResponsibleOrganisationUnitId(oldDetail.getResponsibleOrganisationUnitId());
+    newDetail.setAllLicenseesPermissionConfirmed(oldDetail.getAllLicenseesPermissionConfirmed());
     newDetail.setCurrentTerm(oldDetail.getCurrentTerm());
     newDetail.setCurrentPhase(oldDetail.getCurrentPhase());
     newDetail.setNextTerm(oldDetail.getNextTerm());

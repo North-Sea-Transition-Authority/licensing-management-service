@@ -49,6 +49,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
@@ -170,7 +171,12 @@ class LicenceContinuationServiceTest {
     when(licenceScheduleDetailService.getScheduleDetailByLicenceAndStatusOrThrow(LICENCE, LicenceScheduleDetailStatus.ACTIVE))
         .thenReturn(LICENCE_SCHEDULE_DETAIL);
 
-    var result = licenceContinuationService.createNewLicenceContinuationApplication(LICENCE, 1, organisationUser);
+    var licenseeInformationForm = new LicenseeInformationForm();
+    licenseeInformationForm.setResponsibleOrganisationUnitId(1);
+    licenseeInformationForm.setAllLicenseesPermissionConfirmed(true);
+
+    var result = licenceContinuationService.createNewLicenceContinuationApplication(
+        LICENCE, licenseeInformationForm, organisationUser);
 
     verify(licenceContinuationApplicationRepository).save(licenceContinuationApplicationCaptor.capture());
     var savedApplication = licenceContinuationApplicationCaptor.getValue();
@@ -184,6 +190,7 @@ class LicenceContinuationServiceTest {
     assertThat(savedDetail.getVersionNumber()).isEqualTo(1);
     assertThat(savedDetail.getStatus()).isEqualTo(ApplicationStatus.DRAFT);
     assertThat(savedDetail.getResponsibleOrganisationUnitId()).isEqualTo(1);
+    assertThat(savedDetail.getAllLicenseesPermissionConfirmed()).isTrue();
     assertThat(savedDetail.getCreatedByWuaId()).isEqualTo(WUA_ID);
 
     assertThat(result).isEqualTo(savedDetail);

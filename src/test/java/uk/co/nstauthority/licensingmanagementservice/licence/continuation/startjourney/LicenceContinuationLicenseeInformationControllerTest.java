@@ -21,12 +21,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.validation.BindingResult;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
@@ -37,7 +40,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 class LicenceContinuationLicenseeInformationControllerTest extends AbstractControllerTest {
 
   @MockitoBean
-  private LicenceContinuationLicenseeInformationFormValidator licenceContinuationLicenseeInformationFormValidator;
+  private LicenseeInformationFormValidator licenseeInformationFormValidator;
 
   private ServiceUserDetail organisationUser;
   private static final Long ORGANISATION_USER_WUA_ID = 2L;
@@ -65,7 +68,7 @@ class LicenceContinuationLicenseeInformationControllerTest extends AbstractContr
                 .with(user(organisationUser))
         )
         .andExpect(status().isOk())
-        .andExpect(view().name("lms/licence/continuation/licenseeInformationContinuation"))
+        .andExpect(view().name("lms/licence/application/licenseeInformation"))
         .andExpect(model().attribute("pageTitle", PAGE_TITLE))
         .andExpect(model().attribute("pageCaption", CAPTION))
         .andExpect(model().attribute("backUrl",  ReverseRouter.route(on(SelectContinuationApplicationLicenceController.class).render(LicenceType.SEAWARD_PRODUCTION.getUrlSlug()))));
@@ -74,14 +77,17 @@ class LicenceContinuationLicenseeInformationControllerTest extends AbstractContr
   @Test
   void submit() throws Exception {
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
-    when(licenceContinuationLicenseeInformationFormValidator.isValid(any())).thenReturn(true);
+    when(licenseeInformationFormValidator.isValid(
+        any(LicenseeInformationForm.class), any(BindingResult.class)))
+        .thenReturn(true);
 
     var licence = mock(Licence.class);
     when(licenceService.findLicenceByIdOrThrow(1)).thenReturn(licence);
 
 
-    var form = new LicenceContinuationLicenseeInformationForm();
+    var form = new LicenseeInformationForm();
     form.setResponsibleOrganisationUnitId(1);
+    form.setAllLicenseesPermissionConfirmed(true);
 
     var team = new Team(UUID.randomUUID());
     when(teamManagementService.createScopedTeam(any(), any(), any())).thenReturn(team);
@@ -95,7 +101,7 @@ class LicenceContinuationLicenseeInformationControllerTest extends AbstractContr
         .withLicenceContinuationApplication(licenceContinuationApplication)
         .build();
 
-    when(licenceContinuationService.createNewLicenceContinuationApplication(licence, 1, organisationUser))
+    when(licenceContinuationService.createNewLicenceContinuationApplication(licence, form, organisationUser))
         .thenReturn(licenceContinuationApplicationDetail);
 
     mockMvc.perform(
@@ -107,12 +113,14 @@ class LicenceContinuationLicenseeInformationControllerTest extends AbstractContr
         .andExpect(status().is3xxRedirection());
 
     verify(teamManagementService).createScopedTeam(eq(TeamType.EXTERNAL_CONTRIBUTORS.getDisplayName()), eq(TeamType.EXTERNAL_CONTRIBUTORS), any());
-    verify(licenceContinuationService).createNewLicenceContinuationApplication(licence, 1, organisationUser);
+    verify(licenceContinuationService).createNewLicenceContinuationApplication(licence, form, organisationUser);
   }
 
   @Test
   void submitLicenseePermissionConfirmation_invalid() throws Exception {
-    when(licenceContinuationLicenseeInformationFormValidator.isValid(any())).thenReturn(false);
+    when(licenseeInformationFormValidator.isValid(
+        any(LicenseeInformationForm.class), any(BindingResult.class)))
+        .thenReturn(false);
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
 
     mockMvc.perform(
@@ -121,7 +129,7 @@ class LicenceContinuationLicenseeInformationControllerTest extends AbstractContr
                 .with(csrf())
         )
         .andExpect(status().isOk())
-        .andExpect(view().name("lms/licence/continuation/licenseeInformationContinuation"))
+        .andExpect(view().name("lms/licence/application/licenseeInformation"))
         .andExpect(model().attribute("pageTitle", PAGE_TITLE))
         .andExpect(model().attribute("pageCaption", CAPTION))
         .andExpect(model().attribute("backUrl",  ReverseRouter.route(on(SelectContinuationApplicationLicenceController.class).render(LicenceType.SEAWARD_PRODUCTION.getUrlSlug()))));

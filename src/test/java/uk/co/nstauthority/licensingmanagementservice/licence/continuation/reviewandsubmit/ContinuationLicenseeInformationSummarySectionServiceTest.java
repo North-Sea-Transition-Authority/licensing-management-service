@@ -88,6 +88,7 @@ class ContinuationLicenseeInformationSummarySectionServiceTest {
     var licenceContinuationApplicationDetail =
         LicenceContinuationApplicationTestUtil.createLicenceContinuationApplicationDetail(LICENCE_SCHEDULE_DETAIL);
     licenceContinuationApplicationDetail.setResponsibleOrganisationUnitId(1);
+    licenceContinuationApplicationDetail.setAllLicenseesPermissionConfirmed(true);
 
     var externalContributorForm = new ExternalContributorForm();
     externalContributorForm.setAddExternalContributors(true);
@@ -123,6 +124,7 @@ class ContinuationLicenseeInformationSummarySectionServiceTest {
     assertThat(licenseeInformationSummaryCard.summaryData()).isEqualTo(
         SummaryDataView.newBuilder()
             .addStringValue("Who is the licensee for this application?", "Test Organisation")
+            .addStringValue("Have you confirmed this request is made on behalf of all licensees?", true)
             .build()
     );
 
@@ -208,6 +210,7 @@ class ContinuationLicenseeInformationSummarySectionServiceTest {
     assertThat(licenseeInformationSummaryCard.summaryData()).isEqualTo(
         SummaryDataView.newBuilder()
             .addStringValue("Who is the licensee for this application?", "")
+            .addStringValue("Have you confirmed this request is made on behalf of all licensees?", null)
             .build()
     );
   }

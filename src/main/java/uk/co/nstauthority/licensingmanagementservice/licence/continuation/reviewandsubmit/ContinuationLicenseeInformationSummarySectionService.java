@@ -123,6 +123,8 @@ public class ContinuationLicenseeInformationSummarySectionService
 
     var summaryDataView = SummaryDataView.newBuilder()
         .addStringValue("Who is the licensee for this application?", responsibleOrganisationUnitName)
+        .addStringValue("Have you confirmed this request is made on behalf of all licensees?",
+            licenceContinuationApplicationDetail.getAllLicenseesPermissionConfirmed())
         .build();
 
     return SummaryCard.simpleSummaryCardWithHeading("Licensee information", summaryDataView);

@@ -31,6 +31,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
@@ -114,7 +115,7 @@ public class LicenceContinuationService {
   @Transactional
   public LicenceContinuationApplicationDetail createNewLicenceContinuationApplication(
       Licence licence,
-      Integer responsibleOrganisationUnitId,
+      LicenseeInformationForm licenseeInformationForm,
       ServiceUserDetail user
   ) {
     var licenceScheduleDetail = licenceScheduleDetailService.getScheduleDetailByLicenceAndStatusOrThrow(
@@ -133,7 +134,10 @@ public class LicenceContinuationService {
     licenceContinuationApplicationDetail.setStatus(ApplicationStatus.DRAFT);
     licenceContinuationApplicationDetail.setCreatedDatetime(Instant.now(clock));
     licenceContinuationApplicationDetail.setCreatedByWuaId(user.wuaId());
-    licenceContinuationApplicationDetail.setResponsibleOrganisationUnitId(responsibleOrganisationUnitId);
+    licenceContinuationApplicationDetail.setResponsibleOrganisationUnitId(
+        licenseeInformationForm.getResponsibleOrganisationUnitId());
+    licenceContinuationApplicationDetail.setAllLicenseesPermissionConfirmed(
+        licenseeInformationForm.getAllLicenseesPermissionConfirmed());
 
     licenceContinuationApplicationDetailRepository.save(licenceContinuationApplicationDetail);
 

@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.continuation;
 
 import com.google.common.annotations.VisibleForTesting;
+import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -20,6 +21,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencesch
 public class LicenceContinuationApplicationDetail extends ApplicationDetail {
 
   public static final String LICENCE_CONTINUATION_APPLICATION_DETAIL_ID = "licenceContinuationApplicationDetailId";
+
+  @Column
+  private Boolean allLicenseesPermissionConfirmed;
 
   @ManyToOne
   @JoinColumn(name = "current_term_id")
@@ -76,6 +80,14 @@ public class LicenceContinuationApplicationDetail extends ApplicationDetail {
 
   public void setNextTerm(LicenceScheduleTerm nextTerm) {
     this.nextTerm = nextTerm;
+  }
+
+  public Boolean getAllLicenseesPermissionConfirmed() {
+    return allLicenseesPermissionConfirmed;
+  }
+
+  public void setAllLicenseesPermissionConfirmed(Boolean allLicenseesPermissionConfirmed) {
+    this.allLicenseesPermissionConfirmed = allLicenseesPermissionConfirmed;
   }
 
   public LicenceSchedulePhase getNextPhase() {

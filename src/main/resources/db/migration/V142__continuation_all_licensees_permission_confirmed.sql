@@ -1,0 +1,2 @@
+ALTER TABLE licence_continuation_application_details ADD COLUMN all_licensees_permission_confirmed BOOLEAN;
+ALTER TABLE licence_continuation_application_details_aud ADD COLUMN all_licensees_permission_confirmed BOOLEAN;

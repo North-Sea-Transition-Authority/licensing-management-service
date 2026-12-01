@@ -15,6 +15,8 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.Invokin
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.tasklist.LicenceContinuationApplicationTaskListController;
@@ -30,20 +32,20 @@ import uk.co.nstauthority.licensingmanagementservice.teams.management.TeamManage
 public class LicenceContinuationLicenseeInformationController {
   public static final String PAGE_TITLE = "Licensee information";
 
-  private final LicenceContinuationLicenseeInformationFormValidator licenceContinuationLicenseeInformationFormValidator;
+  private final LicenseeInformationFormValidator licenseeInformationFormValidator;
   private final LicenceContinuationService licenceContinuationService;
   private final LicenceService licenceService;
   private final LicenceResponsibleOrganisationService licenceResponsibleOrganisationService;
   private final TeamManagementService teamManagementService;
 
   public LicenceContinuationLicenseeInformationController(
-      LicenceContinuationLicenseeInformationFormValidator licenceContinuationLicenseeInformationFormValidator,
+      LicenseeInformationFormValidator licenseeInformationFormValidator,
       LicenceContinuationService licenceContinuationService,
       LicenceService licenceService,
       LicenceResponsibleOrganisationService licenceResponsibleOrganisationService,
       TeamManagementService teamManagementService
   ) {
-    this.licenceContinuationLicenseeInformationFormValidator = licenceContinuationLicenseeInformationFormValidator;
+    this.licenseeInformationFormValidator = licenseeInformationFormValidator;
     this.licenceContinuationService = licenceContinuationService;
     this.licenceService = licenceService;
     this.licenceResponsibleOrganisationService = licenceResponsibleOrganisationService;
@@ -56,27 +58,22 @@ public class LicenceContinuationLicenseeInformationController {
       Licence licence,
       ServiceUserDetail user
   ) {
-    return getLicenseePermissionConfirmationModelAndView(new LicenceContinuationLicenseeInformationForm(), licence, user);
+    return getLicenseePermissionConfirmationModelAndView(new LicenseeInformationForm(), licence, user);
   }
 
   @PostMapping
   ModelAndView submitLicenseePermissionConfirmation(
       @PathVariable Integer licenceId,
       Licence licence,
-      @ModelAttribute("form") LicenceContinuationLicenseeInformationForm form,
+      @ModelAttribute("form") LicenseeInformationForm form,
       BindingResult bindingResult,
       ServiceUserDetail user
   ) {
-    if (!licenceContinuationLicenseeInformationFormValidator.isValid(bindingResult)) {
+    if (!licenseeInformationFormValidator.isValid(form, bindingResult)) {
       return getLicenseePermissionConfirmationModelAndView(form, licence, user);
     }
 
-    var responsibleOrganisationUnitId = form.getResponsibleOrganisationUnitId();
-    var applicationDetail = licenceContinuationService.createNewLicenceContinuationApplication(
-        licence,
-        responsibleOrganisationUnitId,
-        user
-    );
+    var applicationDetail = licenceContinuationService.createNewLicenceContinuationApplication(licence, form, user);
 
     createContinuationExternalTeam(applicationDetail);
 
@@ -98,13 +95,13 @@ public class LicenceContinuationLicenseeInformationController {
   }
 
   private ModelAndView getLicenseePermissionConfirmationModelAndView(
-      LicenceContinuationLicenseeInformationForm selectLicenceTypeForm,
+      LicenseeInformationForm selectLicenceTypeForm,
       Licence licence,
       ServiceUserDetail user
   ) {
     var caption = licenceService.getLicencePageCaption(licence);
 
-    return new ModelAndView("lms/licence/continuation/licenseeInformationContinuation")
+    return new ModelAndView("lms/licence/application/licenseeInformation")
         .addObject("form", selectLicenceTypeForm)
         .addObject("pageTitle", PAGE_TITLE)
         .addObject("pageCaption", caption)

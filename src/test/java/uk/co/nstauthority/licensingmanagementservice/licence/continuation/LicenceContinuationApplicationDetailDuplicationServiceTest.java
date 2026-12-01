@@ -69,6 +69,7 @@ class LicenceContinuationApplicationDetailDuplicationServiceTest {
     oldDetail.setVersionNumber(1);
     oldDetail.setStatus(ApplicationStatus.SUBMITTED);
     oldDetail.setResponsibleOrganisationUnitId(40);
+    oldDetail.setAllLicenseesPermissionConfirmed(true);
     oldDetail.setCurrentTerm(currentTerm);
     oldDetail.setCurrentPhase(currentPhase);
     oldDetail.setNextTerm(nextTerm);
@@ -83,6 +84,7 @@ class LicenceContinuationApplicationDetailDuplicationServiceTest {
     expected.setCreatedDatetime(FIXED_INSTANT);
     expected.setCreatedByWuaId(user.wuaId());
     expected.setResponsibleOrganisationUnitId(40);
+    expected.setAllLicenseesPermissionConfirmed(true);
     expected.setCurrentTerm(currentTerm);
     expected.setCurrentPhase(currentPhase);
     expected.setNextTerm(nextTerm);

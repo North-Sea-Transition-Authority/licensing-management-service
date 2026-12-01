@@ -104,7 +104,7 @@ flowchart TB
     SWPA["<b>schedule_work_programme_applications</b><br/>id · steward_wua_id<br/><i>same id as the application; extension and amendment, once a steward is allocated</i>"]
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
-    LCAD["<b>licence_continuation_application_details</b><br/>id · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
+    LCAD["<b>licence_continuation_application_details</b><br/>id · all_licensees_permission_confirmed · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
     LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/><i>same id as the detail; licence assignment</i>"]
     LAAL["<b>licence_assignment_application_licences</b><br/>id · application_detail_id · licence_id · display_order<br/><i>one row per licence on the application</i>"]
     LAAC["<b>licence_assignment_application_changes</b><br/>id · application_licence_id · change_type<br/><i>one row per change declared for that licence</i>"]
@@ -609,11 +609,16 @@ level. Each version also has a row in its type-specific detail table:
 ```
 licence_continuation_application_details              (same id as the application detail)
   id                                  UUID PK → application_details.id
+  all_licensees_permission_confirmed  BOOLEAN        captured on the first page of the journey
   current_term_id                     UUID → licence_schedule_terms.id   (FK enforced)
   current_phase_id                    UUID → licence_schedule_phases.id  (FK enforced)
   next_term_id                        UUID → licence_schedule_terms.id   (FK enforced)
   next_phase_id                       UUID → licence_schedule_phases.id  (FK enforced)
 ```
+
+`all_licensees_permission_confirmed` is answered when the application is started, and an
+application cannot be started without answering `true`. It is null on every continuation
+started before the question was added to the journey, so null means "never asked", not "no".
 
 The four term and phase columns are a **snapshot of the schedule state taken at submission**
 (§7.2). They are null on a draft. Any of the four may legitimately be null even after
@@ -1028,9 +1033,8 @@ for further information, §11.1.2). It leaves the existing
 `SUBMITTED` row exactly as it was and inserts a new `DRAFT` detail row for the same application:
 
 - `version_number` is one higher than the highest stored version, including `DELETED` ones, so a number is never reused. It also gets a fresh `created_*` timestamp and user.
-- The responsible organisation is carried over. A schedule detail also keeps
-  `all_licensees_permission_confirmed`, and a continuation detail keeps the same current and
-  next term and phase ids.
+- The responsible organisation and `all_licensees_permission_confirmed` are carried over. A
+  continuation detail also keeps the same current and next term and phase ids.
 - `update_deadline_date` and `update_reason` hold the answers given when the update was
   requested. They are null on the earlier version. Whether a detail is an application update is
   decided by `version_number` (greater than 1), not by `update_deadline_date` being set.
@@ -1222,6 +1226,15 @@ revision that inserted the row, so it is null for a row with no insert revision,
 never changed after creation. It is the same user as the `revtype = 0` revision in the audit
 table (§12).
 
+### 11.10 Continuation `all_licensees_permission_confirmed` is null on older applications
+
+Both application types ask whether the request is made on behalf of all licensees, and
+neither can be started without answering `true`. The continuation journey began asking after
+continuations were already being started, so `licence_continuation_application_details` rows
+for continuations started before then are null (§6.1). Treat null as "never asked", not as a
+refusal — a filter such as `all_licensees_permission_confirmed = true` drops those
+applications.
+
 ---
 
 ## 12. Audit history (Hibernate Envers)
@@ -1350,7 +1363,7 @@ continuation applications withdrawn before the column existed; use this query fo
 ### Continuation
 
 **`licence_continuation_application_details`**
-`id`, `current_term_id`, `current_phase_id`, `next_term_id`, `next_phase_id`
+`id`, `all_licensees_permission_confirmed`, `current_term_id`, `current_phase_id`, `next_term_id`, `next_phase_id`
 
 **`licence_continuation_wpa_requirement_request`**
 `id`, `application_detail_id`, `work_programme_activities_completion_status`,

@@ -15,6 +15,8 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.Invokin
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.requestpurpose.SwpApplicationRequestPurposeService;
@@ -86,7 +88,7 @@ public class LicenseeInformationController {
     var licenceType = LicenceType.getFromSlugOrThrow(licenceTypeSlug);
     var caption = licenceService.getLicencePageCaption(licence);
 
-    return new ModelAndView("lms/licence/scheduleWorkProgrammeApplication/licenseeInformation")
+    return new ModelAndView("lms/licence/application/licenseeInformation")
         .addObject("form", selectLicenceTypeForm)
         .addObject("pageTitle", PAGE_TITLE)
         .addObject("pageCaption", caption)

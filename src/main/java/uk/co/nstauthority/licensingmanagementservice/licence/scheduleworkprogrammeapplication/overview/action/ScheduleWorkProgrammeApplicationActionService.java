@@ -19,6 +19,7 @@ import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionIt
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CaseManagerRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.StewardRoles;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -46,13 +47,16 @@ public class ScheduleWorkProgrammeApplicationActionService {
 
   private final TeamQueryService teamQueryService;
   private final ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
+  private final FurtherInformationRequestService furtherInformationRequestService;
 
   public ScheduleWorkProgrammeApplicationActionService(
       TeamQueryService teamQueryService,
-      ScheduleWorkProgrammeApplicationDetailRepository detailRepository
+      ScheduleWorkProgrammeApplicationDetailRepository detailRepository,
+      FurtherInformationRequestService furtherInformationRequestService
   ) {
     this.teamQueryService = teamQueryService;
     this.detailRepository = detailRepository;
+    this.furtherInformationRequestService = furtherInformationRequestService;
 
     var registeredActions = ScheduleWorkProgrammeApplicationActionBuilder.newBuilder()
         .registerAction(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)
@@ -107,6 +111,8 @@ public class ScheduleWorkProgrammeApplicationActionService {
         .collect(Collectors.toSet());
 
     var hasLaterVersion = SingletonSupplier.of(() -> hasLaterVersion(applicationDetail));
+    var hasOpenFurtherInformationRequest = SingletonSupplier.of(() -> furtherInformationRequestService
+        .hasOpenRequest(applicationDetail.getScheduleWorkProgrammeApplication().getId()));
 
     return EnumSet.allOf(ScheduleWorkProgrammeApplicationActionItem.class).stream()
         .filter(STATUS_TO_ACTIONS.getOrDefault(applicationDetail.getStatus(), Set.of())::contains)
@@ -121,6 +127,8 @@ public class ScheduleWorkProgrammeApplicationActionService {
               || Objects.equals(grantedUserId, user.wuaId());
         })
         .filter(action -> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.contains(action) || !hasLaterVersion.get())
+        .filter(action -> action != ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE
+            || !hasOpenFurtherInformationRequest.get())
         .map(actionItem -> actionItem.toActionItemView(applicationDetail, isPrimary(applicationDetail, actionItem, userRoles)))
         .sorted(Comparator.comparing(ActionItemView::displayOrder))
         .toList();

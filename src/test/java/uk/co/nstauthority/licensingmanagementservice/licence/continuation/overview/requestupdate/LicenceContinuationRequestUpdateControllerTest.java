@@ -63,6 +63,7 @@ class LicenceContinuationRequestUpdateControllerTest extends AbstractControllerT
   @BeforeEach
   void setUp() {
     APPLICATION_DETAIL.setStatus(ApplicationStatus.SUBMITTED);
+    APPLICATION_DETAIL.getLicenceContinuationApplication().setApplicationReference("LC/1");
     when(licenceContinuationService.getDetailByIdOrThrow(APPLICATION_DETAIL.getId())).thenReturn(APPLICATION_DETAIL);
     when(applicationAccessService.userHasAccessToApplication(any(), any(), any())).thenReturn(true);
     when(licenceContinuationActionService.getAvailableUserActionItems(any(), any()))
@@ -85,8 +86,6 @@ class LicenceContinuationRequestUpdateControllerTest extends AbstractControllerT
 
   @Test
   void render_withAccess_returnsForm() throws Exception {
-    when(requestUpdateService.getFormForApplication(APPLICATION_DETAIL)).thenReturn(new RequestUpdateForm());
-
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationRequestUpdateController.class)
                 .render(APPLICATION_DETAIL.getId(), null)))

@@ -100,6 +100,7 @@ flowchart TB
     LSD["<b>licence_schedule_details</b><br/>id · licence_schedule_id · status<br/>created_instant · created_by_wua_id · applied_instant · applied_by_wua_id<br/><i>one row per schedule version</i>"]
     APP["<b>applications</b><br/>id · application_type · licence_id · application_reference · withdrawal_reason · withdrawn_datetime<br/><i>all types — thin root; licence_id null for licence assignment</i>"]
     SA["<b>schedule_applications</b><br/>id · licence_schedule_id · submitted_licence_schedule_detail_id<br/><i>same id as the application; both current types</i>"]
+    FIR["<b>further_information_requests</b><br/>id · application_id · status · deadline_date · request_reason<br/>response · response_date · response_wua_id<br/><i>keyed on the application, both types</i>"]
     SWPA["<b>schedule_work_programme_applications</b><br/>id · steward_wua_id<br/><i>same id as the application; extension and amendment, once a steward is allocated</i>"]
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
@@ -135,6 +136,7 @@ flowchart TB
     SA -. "licence_schedule_id" .-> LS
     APP -- "1 : 0..1, extension and amendment" --> SWPA
     APP -- "1 : many" --> AD
+    APP -- "1 : many" --> FIR
     APP -- "1 : 1" --> ECSWP
     APP -- "1 : 1" --> ECC
     AD -- "1 : 1, extension and amendment" --> SWPAD
@@ -870,6 +872,13 @@ removed after it was answered (§5.7). So a null here alongside no
 | `COMPLETE_ON_ANOTHER_LICENCE` | To be completed on another licence | one or more `swp_record_of_decision_work_programme_licence` rows |
 | `ACKNOWLEDGE` | Acknowledge - no further action | amendment fields null |
 
+### 8.5a `further_information_requests.status`
+
+| Stored value | Meaning |
+|---|---|
+| `OPEN` | The request has been made and no response is recorded. The only value the service currently writes (§11.1.2). |
+| `RESPONDED` | A response has been recorded. Defined but not yet written. |
+
 ### 8.6 Duration change type — **not stored**
 
 The regulator's per-term choice of Maintain / Reduce / Extend has no column. It is expressed by
@@ -1005,7 +1014,8 @@ that have had an update requested — join to the detail table rather than assum
 
 #### 11.1.1 Requesting an update
 
-Requesting an update works the same way for both application types. It leaves the existing
+Requesting an update works the same way for both application types (a request can instead be
+for further information, §11.1.2). It leaves the existing
 `SUBMITTED` row exactly as it was and inserts a new `DRAFT` detail row for the same application:
 
 - `version_number` is one higher than the highest stored version, including `DELETED` ones, so a number is never reused. It also gets a fresh `created_*` timestamp and user.
@@ -1062,6 +1072,34 @@ already `DELETED`.
 
 Note the side effect on application references: the running number counts *version 1* details
 submitted in the calendar year, so it is effectively a count of distinct applications.
+
+#### 11.1.2 Requesting further information instead
+
+The regulator's request form asks whether the request is an application update or a further
+information request. The choice is not stored. Choosing an application update does everything
+in §11.1.1. Choosing a further information request does **none** of it: no new
+`application_details` row is inserted, no child rows or files are copied and no case event is
+recorded. The application stays at the version and status it already had. The only thing
+written is one row in `further_information_requests`, and a "Further information request"
+email is sent. It goes to the same recipients as the "Application update requested" email
+(§11.1.1: the responsible organisation's application submitters and the licence contact,
+de-duplicated, with the same handling of a missing group, no recipients or a failed send) and
+carries the deadline and reason of the request. The email is not recorded in the database
+beyond the notification service's own records.
+
+- `application_id` is the application, whichever type it is. It has a foreign key to
+  `applications.id`. There is no application type column and no application detail id, so a
+  request belongs to the application as a whole rather than to one version.
+- `status` is `OPEN` when the row is created, with `deadline_date` and `request_reason` taken
+  from the form. All three are always set.
+- `response`, `response_date` and `response_wua_id` are null on creation. Nothing yet writes
+  them or moves `status` on to `RESPONDED`, so every row currently written is `OPEN`.
+- While an application has a row with status `OPEN`, the request action is withheld from every
+  user, so neither an update nor a further information request can be started on it. This is
+  enforced in application code, not by a database constraint: there is no uniqueness rule, and
+  an application can accumulate any number of rows over time.
+- `response_wua_id` is an Energy Portal wua id with no foreign key, like the other user
+  identifiers (§11.9).
 
 ### 11.2 The application reference is assigned at submission, not creation
 
@@ -1241,6 +1279,10 @@ continuation applications withdrawn before the column existed; use this query fo
 `id`, `application_id`, `application_type`, `version_number`, `status`, `created_datetime`,
 `created_by_wua_id`, `submitted_datetime`, `submitted_by_wua_id`,
 `responsible_organisation_unit_id`, `update_deadline_date`, `update_reason`
+
+**`further_information_requests`**
+`id`, `application_id`, `status`, `deadline_date`, `request_reason`, `response`,
+`response_date`, `response_wua_id`
 
 ### Extension and amendment
 

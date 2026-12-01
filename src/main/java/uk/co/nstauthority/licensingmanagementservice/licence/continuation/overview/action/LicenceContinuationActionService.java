@@ -14,6 +14,7 @@ import org.springframework.util.function.SingletonSupplier;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
@@ -35,13 +36,16 @@ public class LicenceContinuationActionService {
       new EnumMap<>(LicenceContinuationActionItem.class);
   private final TeamQueryService teamQueryService;
   private final LicenceContinuationApplicationDetailRepository detailRepository;
+  private final FurtherInformationRequestService furtherInformationRequestService;
 
   public LicenceContinuationActionService(
       TeamQueryService teamQueryService,
-      LicenceContinuationApplicationDetailRepository detailRepository
+      LicenceContinuationApplicationDetailRepository detailRepository,
+      FurtherInformationRequestService furtherInformationRequestService
   ) {
     this.teamQueryService = teamQueryService;
     this.detailRepository = detailRepository;
+    this.furtherInformationRequestService = furtherInformationRequestService;
 
     var registeredActions = LicenceContinuationActionBuilder.newBuilder()
         .registerAction(LicenceContinuationActionItem.CONFIRM_CONTINUATION)
@@ -74,11 +78,15 @@ public class LicenceContinuationActionService {
         .collect(Collectors.toSet());
 
     var hasLaterVersion = SingletonSupplier.of(() -> hasLaterVersion(applicationDetail));
+    var hasOpenFurtherInformationRequest = SingletonSupplier.of(() -> furtherInformationRequestService
+        .hasOpenRequest(applicationDetail.getLicenceContinuationApplication().getId()));
 
     return EnumSet.allOf(LicenceContinuationActionItem.class).stream()
         .filter(STATUS_TO_ACTIONS.getOrDefault(applicationDetail.getStatus(), Set.of())::contains)
         .filter(action -> CollectionUtils.containsAny(ACTIONS_TO_ROLES.get(action), userRoles))
         .filter(action -> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.contains(action) || !hasLaterVersion.get())
+        .filter(action -> action != LicenceContinuationActionItem.REQUEST_UPDATE
+            || !hasOpenFurtherInformationRequest.get())
         .map(actionItem -> actionItem.toActionItemView(applicationDetail, isPrimary(applicationDetail, actionItem)))
         .sorted(Comparator.comparing(ActionItemView::displayOrder))
         .toList();

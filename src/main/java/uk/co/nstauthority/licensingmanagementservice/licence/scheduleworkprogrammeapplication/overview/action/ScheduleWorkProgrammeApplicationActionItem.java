@@ -37,7 +37,7 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
               .getTaskList(detail.getId(), null, null))
   ),
   REQUEST_UPDATE(
-      "Request an update",
+      "Updates and FIRs",
       40,
           detail -> ReverseRouter.route(on(RequestUpdateController.class).render(detail.getId(), null))
   );

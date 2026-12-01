@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate;
 
+import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
@@ -13,6 +14,7 @@ import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContactService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryTeamService;
 import uk.co.nstauthority.licensingmanagementservice.teams.management.view.TeamMemberView;
@@ -42,19 +44,48 @@ public class RequestUpdateEmailService {
   }
 
   public void sendUpdateRequestedEmails(ApplicationDetail updateDetail) {
+    sendRequestedEmails(
+        updateDetail,
+        GovukNotifyTemplate.APPLICATION_UPDATE_REQUESTED_V1,
+        updateDetail.getUpdateDeadlineDate(),
+        updateDetail.getUpdateReason(),
+        "update request"
+    );
+  }
+
+  public void sendFurtherInformationRequestedEmails(
+      ApplicationDetail applicationDetail,
+      FurtherInformationRequest furtherInformationRequest
+  ) {
+    sendRequestedEmails(
+        applicationDetail,
+        GovukNotifyTemplate.APPLICATION_FIR_REQUESTED_V1,
+        furtherInformationRequest.getDeadlineDate(),
+        furtherInformationRequest.getRequestReason(),
+        "further information request"
+    );
+  }
+
+  private void sendRequestedEmails(
+      ApplicationDetail updateDetail,
+      GovukNotifyTemplate notifyTemplate,
+      LocalDate deadlineDate,
+      String reason,
+      String requestName
+  ) {
     var application = updateDetail.getApplication();
 
     var recipientEmails = getRecipientEmails(updateDetail);
     if (recipientEmails.isEmpty()) {
-      LOGGER.warn("No recipients found to notify of update request for Application ID: {}", application.getId());
+      LOGGER.warn("No recipients found to notify of {} for Application ID: {}", requestName, application.getId());
       return;
     }
 
-    var template = emailService.getTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_REQUESTED_V1)
+    var template = emailService.getTemplate(notifyTemplate)
         .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName())
         .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
-        .withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(updateDetail.getUpdateDeadlineDate()))
-        .withMailMergeField("REQUEST_REASON", updateDetail.getUpdateReason());
+        .withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(deadlineDate))
+        .withMailMergeField("REQUEST_REASON", reason);
 
     var mergedTemplate = template.merge();
 
@@ -66,8 +97,8 @@ public class RequestUpdateEmailService {
             DomainReference.from(application.getId().toString(), DOMAIN_REFERENCE_TYPE)
         );
       } catch (Exception e) {
-        LOGGER.error("Failed to send update requested email to {} for Application ID: {}",
-            email, application.getId(), e);
+        LOGGER.error("Failed to send {} email to {} for Application ID: {}",
+            requestName, email, application.getId(), e);
       }
     });
   }
@@ -78,7 +109,7 @@ public class RequestUpdateEmailService {
     var organisationGroupId = organisationUnitQueryService
         .findOrganisationGroupIdByUnitId(updateDetail.getResponsibleOrganisationUnitId());
     if (organisationGroupId.isEmpty()) {
-      LOGGER.warn("No organisation group found for organisation unit {}, submitters will not be notified of update request",
+      LOGGER.warn("No organisation group found for organisation unit {}, submitters will not be notified of request",
           updateDetail.getResponsibleOrganisationUnitId());
     } else {
       for (TeamMemberView submitter : industryTeamService.getSubmitterDetails(organisationGroupId.get())) {

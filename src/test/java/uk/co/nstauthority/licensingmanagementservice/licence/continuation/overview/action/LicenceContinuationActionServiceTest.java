@@ -15,6 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -33,6 +34,9 @@ class LicenceContinuationActionServiceTest {
 
   @Mock
   private LicenceContinuationApplicationDetailRepository detailRepository;
+
+  @Mock
+  private FurtherInformationRequestService furtherInformationRequestService;
 
   @InjectMocks
   private LicenceContinuationActionService licenceContinuationActionService;
@@ -151,6 +155,27 @@ class LicenceContinuationActionServiceTest {
 
     assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .contains(LicenceContinuationActionItem.REQUEST_UPDATE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_requestUpdate_notAvailableWhenOpenFurtherInformationRequestExists() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+    applicationDetail.getLicenceContinuationApplication().setId(UUID.randomUUID());
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getLicenceContinuationApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(false);
+    when(furtherInformationRequestService.hasOpenRequest(applicationDetail.getLicenceContinuationApplication().getId()))
+        .thenReturn(true);
+
+    assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(LicenceContinuationActionItem.REQUEST_UPDATE.toActionItemView(applicationDetail));
   }
 
   @Test

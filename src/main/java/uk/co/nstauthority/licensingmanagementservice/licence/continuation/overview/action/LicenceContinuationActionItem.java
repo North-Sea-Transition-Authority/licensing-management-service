@@ -25,7 +25,7 @@ public enum LicenceContinuationActionItem implements Displayable {
                                             .renderWithdrawConfirmation(detail.getId(), null))
   ),
   REQUEST_UPDATE(
-      "Request an update",
+      "Updates and FIRs",
       3,
           detail -> ReverseRouter.route(on(LicenceContinuationRequestUpdateController.class)
                                             .render(detail.getId(), null))

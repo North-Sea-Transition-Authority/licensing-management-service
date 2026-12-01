@@ -17,6 +17,13 @@ public class RequestUpdateFormValidator {
   }
 
   public boolean isValid(RequestUpdateForm form, Errors errors) {
+    ValidationUtils.rejectIfEmpty(
+        errors,
+        "requestType",
+        "requestType.required",
+        "Select what you are requesting"
+    );
+
     ThreeFieldDateInputValidator.builder()
         .emptyInputErrorMessage("Enter the date the update is needed by")
         .mustBeAfterDate(LocalDate.now(clock))

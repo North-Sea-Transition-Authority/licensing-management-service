@@ -20,6 +20,7 @@ import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.Noti
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateFormValidator;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.UpdateRequestType;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action.ScheduleWorkProgrammeApplicationActionItem;
@@ -34,7 +35,7 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
     ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE)
 public class RequestUpdateController {
 
-  static final String PAGE_TITLE = "Request an update";
+  static final String PAGE_TITLE = "Updates and FIRs";
 
   private final RequestUpdateService requestUpdateService;
   private final RequestUpdateFormValidator requestUpdateFormValidator;
@@ -52,7 +53,7 @@ public class RequestUpdateController {
       @PathVariable UUID scheduleWorkProgrammeApplicationDetailId,
       ScheduleWorkProgrammeApplicationDetail applicationDetail
   ) {
-    return getModelAndView(applicationDetail, requestUpdateService.getFormForApplication(applicationDetail));
+    return getModelAndView(applicationDetail, new RequestUpdateForm());
   }
 
   @PostMapping
@@ -87,6 +88,7 @@ public class RequestUpdateController {
         .addObject("pageTitle", PAGE_TITLE)
         .addObject("caption", applicationDetail.getLicence().getType().getDisplayName())
         .addObject("form", form)
+        .addObject("requestTypes", UpdateRequestType.getOptions())
         .addObject("backUrl", ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
             .renderOverview(applicationDetail.getId(), null, null, null)));
   }

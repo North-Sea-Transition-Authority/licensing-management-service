@@ -35,6 +35,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContactService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryTeamService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -108,6 +109,31 @@ class RequestUpdateEmailServiceTest {
         .containsOnly(tuple(applicationId.toString(), "LicenceApplication"));
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(DEADLINE));
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_REASON", "Further information is needed");
+  }
+
+  @Test
+  void sendFurtherInformationRequestedEmails_usesFirTemplateWithRequestDetails() {
+    var furtherInformationRequest = new FurtherInformationRequest();
+    furtherInformationRequest.setDeadlineDate(DEADLINE);
+    furtherInformationRequest.setRequestReason("More detail is needed");
+    when(updateDetail.getApplication().getApplicationReference()).thenReturn("LMS/CA/2026/1/1");
+    when(emailService.getTemplate(GovukNotifyTemplate.APPLICATION_FIR_REQUESTED_V1)).thenReturn(mergedTemplateBuilder);
+    when(mergedTemplateBuilder.withMailMergeField(anyString(), anyString())).thenReturn(mergedTemplateBuilder);
+    when(mergedTemplateBuilder.merge()).thenReturn(mergedTemplate);
+    when(organisationUnitQueryService.findOrganisationGroupIdByUnitId(ORG_UNIT_ID)).thenReturn(Optional.of(ORG_GROUP_ID));
+    when(industryTeamService.getSubmitterDetails(ORG_GROUP_ID)).thenReturn(List.of(submitter("Submitter@Example.com")));
+    when(licenceContactService.getContactEmailForLicensee(licence, ORG_UNIT_ID))
+        .thenReturn(Optional.of("contact@example.com"));
+
+    service.sendFurtherInformationRequestedEmails(updateDetail, furtherInformationRequest);
+
+    var recipientCaptor = ArgumentCaptor.forClass(EmailRecipient.class);
+    verify(emailService, times(2)).sendEmail(eq(mergedTemplate), recipientCaptor.capture(), any(DomainReference.class));
+    assertThat(recipientCaptor.getAllValues())
+        .extracting(EmailRecipient::getEmailAddress)
+        .containsExactlyInAnyOrder("submitter@example.com", "contact@example.com");
+    verify(mergedTemplateBuilder).withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(DEADLINE));
+    verify(mergedTemplateBuilder).withMailMergeField("REQUEST_REASON", "More detail is needed");
   }
 
   @Test

@@ -6,8 +6,10 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.UpdateRequestType;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailDuplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailRepository;
@@ -19,28 +21,20 @@ public class LicenceContinuationRequestUpdateService {
   private final LicenceContinuationApplicationDetailDuplicationService duplicationService;
   private final CaseEventService caseEventService;
   private final RequestUpdateEmailService updateRequestedEmailService;
+  private final FurtherInformationRequestService furtherInformationRequestService;
 
   public LicenceContinuationRequestUpdateService(
       LicenceContinuationApplicationDetailRepository detailRepository,
       LicenceContinuationApplicationDetailDuplicationService duplicationService,
       CaseEventService caseEventService,
-      RequestUpdateEmailService updateRequestedEmailService
+      RequestUpdateEmailService updateRequestedEmailService,
+      FurtherInformationRequestService furtherInformationRequestService
   ) {
     this.detailRepository = detailRepository;
     this.duplicationService = duplicationService;
     this.caseEventService = caseEventService;
     this.updateRequestedEmailService = updateRequestedEmailService;
-  }
-
-  public RequestUpdateForm getFormForApplication(LicenceContinuationApplicationDetail applicationDetail) {
-    var form = new RequestUpdateForm();
-
-    if (applicationDetail.getUpdateDeadlineDate() != null) {
-      form.getUpdateDeadlineDate().setDate(applicationDetail.getUpdateDeadlineDate());
-    }
-    form.setUpdateReason(applicationDetail.getUpdateReason());
-
-    return form;
+    this.furtherInformationRequestService = furtherInformationRequestService;
   }
 
   @Transactional
@@ -49,6 +43,11 @@ public class LicenceContinuationRequestUpdateService {
       RequestUpdateForm form,
       ServiceUserDetail user
   ) {
+    if (form.getRequestType() == UpdateRequestType.FURTHER_INFORMATION_REQUEST) {
+      furtherInformationRequestService.createRequest(applicationDetail, form);
+      return;
+    }
+
     var newDetail = duplicationService
         .createNewDraftLicenceContinuationApplicationDetailVersion(applicationDetail, user);
     form.getUpdateDeadlineDate().getAsLocalDate().ifPresent(newDetail::setUpdateDeadlineDate);

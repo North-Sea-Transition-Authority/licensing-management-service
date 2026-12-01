@@ -4,8 +4,17 @@ import uk.co.fivium.formlibrary.input.ThreeFieldDateInput;
 
 public class RequestUpdateForm {
 
+  private UpdateRequestType requestType;
   private ThreeFieldDateInput updateDeadlineDate = new ThreeFieldDateInput("updateDeadlineDate", "update deadline date");
   private String updateReason;
+
+  public UpdateRequestType getRequestType() {
+    return requestType;
+  }
+
+  public void setRequestType(UpdateRequestType requestType) {
+    this.requestType = requestType;
+  }
 
   public ThreeFieldDateInput getUpdateDeadlineDate() {
     return updateDeadlineDate;

@@ -93,7 +93,6 @@ class RequestUpdateControllerTest extends AbstractControllerTest {
     var applicationDetail = buildApplicationDetail(applicationDetailId);
 
     setupPassingInterceptors(applicationDetail);
-    when(requestUpdateService.getFormForApplication(applicationDetail)).thenReturn(new RequestUpdateForm());
 
     mockMvc.perform(
             get(ReverseRouter.route(on(RequestUpdateController.class).render(applicationDetailId, null)))

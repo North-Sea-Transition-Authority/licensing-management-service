@@ -9,6 +9,12 @@ errorSummaryItems=errorSummaryItems
 backLinkUrl=springUrl(backUrl)>
     <@fdsForm.htmlForm>
 
+        <@fdsRadio.radio
+            path="form.requestType"
+            labelText="What are you requesting?"
+            radioItems=requestTypes
+        />
+
         <@fdsDateInput.dateInput
             dayPath="form.updateDeadlineDate.dayInput.inputValue"
             monthPath="form.updateDeadlineDate.monthInput.inputValue"

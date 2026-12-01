@@ -16,6 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -34,6 +35,9 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
 
   @Mock
   private ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
+
+  @Mock
+  private FurtherInformationRequestService furtherInformationRequestService;
 
   @InjectMocks
   private ScheduleWorkProgrammeApplicationActionService scheduleWorkProgrammeApplicationActionService;
@@ -481,6 +485,28 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
 
     assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .contains(ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_requestUpdate_notAvailableWhenOpenFurtherInformationRequestExists() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    applicationDetail.getScheduleWorkProgrammeApplication().setId(UUID.randomUUID());
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(false);
+    when(furtherInformationRequestService.hasOpenRequest(applicationDetail.getScheduleWorkProgrammeApplication().getId()))
+        .thenReturn(true);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE.toActionItemView(applicationDetail));
   }
 
   @Test

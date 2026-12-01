@@ -10,6 +10,8 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,6 +37,7 @@ class RequestUpdateFormValidatorTest {
 
   private RequestUpdateForm buildValidForm() {
     var form = new RequestUpdateForm();
+    form.setRequestType(UpdateRequestType.APPLICATION_UPDATE);
     form.getUpdateDeadlineDate().setDate(TODAY.plusDays(1));
     form.setUpdateReason("Further information is needed");
     return form;
@@ -47,6 +50,28 @@ class RequestUpdateFormValidatorTest {
 
     assertThat(validator.isValid(form, bindingResult)).isTrue();
     assertThat(bindingResult.hasErrors()).isFalse();
+  }
+
+  @ParameterizedTest
+  @EnumSource(UpdateRequestType.class)
+  void isValid_whenAnyRequestTypeSelected_returnsTrue(UpdateRequestType requestType) {
+    var form = buildValidForm();
+    form.setRequestType(requestType);
+    var bindingResult = ValidatorTestingUtil.getBindingResult(form);
+
+    assertThat(validator.isValid(form, bindingResult)).isTrue();
+    assertThat(bindingResult.hasErrors()).isFalse();
+  }
+
+  @Test
+  void isValid_whenRequestTypeNotSelected_returnsFalse() {
+    var form = buildValidForm();
+    form.setRequestType(null);
+    var bindingResult = ValidatorTestingUtil.getBindingResult(form);
+
+    assertThat(validator.isValid(form, bindingResult)).isFalse();
+    assertThat(bindingResult.getFieldError("requestType").getDefaultMessage())
+        .isEqualTo("Select what you are requesting");
   }
 
   @Test

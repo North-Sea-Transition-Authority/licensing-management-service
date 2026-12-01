@@ -20,6 +20,7 @@ import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.Noti
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateFormValidator;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.UpdateRequestType;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionItem;
@@ -32,7 +33,7 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 @LicenceContinuationActionEndPointInterceptorRule.ActionEndPoint(LicenceContinuationActionItem.REQUEST_UPDATE)
 public class LicenceContinuationRequestUpdateController {
 
-  static final String PAGE_TITLE = "Request an update";
+  static final String PAGE_TITLE = "Updates and FIRs";
 
   private final LicenceContinuationRequestUpdateService requestUpdateService;
   private final RequestUpdateFormValidator requestUpdateFormValidator;
@@ -50,7 +51,7 @@ public class LicenceContinuationRequestUpdateController {
       @PathVariable UUID licenceContinuationApplicationDetailId,
       LicenceContinuationApplicationDetail applicationDetail
   ) {
-    return getModelAndView(applicationDetail, requestUpdateService.getFormForApplication(applicationDetail));
+    return getModelAndView(applicationDetail, new RequestUpdateForm());
   }
 
   @PostMapping
@@ -83,8 +84,9 @@ public class LicenceContinuationRequestUpdateController {
   ) {
     return new ModelAndView("lms/licence/application/requestUpdate")
         .addObject("pageTitle", PAGE_TITLE)
-        .addObject("caption", applicationDetail.getLicence().getType().getDisplayName())
+        .addObject("caption", applicationDetail.getLicenceContinuationApplication().getApplicationReference())
         .addObject("form", form)
+        .addObject("requestTypes", UpdateRequestType.getOptions())
         .addObject("backUrl", ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
             .renderOverview(applicationDetail.getId(), null, null, null)));
   }

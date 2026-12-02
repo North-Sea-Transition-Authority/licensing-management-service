@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.timeline.ScheduleTimelineFilterForm;
-import uk.co.nstauthority.licensingmanagementservice.licence.schedule.timeline.ScheduleTimelineFilterOption;
 
 /**
  * Renders the licence schedule timeline with hardcoded data covering an initial, second and third term. Uses the real
@@ -24,7 +23,7 @@ public class LicenceScheduleMockupController {
   @GetMapping
   ModelAndView renderLicenceScheduleMockup() {
     var form = new ScheduleTimelineFilterForm();
-    form.clearFilter();
+    form.setEventTypes(MockScheduleTimelineFilterOption.getDefaults());
 
     return new ModelAndView("lms/mockups/schedule/licenceScheduleTimeline")
         .addObject("form", form)
@@ -33,7 +32,7 @@ public class LicenceScheduleMockupController {
         .addObject("scheduleComments", LicenceScheduleMockupData.getScheduleComments())
         .addObject("actions", LicenceScheduleMockupData.getActions())
         .addObject("scheduleEventViews", LicenceScheduleMockupData.getTermViews())
-        .addObject("timelineFilterOptions", ScheduleTimelineFilterOption.getOptions())
+        .addObject("timelineFilterOptions", MockScheduleTimelineFilterOption.getOptions())
         .addObject("updateLicenceStartDateUrl", PAGE_URL)
         .addObject("updateExpiryDateUrl", PAGE_URL)
         .addObject("clearFilterUrl", PAGE_URL)

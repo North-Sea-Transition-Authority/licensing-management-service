@@ -41,6 +41,15 @@ class LicenceScheduleMockupData {
    */
   private static final LocalDate PROGRESS_DATE = LocalDate.of(2026, 9, 7);
 
+  /**
+   * The bespoke milestone recorded on {@code BespokeMilestoneMockupController}, shown at the end of the second term. It
+   * is headed by its free text category in the same way as an "Other activity".
+   */
+  static final String BESPOKE_MILESTONE_CATEGORY = "Field development plan submission";
+
+  static final String BESPOKE_MILESTONE_DESCRIPTION =
+      "Submit a field development plan for the 21/10-3 discovery to the NSTA for approval.";
+
   private LicenceScheduleMockupData() {
   }
 
@@ -241,6 +250,11 @@ class LicenceScheduleMockupData {
         otherEvent(
             "Mandatory relinquishment",
             "Relinquish all acreage not covered by an approved field development plan.",
+            LocalDate.of(2028, 1, 1)
+        ),
+        otherEvent(
+            BESPOKE_MILESTONE_CATEGORY,
+            BESPOKE_MILESTONE_DESCRIPTION,
             LocalDate.of(2028, 1, 1)
         )
     );

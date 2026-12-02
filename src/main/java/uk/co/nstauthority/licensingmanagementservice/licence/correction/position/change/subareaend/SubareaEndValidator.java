@@ -9,11 +9,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.Errors;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.SubareaEndOperationRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 
 @Service
-class SubareaEndFormValidator {
+public class SubareaEndValidator {
 
   private static final String SUBAREA_FIELD = "subarea";
   private static final String SUBAREA_ERROR = "Select the subarea to end";
@@ -22,7 +24,7 @@ class SubareaEndFormValidator {
   private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
-  SubareaEndFormValidator(
+  SubareaEndValidator(
       CorrectionStagedPayloadService correctionStagedPayloadService,
       LicencePositionStagedPayloadService licencePositionStagedPayloadService
   ) {
@@ -40,7 +42,7 @@ class SubareaEndFormValidator {
    * @param changeId           the change being corrected, or null when adding a new change
    * @return true if the form has errors
    */
-  boolean hasErrors(
+  boolean validate(
       SubareaEndForm form,
       Errors errors,
       Set<String> subareaKeys,
@@ -56,6 +58,25 @@ class SubareaEndFormValidator {
     }
 
     return errors.hasErrors();
+  }
+
+  /**
+   * Validates a subarea end against the licence position state going into its change.
+   *
+   * @param subareaEnd           the subarea end operation being validated
+   * @param stateGoingIntoChange the state before the operation
+   * @return list of error messages
+   */
+  public List<String> validate(
+      SubareaEndOperation subareaEnd,
+      LicencePositionState stateGoingIntoChange
+  ) {
+    var relinquished = stateGoingIntoChange.relinquishedSubareasOf(subareaEnd.blockFeatureId())
+        .contains(subareaEnd.endedSubarea());
+
+    return subareaEnd.doInputsMatchPreviousStateOutputs(stateGoingIntoChange) && !relinquished
+        ? List.of(SubareaEndOperationRule.NOT_RELINQUISHED.getMessage())
+        : List.of();
   }
 
   private Set<String> getSubareaKeysEndedByOtherChanges(

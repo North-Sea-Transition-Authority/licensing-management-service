@@ -10,10 +10,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
@@ -25,6 +28,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
@@ -32,9 +36,10 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.Lic
 import uk.co.nstauthority.licensingmanagementservice.validation.ValidatorTestingUtil;
 
 @ExtendWith(MockitoExtension.class)
-class SubareaEndFormValidatorTest {
+class SubareaEndValidatorTest {
 
   private static final UUID BLOCK_FEATURE_ID = UUID.randomUUID();
+  private static final UUID OTHER_BLOCK_FEATURE_ID = UUID.randomUUID();
   private static final SubareaDetails CORRECTED_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
   private static final SubareaDetails OTHER_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea B", "B");
   private static final String CORRECTED_SUBAREA_KEY = CORRECTED_SUBAREA.keyForBlockFeatureId(BLOCK_FEATURE_ID);
@@ -50,7 +55,7 @@ class SubareaEndFormValidatorTest {
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
   @InjectMocks
-  private SubareaEndFormValidator subareaEndFormValidator;
+  private SubareaEndValidator subareaEndValidator;
 
   private SubareaEndForm form;
   private Errors errors;
@@ -64,10 +69,10 @@ class SubareaEndFormValidatorTest {
   @ParameterizedTest
   @NullAndEmptySource
   @ValueSource(strings = {" ", "not-a-relinquished-subarea"})
-  void hasErrors_whenSubareaNotARelinquishedSubarea_thenErrorWithoutCheckingOtherChanges(String subarea) {
+  void validate_whenSubareaNotARelinquishedSubarea_thenErrorWithoutCheckingOtherChanges(String subarea) {
     form.setSubarea(subarea);
 
-    var result = subareaEndFormValidator.hasErrors(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, null);
+    var result = subareaEndValidator.validate(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, null);
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -76,22 +81,22 @@ class SubareaEndFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenNewChangeAndPositionHasNoStagedPayload_thenNoErrors() {
+  void validate_whenNewChangeAndPositionHasNoStagedPayload_thenNoErrors() {
     form.setSubarea(CORRECTED_SUBAREA_KEY);
     when(correctionStagedPayloadService.findPositionStagedPayload(CORRECTION_POSITION)).thenReturn(Optional.empty());
 
-    var result = subareaEndFormValidator.hasErrors(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, null);
+    var result = subareaEndValidator.validate(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, null);
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
   }
 
   @Test
-  void hasErrors_whenSubareaAlreadyEndedByAnotherChange_thenErrorWithMessage() {
+  void validate_whenSubareaAlreadyEndedByAnotherChange_thenErrorWithMessage() {
     var correctedChangeId = givenOtherChangeEnding(OTHER_SUBAREA);
     form.setSubarea(OTHER_SUBAREA_KEY);
 
-    var result = subareaEndFormValidator.hasErrors(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, correctedChangeId);
+    var result = subareaEndValidator.validate(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, correctedChangeId);
 
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
@@ -102,14 +107,61 @@ class SubareaEndFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenSubareaOnlyEndedByTheCorrectedChange_thenNoErrors() {
+  void validate_whenSubareaOnlyEndedByTheCorrectedChange_thenNoErrors() {
     var correctedChangeId = givenOtherChangeEnding(OTHER_SUBAREA);
     form.setSubarea(CORRECTED_SUBAREA_KEY);
 
-    var result = subareaEndFormValidator.hasErrors(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, correctedChangeId);
+    var result = subareaEndValidator.validate(form, errors, SUBAREA_KEYS, CORRECTION_POSITION, correctedChangeId);
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
+  }
+
+  @Test
+  void validate_whenSubareaRelinquishedOnBlock_thenNoErrors() {
+    var subareaEnd = new SubareaEndOperation(BLOCK_FEATURE_ID, CORRECTED_SUBAREA);
+    var state = LicencePositionState.EMPTY.withRelinquishedSubareas(BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA));
+
+    var result = subareaEndValidator.validate(subareaEnd, state);
+
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void validate_whenSubareaHeldOnBlockButNotRelinquished_thenNotRelinquishedError() {
+    var subareaEnd = new SubareaEndOperation(BLOCK_FEATURE_ID, CORRECTED_SUBAREA);
+    var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA));
+
+    var result = subareaEndValidator.validate(subareaEnd, state);
+
+    assertThat(result).containsExactly("Select a subarea that has been relinquished");
+  }
+
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("subareaNotOnBlockStates")
+  void validate_whenSubareaNotOnBlock_thenNoErrors(LicencePositionState state) {
+    var subareaEnd = new SubareaEndOperation(BLOCK_FEATURE_ID, CORRECTED_SUBAREA);
+
+    var result = subareaEndValidator.validate(subareaEnd, state);
+
+    assertThat(result).isEmpty();
+  }
+
+  private static Stream<Arguments> subareaNotOnBlockStates() {
+    return Stream.of(
+        Arguments.argumentSet(
+            "held on another block",
+            LicencePositionState.EMPTY.withBlock(OTHER_BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA))
+        ),
+        Arguments.argumentSet(
+            "relinquished from another block",
+            LicencePositionState.EMPTY.withRelinquishedSubareas(OTHER_BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA))
+        ),
+        Arguments.argumentSet(
+            "not on the position",
+            LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of())
+        )
+    );
   }
 
   private String givenOtherChangeEnding(SubareaDetails endedSubarea) {

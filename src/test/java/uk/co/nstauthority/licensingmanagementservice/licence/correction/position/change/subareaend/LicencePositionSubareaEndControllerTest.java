@@ -102,7 +102,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
   private SubareaEndCorrectionService subareaEndCorrectionService;
 
   @MockitoBean
-  private SubareaEndFormValidator subareaEndFormValidator;
+  private SubareaEndValidator subareaEndValidator;
 
   @Test
   void renderForPosition_whenRelinquishedSubareas_thenRendersForm() throws Exception {
@@ -220,7 +220,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
     var correctionPosition = givenCorrectionPosition(new CorrectionPosition.Executed(CORRECTION, POSITION));
     when(subareaEndCorrectionService.getRelinquishedSubareas(correctionPosition)).thenReturn(List.of(RELINQUISHED_SUBAREA));
     var form = new SubareaEndForm();
-    when(subareaEndFormValidator.hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), isNull()))
+    when(subareaEndValidator.validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), isNull()))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
@@ -255,7 +255,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
                 .build())
         );
 
-    verify(subareaEndFormValidator).hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), isNull());
+    verify(subareaEndValidator).validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), isNull());
     verify(subareaEndCorrectionService).commitSubareaEnd(correctionPosition, RELINQUISHED_SUBAREA);
   }
 
@@ -280,7 +280,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
                 .build())
         );
 
-    verify(subareaEndFormValidator).hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), isNull());
+    verify(subareaEndValidator).validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), isNull());
     verify(subareaEndCorrectionService).commitSubareaEnd(correctionPosition, RELINQUISHED_SUBAREA);
   }
 
@@ -315,7 +315,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
     when(subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, CHANGE_ID))
         .thenReturn(List.of(RELINQUISHED_SUBAREA));
     var form = new SubareaEndForm();
-    when(subareaEndFormValidator.hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), eq(CHANGE_ID)))
+    when(subareaEndValidator.validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), eq(CHANGE_ID)))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
@@ -357,7 +357,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
                 .build())
         );
 
-    verify(subareaEndFormValidator).hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), eq(CHANGE_ID));
+    verify(subareaEndValidator).validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(correctionPosition), eq(CHANGE_ID));
     verify(subareaEndCorrectionService).correctAddedSubareaEnd(correctionPosition, CHANGE_ID, RELINQUISHED_SUBAREA);
   }
 
@@ -389,7 +389,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
     when(subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(EXECUTED_POSITION, LIVE_CHANGE.getId().toString()))
         .thenReturn(List.of(RELINQUISHED_SUBAREA));
     var form = new SubareaEndForm();
-    when(subareaEndFormValidator.hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(EXECUTED_POSITION), eq(LIVE_CHANGE.getId().toString())))
+    when(subareaEndValidator.validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(EXECUTED_POSITION), eq(LIVE_CHANGE.getId().toString())))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaEndController.class)
@@ -428,7 +428,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
                 .build())
         );
 
-    verify(subareaEndFormValidator).hasErrors(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(EXECUTED_POSITION), eq(LIVE_CHANGE.getId().toString()));
+    verify(subareaEndValidator).validate(eq(form), any(BindingResult.class), eq(SUBAREA_OPTIONS.keySet()), eq(EXECUTED_POSITION), eq(LIVE_CHANGE.getId().toString()));
     verify(subareaEndCorrectionService).correctLiveSubareaEnd(
         CORRECTION,
         POSITION,
@@ -465,7 +465,7 @@ class LicencePositionSubareaEndControllerTest extends AbstractControllerTest {
             .flashAttr("form", form))
         .andExpect(status().isNotFound());
 
-    verifyNoInteractions(subareaEndCorrectionService, subareaEndFormValidator);
+    verifyNoInteractions(subareaEndCorrectionService, subareaEndValidator);
   }
 
   private void givenLiveChange(LicencePositionChange change) {

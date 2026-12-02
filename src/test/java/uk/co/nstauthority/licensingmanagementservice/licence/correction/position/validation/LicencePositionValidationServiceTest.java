@@ -32,11 +32,13 @@ import uk.co.fivium.gisframework.relationship.BoundingBox;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderValidator;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.BlockCreateOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.BlockEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaCreateOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
@@ -65,6 +67,9 @@ class LicencePositionValidationServiceTest {
 
   @Mock
   private SpatialStateValidator spatialStateValidator;
+
+  @Mock
+  private SubareaEndValidator subareaEndValidator;
 
   @InjectMocks
   private LicencePositionValidationService service;
@@ -192,6 +197,50 @@ class LicencePositionValidationServiceTest {
     service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.CARBON_STORAGE, LicenceStatusType.EXTANT);
 
     verifyNoInteractions(partialSurrenderValidator);
+  }
+
+  @Test
+  void validate_whenStagedSpatialChange_thenLiveSubareaEndCheckedAgainstStateGoingIntoItAndErrorsReturned() {
+    var blockFeatureId = UUID.randomUUID();
+    var subareaEnd = new SubareaEndOperation(blockFeatureId, SUBAREA_A);
+    var liveSubareaEndChange = new PositionChange(
+        UUID.randomUUID().toString(),
+        1,
+        null,
+        List.of(blockCreate(blockFeatureId), subareaEnd)
+    );
+    var stagedBlockCreate = change(LicencePositionChangeType.ADD_CHANGE, blockCreate(UUID.randomUUID()));
+    var position = position(UUID.randomUUID(), POSITION_DATE, liveSubareaEndChange, stagedBlockCreate, licenseeChange());
+    var positions = List.of(position);
+    var corrections = List.of(stagedPayloadFor(addChange(stagedBlockCreate.changeId())));
+    when(subareaEndValidator.validate(subareaEnd, LicencePositionState.EMPTY.withBlock(blockFeatureId, List.of())))
+        .thenReturn(List.of("Subarea end error"));
+
+    var errors = service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.CARBON_STORAGE, LicenceStatusType.EXTANT);
+
+    assertThat(errors).containsExactly(new PositionValidationError(
+        position.id(),
+        position.positionName(),
+        liveSubareaEndChange.changeId(),
+        LicenceOperation.SUBAREA_END,
+        "Subarea end error"
+    ));
+  }
+
+  @Test
+  void validate_whenCorrectionRemovesSubareaEnd_thenRemovedSubareaEndNotValidated() {
+    var removedSubareaEnd = change(
+        LicencePositionChangeType.REMOVE_CHANGE,
+        new SubareaEndOperation(BLOCK_FEATURE_ID, SUBAREA_A)
+    );
+    var position = position(UUID.randomUUID(), POSITION_DATE, removedSubareaEnd);
+    var positions = List.of(position);
+    var corrections = List.of(stagedPayloadFor(
+        LicencePositionChangeType.removeChange().withChangeId(removedSubareaEnd.changeId()).build()));
+
+    service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.CARBON_STORAGE, LicenceStatusType.EXTANT);
+
+    verifyNoInteractions(subareaEndValidator);
   }
 
   @Test

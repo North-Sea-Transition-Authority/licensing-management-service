@@ -16,9 +16,11 @@ import uk.co.fivium.gisframework.relationship.BoundingBox;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderValidator;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.GeospatialLicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -34,13 +36,16 @@ public class LicencePositionValidationService {
 
   private final PartialSurrenderValidator partialSurrenderValidator;
   private final SpatialStateValidator spatialStateValidator;
+  private final SubareaEndValidator subareaEndValidator;
 
   LicencePositionValidationService(
       PartialSurrenderValidator partialSurrenderValidator,
-      SpatialStateValidator spatialStateValidator
+      SpatialStateValidator spatialStateValidator,
+      SubareaEndValidator subareaEndValidator
   ) {
     this.partialSurrenderValidator = partialSurrenderValidator;
     this.spatialStateValidator = spatialStateValidator;
+    this.subareaEndValidator = subareaEndValidator;
   }
 
   public List<PositionValidationError> validate(
@@ -132,6 +137,11 @@ public class LicencePositionValidationService {
     return positionValidationErrors;
   }
 
+  /**
+   * Partial surrenders are only validated when corrected, as an untouched surrender was valid when entered. Spatial
+   * state and subarea ends are validated on every change, as an earlier correction (such as removing the partial
+   * surrender that relinquished a subarea) can make an untouched change invalid.
+   */
   private List<PositionValidationError> validateSpatialChanges(
       PositionValidationContext positionValidationContext,
       Set<String> correctedChangeIds,
@@ -146,6 +156,7 @@ public class LicencePositionValidationService {
           errors.addAll(validatePartialSurrenders(positionValidationContext, change, stateGoingIntoChange, blockLines));
         }
         errors.addAll(spatialStateValidator.validate(positionValidationContext, change, stateGoingIntoChange));
+        errors.addAll(validateSubareaEnds(positionValidationContext, change, stateGoingIntoChange));
       }
 
       stateGoingIntoChange = LicencePositionStateResolver.applyChange(stateGoingIntoChange, change);
@@ -178,6 +189,26 @@ public class LicencePositionValidationService {
                 .forOperation(positionValidationContext, LicenceOperation.PARTIAL_SURRENDER, message)
                 .withChangeId(change.changeId())));
       }
+    }
+
+    return errors;
+  }
+
+  private List<PositionValidationError> validateSubareaEnds(
+      PositionValidationContext positionValidationContext,
+      PositionChange change,
+      LicencePositionState stateGoingIntoChange
+  ) {
+    var errors = new ArrayList<PositionValidationError>();
+
+    var state = stateGoingIntoChange;
+    for (var operation : change.operations()) {
+      if (operation instanceof SubareaEndOperation subareaEnd) {
+        subareaEndValidator.validate(subareaEnd, state).forEach(message -> errors.add(PositionValidationError
+            .forOperation(positionValidationContext, LicenceOperation.SUBAREA_END, message)
+            .withChangeId(change.changeId())));
+      }
+      state = operation.applyState(state);
     }
 
     return errors;

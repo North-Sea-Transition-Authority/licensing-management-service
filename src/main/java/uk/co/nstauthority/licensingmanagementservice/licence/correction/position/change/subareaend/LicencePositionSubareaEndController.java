@@ -41,14 +41,14 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 public class LicencePositionSubareaEndController {
 
   private final SubareaEndCorrectionService subareaEndCorrectionService;
-  private final SubareaEndFormValidator subareaEndFormValidator;
+  private final SubareaEndValidator subareaEndValidator;
 
   LicencePositionSubareaEndController(
       SubareaEndCorrectionService subareaEndCorrectionService,
-      SubareaEndFormValidator subareaEndFormValidator
+      SubareaEndValidator subareaEndValidator
   ) {
     this.subareaEndCorrectionService = subareaEndCorrectionService;
-    this.subareaEndFormValidator = subareaEndFormValidator;
+    this.subareaEndValidator = subareaEndValidator;
   }
 
   @GetMapping("/position/{licencePositionId}/subarea-end")
@@ -76,7 +76,7 @@ public class LicencePositionSubareaEndController {
     var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareas(correctionPosition);
     var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
 
-    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet(), correctionPosition, null)) {
+    if (subareaEndValidator.validate(form, bindingResult, subareaOptions.keySet(), correctionPosition, null)) {
       return subareaEndModelAndView(correctionPosition, form, subareaOptions, addChangeUrl(correctionPosition));
     }
 
@@ -120,7 +120,7 @@ public class LicencePositionSubareaEndController {
     var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, changeId);
     var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
 
-    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet(), correctionPosition, changeId)) {
+    if (subareaEndValidator.validate(form, bindingResult, subareaOptions.keySet(), correctionPosition, changeId)) {
       return subareaEndModelAndView(
           correctionPosition,
           form,
@@ -181,7 +181,7 @@ public class LicencePositionSubareaEndController {
     var relinquishedSubareas = subareaEndCorrectionService.getRelinquishedSubareasWithoutChange(correctionPosition, liveChangeId);
     var subareaOptions = SubareaOption.toOptionMap(relinquishedSubareas);
 
-    if (subareaEndFormValidator.hasErrors(form, bindingResult, subareaOptions.keySet(), correctionPosition, liveChangeId)) {
+    if (subareaEndValidator.validate(form, bindingResult, subareaOptions.keySet(), correctionPosition, liveChangeId)) {
       return subareaEndModelAndView(
           correctionPosition,
           form,

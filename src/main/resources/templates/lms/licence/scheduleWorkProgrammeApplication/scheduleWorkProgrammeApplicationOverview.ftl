@@ -5,9 +5,11 @@
 <#import '../../summary/_summaryDetails.ftl' as summaryDetails>
 <#import '../../macros/caseprocessingtabs/caseProccessingTabs.ftl' as caseProccessingTabs>
 <#import '../../summary/_externalViewerDraftApplicationBanner.ftl' as externalViewerBanner>
+<#import '../../component/inline/applicationVersionSelect.ftl' as applicationVersionSelect>
 
 <#macro overviewContent>
   <@actionItems.actionItems actionItems=applicationActions screenReaderText=applicationContext.reference()/>
+  <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId/>
   <@scheduleApplicationSummary.scheduleApplicationSummary accordionId=accordionId summarySections=summarySections/>
 </#macro>
 

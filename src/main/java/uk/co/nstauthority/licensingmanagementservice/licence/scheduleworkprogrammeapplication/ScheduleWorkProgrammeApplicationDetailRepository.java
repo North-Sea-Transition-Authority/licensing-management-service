@@ -20,6 +20,9 @@ public interface ScheduleWorkProgrammeApplicationDetailRepository
   Optional<ScheduleWorkProgrammeApplicationDetail> getFirstByApplicationOrderByVersionNumberDesc(
       ScheduleWorkProgrammeApplication scheduleWorkProgrammeApplication);
 
+  List<ScheduleWorkProgrammeApplicationDetail> findAllByApplicationOrderByVersionNumberDesc(
+      ScheduleWorkProgrammeApplication scheduleWorkProgrammeApplication);
+
   Optional<ScheduleWorkProgrammeApplicationDetail>
       findFirstByApplicationAndStatusNotOrderByVersionNumberDesc(
       ScheduleWorkProgrammeApplication scheduleWorkProgrammeApplication,

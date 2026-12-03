@@ -3,15 +3,19 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.samePropertyValuesAs;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
@@ -19,6 +23,7 @@ import static uk.co.nstauthority.licensingmanagementservice.authentication.TestU
 
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,9 +49,11 @@ import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileTestUti
 import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetailQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.DecisionStringToTabConverter;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
@@ -76,6 +83,9 @@ class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractCon
 
   @MockitoBean
   private ScheduleWorkProgrammeApplicationOverviewService overviewService;
+
+  @MockitoBean
+  private ApplicationDetailQueryService applicationDetailQueryService;
 
   @MockitoBean
   private LicenceScheduleSummarySectionService licenceScheduleSummarySectionService;
@@ -325,6 +335,68 @@ class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractCon
     when(caseEventService.isFileOnApplicationEvent(file.getId(), applicationDetail.getScheduleWorkProgrammeApplication()))
         .thenReturn(true);
     assertThat(isAllowedCaptor.getValue().test(file)).isTrue();
+  }
+
+  @Test
+  void renderOverview_exposesVersionOptionsAndFormForCurrentVersion() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(applicationDetail, USER);
+    var versionOptions = new LinkedHashMap<String, String>();
+    versionOptions.put(applicationDetail.getId().toString(), "Version 1 - 15 March 2024 10:30");
+    when(applicationDetailQueryService.getVersionOptions(applicationDetail, ScheduleWorkProgrammeApplicationOverviewService.VIEWABLE_STATUSES)).thenReturn(versionOptions);
+
+    var expectedForm = new ApplicationVersionForm();
+    expectedForm.setApplicationDetailId(applicationDetail.getId().toString());
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+                .renderOverview(applicationDetail.getId(), null, null, null)))
+                .with(user(USER))
+        )
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("versionOptions", versionOptions))
+        .andExpect(model().attribute("versionForm", samePropertyValuesAs(expectedForm)))
+        .andExpect(model().attribute("viewVersionUrl", ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+            .viewVersion(applicationDetail.getId(), null, null))));
+  }
+
+  @Test
+  void viewVersion_whenVersionIsOffered_thenRedirectsToThatVersionsOverview() throws Exception {
+    var currentDetail = createSubmittedApplicationDetail();
+    var previousVersionId = UUID.randomUUID();
+    stubOverviewFor(currentDetail, USER);
+    when(applicationDetailQueryService.getVersionOptions(currentDetail, ScheduleWorkProgrammeApplicationOverviewService.VIEWABLE_STATUSES)).thenReturn(Map.of(
+        currentDetail.getId().toString(), "Version 2",
+        previousVersionId.toString(), "Version 1"
+    ));
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+                .viewVersion(currentDetail.getId(), null, null)))
+                .param("applicationDetailId", previousVersionId.toString())
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+            .renderOverview(previousVersionId, null, null, null))));
+  }
+
+  @Test
+  void viewVersion_whenVersionIsNotOffered_thenBadRequest() throws Exception {
+    var currentDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(currentDetail, USER);
+    when(applicationDetailQueryService.getVersionOptions(currentDetail, ScheduleWorkProgrammeApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(Map.of(currentDetail.getId().toString(), "Version 1"));
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+                .viewVersion(currentDetail.getId(), null, null)))
+                .param("applicationDetailId", UUID.randomUUID().toString())
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().isBadRequest());
   }
 
   @Test

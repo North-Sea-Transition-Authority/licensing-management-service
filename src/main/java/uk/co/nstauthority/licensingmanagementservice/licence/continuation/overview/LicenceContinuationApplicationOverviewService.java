@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview;
 
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
@@ -14,6 +15,12 @@ import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 @Service
 public class LicenceContinuationApplicationOverviewService {
 
+  static final Set<ApplicationStatus> VIEWABLE_STATUSES = Set.of(
+      ApplicationStatus.SUBMITTED,
+      ApplicationStatus.ISSUE_DECISION,
+      ApplicationStatus.COMPLETE,
+      ApplicationStatus.WITHDRAWN
+  );
   static final String SUBMITTED_BY_USER_PURPOSE = "Fetch submitted by user for application overview";
 
   private final LicenceService licenceService;

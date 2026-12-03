@@ -30,6 +30,12 @@ public class LicenceContinuationApplicationDetailQueryService {
         .findFirstByApplicationOrderByVersionNumberDesc(licenceContinuationApplication);
   }
 
+  public List<LicenceContinuationApplicationDetail> getAllByApplication(
+      LicenceContinuationApplication licenceContinuationApplication
+  ) {
+    return licenceContinuationApplicationDetailRepository.findAllByApplication(licenceContinuationApplication);
+  }
+
   public List<LatestApplicationDetailSummary> getLatestSummariesByApplicationIds(
       Collection<UUID> licenceContinuationApplicationIds
   ) {

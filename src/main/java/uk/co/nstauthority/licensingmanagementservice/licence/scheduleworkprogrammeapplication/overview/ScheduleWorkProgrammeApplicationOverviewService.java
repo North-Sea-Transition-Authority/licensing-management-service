@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
@@ -18,13 +19,21 @@ import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 class ScheduleWorkProgrammeApplicationOverviewService {
 
   static final String SUBMITTED_BY_USER_PURPOSE = "Fetch submitted by user for application overview";
+  static final Set<ApplicationStatus> VIEWABLE_STATUSES = Set.of(
+      ApplicationStatus.SUBMITTED,
+      ApplicationStatus.DSP_UPLOADED,
+      ApplicationStatus.DRAFT_DECISION,
+      ApplicationStatus.ISSUE_DECISION
+  );
   static final String STEWARD_USER_PURPOSE = "Fetch steward user for application overview";
 
   private final LicenceService licenceService;
   private final EnergyPortalUserService energyPortalUserService;
 
-  ScheduleWorkProgrammeApplicationOverviewService(LicenceService licenceService,
-                                                  EnergyPortalUserService energyPortalUserService) {
+  ScheduleWorkProgrammeApplicationOverviewService(
+      LicenceService licenceService,
+      EnergyPortalUserService energyPortalUserService
+  ) {
     this.licenceService = licenceService;
     this.energyPortalUserService = energyPortalUserService;
   }

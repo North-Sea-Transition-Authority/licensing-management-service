@@ -30,6 +30,13 @@ public class ScheduleWorkProgrammeApplicationDetailQueryService {
         .getFirstByApplicationOrderByVersionNumberDesc(scheduleWorkProgrammeApplication);
   }
 
+  public List<ScheduleWorkProgrammeApplicationDetail> getAllByApplicationNewestFirst(
+      ScheduleWorkProgrammeApplication scheduleWorkProgrammeApplication
+  ) {
+    return scheduleWorkProgrammeApplicationDetailRepository
+        .findAllByApplicationOrderByVersionNumberDesc(scheduleWorkProgrammeApplication);
+  }
+
   public List<LatestApplicationDetailSummary> getLatestSummariesByApplicationIds(
       Collection<UUID> scheduleWorkProgrammeApplicationIds
   ) {

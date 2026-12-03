@@ -3,13 +3,16 @@ package uk.co.nstauthority.licensingmanagementservice.licence.continuation.overv
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,8 +24,11 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.continu
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventView;
 import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetailQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.decision.ContinuationDecisionSummarySectionService;
@@ -56,6 +62,7 @@ public class LicenceContinuationApplicationOverviewController {
 
   private final LicenceContinuationService licenceContinuationService;
   private final LicenceContinuationApplicationOverviewService overviewService;
+  private final ApplicationDetailQueryService applicationDetailQueryService;
   private final ContinuationSummarySectionService continuationSummarySectionService;
   private final LicenceScheduleStateService licenceScheduleStateService;
   private final LicenceContinuationActionService  licenceContinuationActionService;
@@ -68,6 +75,7 @@ public class LicenceContinuationApplicationOverviewController {
   public LicenceContinuationApplicationOverviewController(
       LicenceContinuationService licenceContinuationService,
       LicenceContinuationApplicationOverviewService overviewService,
+      ApplicationDetailQueryService applicationDetailQueryService,
       ContinuationSummarySectionService continuationSummarySectionService,
       LicenceScheduleStateService licenceScheduleStateService,
       LicenceContinuationActionService licenceContinuationActionService,
@@ -79,6 +87,7 @@ public class LicenceContinuationApplicationOverviewController {
   ) {
     this.licenceContinuationService = licenceContinuationService;
     this.overviewService = overviewService;
+    this.applicationDetailQueryService = applicationDetailQueryService;
     this.continuationSummarySectionService = continuationSummarySectionService;
     this.licenceScheduleStateService = licenceScheduleStateService;
     this.licenceContinuationActionService = licenceContinuationActionService;
@@ -122,6 +131,10 @@ public class LicenceContinuationApplicationOverviewController {
         .orElse(null);
 
     var modelAndView = new ModelAndView("lms/licence/continuation/licenceContinuationApplicationOverview")
+        .addObject("versionForm", ApplicationVersionOptions.getForm(applicationDetail))
+        .addObject("versionOptions", getVersionOptions(applicationDetail))
+        .addObject("viewVersionUrl", ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+            .viewVersion(licenceContinuationApplicationDetailId, null, null)))
         .addObject("applicationContext", applicationContext)
         .addObject("summarySections", summarySections)
         .addObject("letterIssueSummarySection", letterIssueSummarySection)
@@ -157,6 +170,22 @@ public class LicenceContinuationApplicationOverviewController {
     return modelAndView;
   }
 
+  @PostMapping("/version")
+  public ModelAndView viewVersion(
+      @PathVariable UUID licenceContinuationApplicationDetailId,
+      LicenceContinuationApplicationDetail applicationDetail,
+      @ModelAttribute("versionForm") ApplicationVersionForm form
+  ) {
+    var selectedDetailId = ApplicationVersionOptions.resolveSelectedDetailId(
+        form,
+        licenceContinuationApplicationDetailId,
+        getVersionOptions(applicationDetail)
+    );
+
+    return ReverseRouter.redirect(on(LicenceContinuationApplicationOverviewController.class)
+        .renderOverview(selectedDetailId, null, null, null));
+  }
+
   @GetMapping("/files/{fileId}")
   public ResponseEntity<InputStreamResource> downloadLetter(
       @PathVariable UUID licenceContinuationApplicationDetailId,
@@ -168,6 +197,13 @@ public class LicenceContinuationApplicationOverviewController {
         fileId,
         () -> ContinuationLetterFileUsages.fromApplication(applicationDetail),
         userDetail
+    );
+  }
+
+  private Map<String, String> getVersionOptions(LicenceContinuationApplicationDetail applicationDetail) {
+    return applicationDetailQueryService.getVersionOptions(
+        applicationDetail,
+        LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES
     );
   }
 

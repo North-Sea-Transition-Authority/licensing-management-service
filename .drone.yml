@@ -32,6 +32,25 @@ steps:
         - ./gradle_cache-gis
         - ./gradle_cache-backend
         - ./sonar_cache
+
+  # Split out from restore-cache: trivy-scan (see below) only runs on develop, so feature branches
+  # shouldn't pay the restore/rebuild cost for a cache they never use.
+  - name: restore-trivy-cache
+    image: drillster/drone-volume-cache
+    depends_on: [ fetch-fds-submodule ]
+    when:
+      branch:
+        - develop
+    commands:
+      # Shared lock: concurrent restores can run together, but must wait out a concurrent rebuild-cache's
+      # exclusive lock, or its in-progress rsync into /cache can make this restore's source files vanish.
+      - flock -s /cache/.lock -c /usr/local/cacher.sh
+    volumes:
+      - name: drone-cache
+        path: /cache
+    settings:
+      restore: true
+      mount:
         - ./trivy_cache
 
   - name: detect-gis-changes
@@ -225,11 +244,16 @@ steps:
         path: /var/run/docker.sock
     commands:
       - docker build -t 847993322739.dkr.ecr.eu-west-2.amazonaws.com/digital/licensing-management-service:trivy-scan-target .
+    when:
+      # Scanning every feature branch push isn't worth the extra image build plus the trivy_cache
+      # restore/rebuild cost - develop is scanned before anything reaches a release/hotfix branch.
+      branch:
+        - develop
 
   - name: trivy-scan
     failure: ignore
     image: aquasec/trivy:0.58.0
-    depends_on: [ trivy-build-image ]
+    depends_on: [ trivy-build-image, restore-trivy-cache ]
     environment:
       TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db,aquasec/trivy-db,ghcr.io/aquasecurity/trivy-db
       TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db,aquasec/trivy-java-db,ghcr.io/aquasecurity/trivy-java-db
@@ -242,6 +266,8 @@ steps:
       # timeout set as initial cache population can seemingly take a while sometimes
       - trivy --cache-dir /drone/src/trivy_cache image --timeout 30m --exit-code 1 847993322739.dkr.ecr.eu-west-2.amazonaws.com/digital/licensing-management-service:trivy-scan-target
     when:
+      branch:
+        - develop
       status:
         - success
 
@@ -293,7 +319,7 @@ steps:
 
   - name: rebuild-cache
     image: drillster/drone-volume-cache
-    depends_on: [ sync-reports, code-analysis, publish-ecr, publish-gis-node-app, trivy-scan, scan-and-sync-public-repo ]
+    depends_on: [ sync-reports, code-analysis, publish-ecr, publish-gis-node-app, scan-and-sync-public-repo ]
     commands:
       # The plugin does not lock, so concurrent rebuilds corrupt each other's rsync into /cache
       - flock -x /cache/.lock -c /usr/local/cacher.sh
@@ -308,11 +334,30 @@ steps:
         - ./gradle_cache-gis
         - ./gradle_cache-backend
         - ./sonar_cache
+
+  # Only depends on trivy-scan (not rebuild-cache or what it waits on), so on develop this can start
+  # as soon as the scan finishes rather than waiting on the rest of the pipeline - the shared
+  # /cache/.lock already serialises it safely against rebuild-cache if they do overlap.
+  - name: rebuild-trivy-cache
+    image: drillster/drone-volume-cache
+    depends_on: [ trivy-scan ]
+    when:
+      branch:
+        - develop
+    commands:
+      # The plugin does not lock, so concurrent rebuilds corrupt each other's rsync into /cache
+      - flock -x /cache/.lock -c /usr/local/cacher.sh
+    volumes:
+      - name: drone-cache
+        path: /cache
+    settings:
+      rebuild: true
+      mount:
         - ./trivy_cache
 
   - name: slack
     image: plugins/slack
-    depends_on: [ rebuild-cache ]
+    depends_on: [ rebuild-cache, rebuild-trivy-cache ]
     settings:
       webhook:
         from_secret: slack_token

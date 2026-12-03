@@ -12,7 +12,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 import static uk.co.nstauthority.licensingmanagementservice.licence.continuation.letter.ContinuationApplicationDocumentActionsControllerTest.applicationId;
 
 import java.time.Clock;
@@ -24,7 +23,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,9 +31,6 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.DomainReference;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.MergedTemplate;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
@@ -53,11 +48,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
@@ -67,8 +60,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencesch
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licenceschedulephase.LicenceSchedulePhase;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduleterm.LicenceScheduleTerm;
-import uk.co.nstauthority.licensingmanagementservice.mvc.LmsAbsoluteUrlUtil;
-import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryTeamService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -491,7 +482,6 @@ class LicenceContinuationServiceTest {
 
   @Test
   void sendContinuationIssuanceEmails_whenValidSubmittersExist() {
-    RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
     setupEmailTemplateMocks(GovukNotifyTemplate.SEND_CONTINUATION_ISSUED_DOCUMENT_V1);
     when(application.getId()).thenReturn(applicationId);
     when(application.getApplicationReference()).thenReturn("CON/2026/1");
@@ -509,27 +499,12 @@ class LicenceContinuationServiceTest {
         licenceContinuationApplicationDetail
     );
 
-    var expectedOverviewUrl = ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(
-        licenceContinuationApplicationDetail.getId(),
-        null,
-        null,
-        OverviewTab.LETTER
-    ));
     verify(mergedTemplateBuilder).withMailMergeField("APPLICATION_REFERENCE", "CON/2026/1");
-    verify(mergedTemplateBuilder).withMailMergeField(
-        "DOCUMENT_OVERVIEW_LINK",
-        LmsAbsoluteUrlUtil.getAbsoluteUrl(expectedOverviewUrl)
-    );
     verify(emailService, times(2)).sendEmail(
         eq(mergedTemplateMock),
         any(EmailRecipient.class),
         any(DomainReference.class)
     );
-  }
-
-  @AfterEach
-  void tearDown() {
-    RequestContextHolder.resetRequestAttributes();
   }
 
   @Test

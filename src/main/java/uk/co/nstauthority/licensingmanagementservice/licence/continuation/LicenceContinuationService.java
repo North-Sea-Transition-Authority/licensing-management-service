@@ -1,6 +1,5 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.continuation;
 
-import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import jakarta.transaction.Transactional;
 import java.time.Clock;
@@ -29,19 +28,15 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationReferenceUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.ScheduleState;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
-import uk.co.nstauthority.licensingmanagementservice.mvc.LmsAbsoluteUrlUtil;
-import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryTeamService;
 import uk.co.nstauthority.licensingmanagementservice.teams.management.view.TeamMemberView;
@@ -312,18 +307,10 @@ public class LicenceContinuationService {
       return;
     }
 
-    var documentOverviewUrl = ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(
-        licenceContinuationApplicationDetail.getId(),
-        null,
-        null,
-        OverviewTab.LETTER
-    ));
-
     MergedTemplate.MergedTemplateBuilder template = emailService.getTemplate(
         GovukNotifyTemplate.SEND_CONTINUATION_ISSUED_DOCUMENT_V1
         )
-        .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
-        .withMailMergeField("DOCUMENT_OVERVIEW_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(documentOverviewUrl));
+        .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference());
 
     for (TeamMemberView submitter : submitters) {
       var mergedTemplate =  template.withMailMergeField("USER_NAME", submitter.getDisplayName()).merge();

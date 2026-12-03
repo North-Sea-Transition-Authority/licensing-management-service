@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.operation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ class BlockEndOperationTest {
   private static final SubareaDetails FIRST_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
   private static final SubareaDetails SECOND_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea B", "B");
   private static final SubareaDetails UNSCRIBED_SUBAREA = new SubareaDetails(null, "Unscribed", "U");
+  private static final SubareaDetails RELINQUISHED_SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea C", "C");
 
   @Test
   void constructor_whenIdNull_thenThrows() {
@@ -150,6 +152,9 @@ class BlockEndOperationTest {
   void applyState() {
     var state = LicencePositionState.EMPTY
         .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(FIRST_FEATURE_ID, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withRelinquishedSubareas(FIRST_FEATURE_ID, List.of(RELINQUISHED_SUBAREA))
+        .withSubareaEquity(FIRST_FEATURE_ID, RELINQUISHED_SUBAREA, 2, new BigDecimal("100"))
         .withBlock(SECOND_FEATURE_ID, List.of(SECOND_SUBAREA));
     var operation = new BlockEndOperation(List.of(FIRST_FEATURE_ID), List.of(FIRST_SUBAREA));
 

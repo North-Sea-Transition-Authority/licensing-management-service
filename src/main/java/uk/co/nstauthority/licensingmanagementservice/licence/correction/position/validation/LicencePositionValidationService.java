@@ -138,9 +138,15 @@ public class LicencePositionValidationService {
   }
 
   /**
-   * Partial surrenders are only validated when corrected, as an untouched surrender was valid when entered. Spatial
-   * state and subarea ends are validated on every change, as an earlier correction (such as removing the partial
-   * surrender that relinquished a subarea) can make an untouched change invalid.
+   * Validates the spatial changes on a position. Each is validated as follows:
+   * <ul>
+   *   <li>Partial surrenders are only fully validated when corrected, as an untouched surrender was valid when
+   *       entered.</li>
+   *   <li>An untouched surrender is only validated that it leaves at least one block on the licence, as an earlier
+   *       correction can change the blocks it starts from.</li>
+   *   <li>Spatial state and subarea ends are validated on every change, as an earlier correction (such as removing the
+   *       partial surrender that relinquished a subarea) can make an untouched change invalid.</li>
+   * </ul>
    */
   private List<PositionValidationError> validateSpatialChanges(
       PositionValidationContext positionValidationContext,
@@ -154,6 +160,8 @@ public class LicencePositionValidationService {
       if (!LicencePositionChangeType.REMOVE_CHANGE.equals(change.changeType())) {
         if (correctedChangeIds.contains(change.changeId())) {
           errors.addAll(validatePartialSurrenders(positionValidationContext, change, stateGoingIntoChange, blockLines));
+        } else {
+          errors.addAll(validateUntouchedPartialSurrenders(positionValidationContext, change, stateGoingIntoChange));
         }
         errors.addAll(spatialStateValidator.validate(positionValidationContext, change, stateGoingIntoChange));
         errors.addAll(validateSubareaEnds(positionValidationContext, change, stateGoingIntoChange));
@@ -178,20 +186,36 @@ public class LicencePositionValidationService {
         var formErrors = partialSurrenderValidator.validateForms(surrender, stateGoingIntoChange);
         var surrenderErrors = formErrors.isEmpty()
             ? partialSurrenderValidator.validateSpatially(
-                surrender,
-                stateGoingIntoChange,
-                positionValidationContext.position().date(),
-                change.changeId(),
-                blockLines.get()
-            )
+            surrender,
+            stateGoingIntoChange,
+            positionValidationContext.position().date(),
+            change.changeId(),
+            blockLines.get()
+        )
             : formErrors;
         surrenderErrors.forEach(message -> errors.add(PositionValidationError
-                .forOperation(positionValidationContext, LicenceOperation.PARTIAL_SURRENDER, message)
-                .withChangeId(change.changeId())));
+            .forOperation(positionValidationContext, LicenceOperation.PARTIAL_SURRENDER, message)
+            .withChangeId(change.changeId())));
       }
     }
 
     return errors;
+  }
+
+  private List<PositionValidationError> validateUntouchedPartialSurrenders(
+      PositionValidationContext positionValidationContext,
+      PositionChange change,
+      LicencePositionState stateGoingIntoChange
+  ) {
+    return change.operations().stream()
+        .filter(PartialSurrenderOperation.class::isInstance)
+        .map(PartialSurrenderOperation.class::cast)
+        .flatMap(surrender -> partialSurrenderValidator.validateAtLeastOneBlockLeftAfterPartialSurrender(surrender,
+            stateGoingIntoChange).stream())
+        .map(message -> PositionValidationError
+            .forOperation(positionValidationContext, LicenceOperation.PARTIAL_SURRENDER, message)
+            .withChangeId(change.changeId()))
+        .toList();
   }
 
   private List<PositionValidationError> validateSubareaEnds(

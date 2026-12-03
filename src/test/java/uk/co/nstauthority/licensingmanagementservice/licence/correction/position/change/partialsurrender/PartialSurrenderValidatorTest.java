@@ -108,13 +108,58 @@ class PartialSurrenderValidatorTest {
   }
 
   @Test
-  void validateForms_whenEveryBlockFullySurrendered_thenNoPartialSurrenderError() {
+  void validateForms_whenLastBlockFullySurrendered_thenLastBlockError() {
     givenBlockOnPosition();
     var surrender = surrenderOfBlock(new SurrenderDetails(BlockSurrenderType.FULL_SURRENDER, null, List.of()));
 
     var errors = partialSurrenderValidator.validateForms(surrender, STATE);
 
-    assertThat(errors).containsExactly("Select partial surrender for at least one block");
+    assertThat(errors).containsExactly("You cannot fully surrender the last block on a licence");
+  }
+
+  @Test
+  void validateForms_whenBlockFullySurrenderedAndOtherBlockRemains_thenNoErrors() {
+    var otherBlock = blockActiveBetween("30/4", CoordinateSystem.ED50, POSITION_DATE, null);
+    var state = STATE.withBlock(otherBlock.getId(), List.of());
+    when(featureService.getFeaturesByIds(Set.of(BLOCK.getId(), otherBlock.getId())))
+        .thenReturn(List.of(BLOCK, otherBlock));
+    var surrender = surrenderOfBlock(new SurrenderDetails(BlockSurrenderType.FULL_SURRENDER, null, List.of()));
+
+    var errors = partialSurrenderValidator.validateForms(surrender, state);
+
+    assertThat(errors).isEmpty();
+    verifyNoInteractions(commandJourneyService);
+  }
+
+  @Test
+  void validateAtLeastOneBlockLeftAfterPartialSurrender_whenEveryBlockFullySurrendered_thenLastBlockError() {
+    givenBlockOnPosition();
+    var surrender = surrenderOfBlock(new SurrenderDetails(BlockSurrenderType.FULL_SURRENDER, null, List.of()));
+
+    var errors = partialSurrenderValidator.validateAtLeastOneBlockLeftAfterPartialSurrender(surrender, STATE);
+
+    assertThat(errors).containsExactly("You cannot fully surrender the last block on a licence");
+  }
+
+  @Test
+  void validateAtLeastOneBlockLeftAfterPartialSurrender_whenAnotherBlockRemains_thenNoErrors() {
+    var otherBlock = blockActiveBetween("30/4", CoordinateSystem.ED50, POSITION_DATE, null);
+    var state = STATE.withBlock(otherBlock.getId(), List.of());
+    when(featureService.getFeaturesByIds(Set.of(BLOCK.getId(), otherBlock.getId())))
+        .thenReturn(List.of(BLOCK, otherBlock));
+    var surrender = surrenderOfBlock(new SurrenderDetails(BlockSurrenderType.FULL_SURRENDER, null, List.of()));
+
+    var errors = partialSurrenderValidator.validateAtLeastOneBlockLeftAfterPartialSurrender(surrender, state);
+
+    assertThat(errors).isEmpty();
+  }
+
+  @Test
+  void validateAtLeastOneBlockLeftAfterPartialSurrender_whenBlockPartiallySurrendered_thenNoErrorsAndNoFeaturesLoaded() {
+    var errors = partialSurrenderValidator.validateAtLeastOneBlockLeftAfterPartialSurrender(partialSurrenderOfBlock(), STATE);
+
+    assertThat(errors).isEmpty();
+    verifyNoInteractions(featureService);
   }
 
   @Test

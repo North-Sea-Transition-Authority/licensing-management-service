@@ -216,6 +216,29 @@ public record LicencePositionState(
         .withBlockFeatureIdToSubareaEquity(updatedBlockFeatureIdToSubareaEquity);
   }
 
+  /**
+   * Removes the blocks along with every subarea on them, relinquished or not, and their beneficial interests.
+   */
+  public LicencePositionState withoutBlocksAndSubareas(Collection<UUID> blockFeatureIds) {
+    var updatedBlockFeatureIdToSubareas = new HashMap<>(blockFeatureIdToSubareas);
+    updatedBlockFeatureIdToSubareas.keySet().removeAll(blockFeatureIds);
+    var updatedBlockFeatureIdToSubareaEquity = new HashMap<>(blockFeatureIdToSubareaEquity);
+    updatedBlockFeatureIdToSubareaEquity.keySet().removeAll(blockFeatureIds);
+    var updatedBlockFeatureIdToRelinquishedSubareas = new HashMap<>(blockFeatureIdToRelinquishedSubareas);
+    updatedBlockFeatureIdToRelinquishedSubareas.keySet().removeAll(blockFeatureIds);
+
+    return new LicencePositionState(
+        administratorId,
+        storageOperatorId,
+        explorationOperatorId,
+        licenseeIds,
+        equityByOrganisationId,
+        Collections.unmodifiableMap(updatedBlockFeatureIdToSubareas),
+        Collections.unmodifiableMap(updatedBlockFeatureIdToSubareaEquity),
+        Collections.unmodifiableMap(updatedBlockFeatureIdToRelinquishedSubareas)
+    );
+  }
+
   public LicencePositionState withSubareaEquity(
       UUID blockFeatureId,
       SubareaDetails subareaDetails,

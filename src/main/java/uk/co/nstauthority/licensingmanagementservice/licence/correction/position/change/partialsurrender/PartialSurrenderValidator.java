@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 import jakarta.annotation.Nullable;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -189,11 +190,34 @@ public class PartialSurrenderValidator {
         })
         .toList();
 
-    if (errors.isEmpty() && !surrender.hasPartialSurrender()) {
-      return List.of(PartialSurrenderOperationRule.NO_PARTIAL_SURRENDER.getMessage());
+    if (errors.isEmpty() && fullySurrendersEveryBlock(surrender, blockFeaturesById.keySet())) {
+      return List.of(PartialSurrenderOperationRule.LAST_BLOCK_FULLY_SURRENDERED.getMessage());
     }
 
     return errors;
+  }
+
+  /**
+   * Validates that a partial surrender leaves the licence at least one block. An earlier correction can change the
+   * blocks a surrender starts from, so this is checked even on surrenders that were not corrected.
+   *
+   * @param surrender            The partial surrender operation being validated.
+   * @param stateGoingIntoChange The state before the operation.
+   * @return List of error messages.
+   */
+  public List<String> validateAtLeastOneBlockLeftAfterPartialSurrender(
+      PartialSurrenderOperation surrender,
+      LicencePositionState stateGoingIntoChange
+  ) {
+    if (surrender.hasPartialSurrender()
+        || !fullySurrendersEveryBlock(surrender, getBlockFeaturesById(stateGoingIntoChange).keySet())) {
+      return List.of();
+    }
+    return List.of(PartialSurrenderOperationRule.LAST_BLOCK_FULLY_SURRENDERED.getMessage());
+  }
+
+  private static boolean fullySurrendersEveryBlock(PartialSurrenderOperation surrender, Collection<UUID> blockFeatureIds) {
+    return !surrender.hasPartialSurrender() && new HashSet<>(surrender.surrenderedFeatureIds()).containsAll(blockFeatureIds);
   }
 
   private List<String> validateAreaSelections(

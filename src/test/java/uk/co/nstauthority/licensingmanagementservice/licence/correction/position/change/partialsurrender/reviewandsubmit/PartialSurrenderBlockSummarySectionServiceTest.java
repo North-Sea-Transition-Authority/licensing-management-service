@@ -69,6 +69,7 @@ class PartialSurrenderBlockSummarySectionServiceTest {
   private static final Tag RELINQUISHED_TAG = new Tag("Relinquished", TagColour.RED);
   private static final Tag CROPPED_TAG = new Tag("Cropped", TagColour.BLUE);
   private static final Tag UNCHANGED_TAG = new Tag("Unchanged", TagColour.GREY);
+  private static final Tag ENDED_TAG = new Tag("Ended", TagColour.ORANGE);
 
   @Mock
   private PartialSurrenderCorrectionService partialSurrenderCorrectionService;
@@ -119,7 +120,7 @@ class PartialSurrenderBlockSummarySectionServiceTest {
   }
 
   @Test
-  void getSummarySection_whenBlockFullySurrendered_thenSubareasGoingIntoTheChangeRelinquished() {
+  void getSummarySection_whenBlockFullySurrendered_thenSubareasAndRelinquishedSubareasGoingIntoTheChangeEnded() {
     var positionStagedPayload = positionStagedPayload();
     var staged = operation(Map.of(
         FIRST_BLOCK.getId(), surrenderDetails(BlockSurrenderType.FULL_SURRENDER, List.of())
@@ -128,11 +129,14 @@ class PartialSurrenderBlockSummarySectionServiceTest {
     var subareaFeature = feature("Bravo", "20000000");
     var subarea = subarea(subareaFeature, "B");
     var legacySubarea = new SubareaDetails(null, "Alpha", "A");
+    var relinquishedSubarea = new SubareaDetails(null, "Charlie", "C");
     var stateBefore = state(
         FIRST_BLOCK,
         Set.of(subarea, legacySubarea),
         Map.of(subarea, Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40")))
-    );
+    )
+        .withRelinquishedSubareas(FIRST_BLOCK.getId(), List.of(relinquishedSubarea))
+        .withSubareaEquity(FIRST_BLOCK.getId(), relinquishedSubarea, Map.of(1, new BigDecimal("100")));
 
     when(partialSurrenderCorrectionService.getSurrenderedBlockFeatures(staged)).thenReturn(List.of(FIRST_BLOCK));
     when(organisationUnitQueryService.getOrganisationUnitNamesByIds(argThat(ids -> Set.copyOf(ids).equals(Set.of(1, 2)))))
@@ -165,14 +169,14 @@ class PartialSurrenderBlockSummarySectionServiceTest {
             )),
             subareaRowWithExplanation(
                 "Subarea Alpha",
-                RELINQUISHED_TAG,
+                ENDED_TAG,
                 null,
                 SummaryDataView.newBuilder().build(),
-                PartialSurrenderBlockSummarySectionService.RELINQUISHED_WITH_BLOCK
+                PartialSurrenderBlockSummarySectionService.ENDED_WITH_BLOCK
             ),
             subareaRowWithExplanation(
                 "Subarea Bravo",
-                RELINQUISHED_TAG,
+                ENDED_TAG,
                 map(subareaFeature.getId()),
                 SummaryDataView.newBuilder()
                     .addStringValue(PartialSurrenderBlockSummarySectionService.AREA, "20.00\u00A0km²")
@@ -181,7 +185,16 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                         List.of("Not available (40%)", "zeta ltd (60%)")
                     )
                     .build(),
-                PartialSurrenderBlockSummarySectionService.RELINQUISHED_WITH_BLOCK
+                PartialSurrenderBlockSummarySectionService.ENDED_WITH_BLOCK
+            ),
+            subareaRowWithExplanation(
+                "Subarea Charlie",
+                ENDED_TAG,
+                null,
+                SummaryDataView.newBuilder()
+                    .addStringValue(PartialSurrenderBlockSummarySectionService.BENEFICIAL_INTERESTS, List.of("zeta ltd (100%)"))
+                    .build(),
+                PartialSurrenderBlockSummarySectionService.ENDED_WITH_BLOCK
             )
         )).withTag(FULL_SURRENDER_TAG))
     );

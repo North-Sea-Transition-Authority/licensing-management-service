@@ -560,9 +560,13 @@ class PartialSurrenderOperationTest {
   }
 
   @Test
-  void applyState_whenBlockFullySurrendered_thenItsSubareasAreRelinquishedFromTheBlock() {
+  void applyState_whenBlockFullySurrendered_thenTheBlockAndAllItsSubareasAreEnded() {
     var state = LicencePositionState.EMPTY
-        .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA));
+        .withBlock(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(FIRST_FEATURE_ID, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withRelinquishedSubareas(FIRST_FEATURE_ID, List.of(SECOND_SUBAREA))
+        .withSubareaEquity(FIRST_FEATURE_ID, SECOND_SUBAREA, 2, new BigDecimal("100"))
+        .withBlock(SECOND_FEATURE_ID, List.of(THIRD_SUBAREA));
     var surrenderDetails = new SurrenderDetails(
         BlockSurrenderType.FULL_SURRENDER,
         null,
@@ -579,8 +583,7 @@ class PartialSurrenderOperationTest {
 
     var result = operation.applyState(state);
 
-    var expected = LicencePositionState.EMPTY
-        .withRelinquishedSubareas(FIRST_FEATURE_ID, List.of(FIRST_SUBAREA));
+    var expected = LicencePositionState.EMPTY.withBlock(SECOND_FEATURE_ID, List.of(THIRD_SUBAREA));
     assertThat(result).usingRecursiveComparison().isEqualTo(expected);
   }
 
@@ -673,9 +676,7 @@ class PartialSurrenderOperationTest {
         .withSubareaEquity(retainedFeatureId, THIRD_SUBAREA, 4, new BigDecimal("100"))
         .withSubareaEquity(retainedFeatureId, UNSCRIBED_SUBAREA, 5, new BigDecimal("100"))
         .withRelinquishedSubareas(retainedFeatureId, List.of(FIRST_SUBAREA))
-        .withSubareaEquity(retainedFeatureId, FIRST_SUBAREA, 1, new BigDecimal("100"))
-        .withRelinquishedSubareas(SECOND_FEATURE_ID, List.of(fullySurrenderedBlockSubarea))
-        .withSubareaEquity(SECOND_FEATURE_ID, fullySurrenderedBlockSubarea, 6, new BigDecimal("100"));
+        .withSubareaEquity(retainedFeatureId, FIRST_SUBAREA, 1, new BigDecimal("100"));
 
     assertThat(result).usingRecursiveComparison().isEqualTo(expected);
   }

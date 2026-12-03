@@ -38,7 +38,7 @@ import uk.co.nstauthority.licensingmanagementservice.migration.pears.history.Pea
  * <p>Third, transactions can hold multiple types of block operations, so the order they are applied
  * in has to be the order PEARS put them in.
  *
- * <p>A block ended outright is a PED_BLOCK_END, carried across as its own {@code BlockEndOperation}.
+ * <p>A block ended outright is a PED_BLOCK_END, carried across as a full surrender in the same partial surrender.
  *
  */
 @Component
@@ -109,6 +109,7 @@ class BlockOperationMigrator implements PearsOperationMigrator {
     // Keyed by the block given up, holding the successors PEARS says it left behind, which are the parts the
     // licence kept and the only account of a surrender's shape PEARS records.
     var surrenderedBlockIdToNewBlockIds = new LinkedHashMap<UUID, List<UUID>>();
+    var ended = new LinkedHashSet<UUID>();
     var redefined = new LinkedHashSet<UUID>();
     var redefinitionOutputs = new LinkedHashSet<UUID>();
 
@@ -126,6 +127,7 @@ class BlockOperationMigrator implements PearsOperationMigrator {
 
     var accumulator = new BlockChangeAccumulator(
         surrenderedBlockIdToNewBlockIds,
+        ended,
         redefined,
         redefinitionOutputs,
         surrenderKeys,
@@ -164,10 +166,9 @@ class BlockOperationMigrator implements PearsOperationMigrator {
         );
         case PearsOperation.BlockEnd end -> addBlockEnd(
             end,
-            position,
             at,
             featureIdsBySiId,
-            changes,
+            accumulator,
             notes
         );
         default -> throw new IllegalStateException("Not a block operation: " + operation.typeName());
@@ -194,7 +195,7 @@ class BlockOperationMigrator implements PearsOperationMigrator {
           List.of(LicenceOperation.newPartialSurrenderOperation()
               .withSurrenderDate(position.positionDate())
               .withSurrenderedFeatureIds(surrenderedBlockIdToNewBlockIds.keySet())
-              .withSurrenderDetails(surrenderDetails(surrenderedBlockIdToNewBlockIds, surrenderedSubareaOutcomes))
+              .withSurrenderDetails(surrenderDetails(surrenderedBlockIdToNewBlockIds, ended, surrenderedSubareaOutcomes))
               .build())
       ));
     }
@@ -268,17 +269,16 @@ class BlockOperationMigrator implements PearsOperationMigrator {
   }
 
   /**
-   * Blocks ended outright, emitted as a change of their own.
+   * Blocks ended outright, folded into the position's surrender as full surrenders.
    *
-   * <p>Ending a block ends every subarea on it, which goes on the same change for the same reason a creation's
+   * <p>Ending a block ends every subarea on it, which goes on the same surrender for the same reason a creation's
    * subareas do: nothing happened to them that did not happen to the block.
    */
   private static void addBlockEnd(
       PearsOperation.BlockEnd end,
-      PearsPosition position,
       PearsOperationKey at,
       Map<Integer, UUID> featureIdsBySiId,
-      List<MigratedChange> changes,
+      BlockChangeAccumulator accumulator,
       MigrationNotes notes
   ) {
     var ended = inputFeatureIds(end.entries(), featureIdsBySiId, notes, at);
@@ -287,7 +287,10 @@ class BlockOperationMigrator implements PearsOperationMigrator {
       return;
     }
 
-    var endedSubareas = new LinkedHashSet<SubareaDetails>();
+    ended.forEach(blockId -> accumulator.surrendered().putIfAbsent(blockId, List.of()));
+    accumulator.ended().addAll(ended);
+    accumulator.surrenderKeys().add(at);
+
     for (var entry : end.subareaEntries()) {
       var subarea = subareaDetails(
           entry.inputShortName(),
@@ -297,19 +300,14 @@ class BlockOperationMigrator implements PearsOperationMigrator {
           at,
           "subarea ended with its block could not be resolved"
       );
-      if (subarea != null) {
-        endedSubareas.add(subarea);
+      var blockId = subarea == null ? null : featureIdsBySiId.get(entry.input().blockSiId());
+      if (blockId != null) {
+        accumulator.surrenderedSubareaOutcomes()
+            .computeIfAbsent(blockId, ignored -> new LinkedHashMap<>())
+            .computeIfAbsent(blockId, ignored -> new ArrayList<>())
+            .add(SubareaSurrenderOutcome.relinquished(subarea));
       }
     }
-
-    changes.add(MigratedChange.from(
-        new PearsPositionKey(position.transactionId()),
-        at,
-        List.of(LicenceOperation.newBlockEndOperation()
-            .withEndedFeatureIds(ended)
-            .withEndedSubareas(endedSubareas)
-            .build())
-    ));
   }
 
   /**
@@ -318,6 +316,7 @@ class BlockOperationMigrator implements PearsOperationMigrator {
    */
   private record BlockChangeAccumulator(
       Map<UUID, List<UUID>> surrendered,
+      Set<UUID> ended,
       Set<UUID> redefined,
       Set<UUID> redefinitionOutputs,
       Set<PearsOperationKey> surrenderKeys,
@@ -546,9 +545,8 @@ class BlockOperationMigrator implements PearsOperationMigrator {
   }
 
   /**
-   * Every surrendered block is a partial surrender rather than a full one: a PED_BLOCK_CHANGE always
-   * leaves a successor behind, so part of the block was always kept. A block given up outright is a
-   * PED_BLOCK_END, which this does not carry across.
+   * A block changed is a partial surrender: a PED_BLOCK_CHANGE always leaves a successor behind, so part
+   * of the block was always kept. A block given up outright is a PED_BLOCK_END, and is a full surrender.
    *
    * <p>There is no command journey, because there was no journey: the splitting happened in PEARS. The
    * detail records none, and one is made if and when someone corrects the block here.
@@ -560,15 +558,16 @@ class BlockOperationMigrator implements PearsOperationMigrator {
    */
   private static Map<UUID, PartialSurrenderOperation.SurrenderDetails> surrenderDetails(
       Map<UUID, List<UUID>> retainedBySurrenderedBlock,
+      Set<UUID> ended,
       Map<UUID, Map<UUID, List<SubareaSurrenderOutcome>>> subareaOutcomesBySurrenderedBlock
   ) {
     var details = new LinkedHashMap<UUID, PartialSurrenderOperation.SurrenderDetails>();
     retainedBySurrenderedBlock.forEach((featureId, retained) -> details.put(
         featureId,
         new PartialSurrenderOperation.SurrenderDetails(
-            BlockSurrenderType.PARTIAL_SURRENDER,
+            ended.contains(featureId) ? BlockSurrenderType.FULL_SURRENDER : BlockSurrenderType.PARTIAL_SURRENDER,
             null,
-            List.of(),
+            ended.contains(featureId) ? List.of(featureId) : List.of(),
             retained,
             subareaOutcomesBySurrenderedBlock.getOrDefault(featureId, Map.of()),
             null

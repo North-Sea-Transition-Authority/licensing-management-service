@@ -11,8 +11,8 @@ public enum PartialSurrenderOperationRule implements PositionValidationRule {
   SURRENDER_TYPE_REQUIRED(
       "Select the type of surrender for this block"
   ),
-  NO_PARTIAL_SURRENDER(
-      "Select partial surrender for at least one block"
+  LAST_BLOCK_FULLY_SURRENDERED(
+      "You cannot fully surrender the last block on a licence"
   ),
   AREAS_REQUIRED(
       "Select the areas being surrendered"

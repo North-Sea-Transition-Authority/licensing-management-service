@@ -58,7 +58,7 @@ public class PartialSurrenderBlockSummarySectionService
   static final String BEFORE = "Before";
   static final String AFTER = "After";
   static final String CHANGE = "Change";
-  static final String RELINQUISHED_WITH_BLOCK = "This subarea is relinquished as the whole block is surrendered.";
+  static final String ENDED_WITH_BLOCK = "This subarea is ended as the whole block is surrendered.";
   static final String RELINQUISHED_OUTSIDE_AREA_KEPT = "This subarea is relinquished as it lies outside the area kept.";
   static final String KEPT_UNCHANGED = "This subarea is kept unchanged as it lies wholly inside the area kept.";
   static final int SECTION_ORDER = 20;
@@ -294,8 +294,11 @@ public class PartialSurrenderBlockSummarySectionService
       LicencePositionState stateBefore,
       Feature block
   ) {
-    return stateBefore.subareasOf(block.getId()).stream()
-        .map(subarea -> new SubareaSummary(subarea, PartialSurrenderSubareaOutcome.RELINQUISHED, List.of()))
+    return Stream.concat(
+            stateBefore.subareasOf(block.getId()).stream(),
+            stateBefore.relinquishedSubareasOf(block.getId()).stream()
+        )
+        .map(subarea -> new SubareaSummary(subarea, PartialSurrenderSubareaOutcome.ENDED, List.of()))
         .toList();
   }
 
@@ -350,7 +353,7 @@ public class PartialSurrenderBlockSummarySectionService
       return KEPT_UNCHANGED;
     }
     return surrenderType == BlockSurrenderType.FULL_SURRENDER
-        ? RELINQUISHED_WITH_BLOCK
+        ? ENDED_WITH_BLOCK
         : RELINQUISHED_OUTSIDE_AREA_KEPT;
   }
 

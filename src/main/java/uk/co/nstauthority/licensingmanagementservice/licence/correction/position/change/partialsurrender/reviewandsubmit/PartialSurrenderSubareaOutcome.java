@@ -6,7 +6,8 @@ import uk.co.nstauthority.licensingmanagementservice.util.enumutil.Displayable;
 public enum PartialSurrenderSubareaOutcome implements Displayable {
   RELINQUISHED("Relinquished", 10, TagColour.RED),
   CROPPED("Cropped", 20, TagColour.BLUE),
-  UNCHANGED("Unchanged", 30, TagColour.GREY);
+  UNCHANGED("Unchanged", 30, TagColour.GREY),
+  ENDED("Ended", 40, TagColour.ORANGE);
 
   private final String displayName;
   private final int displayOrder;

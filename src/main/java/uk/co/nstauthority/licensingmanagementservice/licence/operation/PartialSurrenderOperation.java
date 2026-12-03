@@ -302,7 +302,7 @@ public record PartialSurrenderOperation(
    * A surrender that has not taken effect leaves the licence as it was. Once it has, the licence gives up the blocks
    * surrendered and holds each part kept of them instead, with the subareas left on that part. The subareas outside
    * every part kept are relinquished, and stay on the position with their beneficial interests until a subarea end ends
-   * them.
+   * them. A fully surrendered block ends along with all its subareas.
    */
   @Override
   public LicencePositionState applyState(LicencePositionState licencePositionState) {
@@ -314,6 +314,11 @@ public record PartialSurrenderOperation(
     for (var entry : featureIdToSurrenderDetails.entrySet()) {
       var surrenderedBlockId = entry.getKey();
       var surrenderDetails = entry.getValue();
+
+      if (!surrenderDetails.isPartialSurrender()) {
+        updatedState = updatedState.withoutBlocksAndSubareas(List.of(surrenderedBlockId));
+        continue;
+      }
 
       for (var retainedFeatureId : surrenderDetails.outputRetainedFeatureIds()) {
         var outcomes = surrenderDetails.retainedFeatureIdToSubareas().getOrDefault(retainedFeatureId, List.of());

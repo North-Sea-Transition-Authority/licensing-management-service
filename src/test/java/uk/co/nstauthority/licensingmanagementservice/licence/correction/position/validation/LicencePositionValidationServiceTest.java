@@ -228,6 +228,36 @@ class LicencePositionValidationServiceTest {
   }
 
   @Test
+  void validate_whenOnlyAnotherSpatialChangeIsStaged_thenUntouchedSurrenderOnlyCheckedForLastBlock() {
+    var blockFeatureId = UUID.randomUUID();
+    var liveSurrender = LicenceOperation.newPartialSurrenderOperation()
+        .withSurrenderedFeatureIds(List.of(blockFeatureId))
+        .build();
+    var liveSurrenderChange = change(null, liveSurrender);
+    var stagedBlockCreate = change(LicencePositionChangeType.ADD_CHANGE, blockCreate(UUID.randomUUID()));
+    var position = position(
+        UUID.randomUUID(),
+        POSITION_DATE,
+        change(null, blockCreate(blockFeatureId)),
+        liveSurrenderChange,
+        stagedBlockCreate,
+        licenseeChange()
+    );
+    var positions = List.of(position);
+    var corrections = List.of(stagedPayloadFor(addChange(stagedBlockCreate.changeId())));
+    when(partialSurrenderValidator.validateAtLeastOneBlockLeftAfterPartialSurrender(
+        liveSurrender,
+        LicencePositionState.EMPTY.withBlock(blockFeatureId, List.of())
+    )).thenReturn(List.of("Last block error"));
+
+    var errors = service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.CARBON_STORAGE, LicenceStatusType.EXTANT);
+
+    assertThat(errors).containsExactly(surrenderError(position, liveSurrenderChange, "Last block error"));
+    verify(partialSurrenderValidator, never()).validateForms(any(), any());
+    verify(partialSurrenderValidator, never()).getBlockLineBoundingBoxes(any());
+  }
+
+  @Test
   void validate_whenCorrectionRemovesSubareaEnd_thenRemovedSubareaEndNotValidated() {
     var removedSubareaEnd = change(
         LicencePositionChangeType.REMOVE_CHANGE,
@@ -290,28 +320,6 @@ class LicencePositionValidationServiceTest {
         removedBlockEnd,
         stateAfterFirstPosition.withBlock(blockFeatureId, List.of(subarea))
     );
-  }
-
-  @Test
-  void validate_whenOnlyAnotherSpatialChangeIsStaged_thenUntouchedSurrendersAreNotValidated() {
-    var blockFeatureId = UUID.randomUUID();
-    var liveSurrender = change(null, LicenceOperation.newPartialSurrenderOperation()
-        .withSurrenderedFeatureIds(List.of(blockFeatureId))
-        .build());
-    var stagedBlockCreate = change(LicencePositionChangeType.ADD_CHANGE, blockCreate(UUID.randomUUID()));
-    var position = position(
-        UUID.randomUUID(),
-        POSITION_DATE,
-        change(null, blockCreate(blockFeatureId)),
-        liveSurrender,
-        stagedBlockCreate
-    );
-    var positions = List.of(position);
-    var corrections = List.of(stagedPayloadFor(addChange(stagedBlockCreate.changeId())));
-
-    service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.CARBON_STORAGE, LicenceStatusType.EXTANT);
-
-    verifyNoInteractions(partialSurrenderValidator);
   }
 
   @Test

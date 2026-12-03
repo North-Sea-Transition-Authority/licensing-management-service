@@ -27,7 +27,6 @@ import uk.co.fivium.gisframework.feature.Feature;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.blocksurrendertype.BlockSurrenderType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.BlockCreateOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.BlockEndOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.BlockRedefinitionOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
@@ -401,7 +400,7 @@ class BlockOperationMigratorTest {
   }
 
   @Test
-  void migrate_whenABlockEnds_thenTheBlockIsEnded() {
+  void migrate_whenABlockEnds_thenItIsCarriedAcrossAsAFullSurrender() {
     var history = createHistoryFrom(createPositionFrom(
         FIRST_TRANSACTION_ID,
         createBlockEndFrom(1000, 1, createEntryFrom(REPLACED_SI_ID, "100", null, null))
@@ -414,7 +413,56 @@ class BlockOperationMigratorTest {
     assertChangesMatch(changes, List.of(MigratedChange.from(
         new PearsPositionKey(FIRST_TRANSACTION_ID),
         new PearsOperationKey(1, 1000),
-        List.of(new BlockEndOperation(List.of(REPLACED_FEATURE_ID), List.of()))
+        List.of(new PartialSurrenderOperation(
+            POSITION_DATE,
+            List.of(REPLACED_FEATURE_ID),
+            Map.of(REPLACED_FEATURE_ID, new PartialSurrenderOperation.SurrenderDetails(
+                BlockSurrenderType.FULL_SURRENDER,
+                null,
+                List.of(REPLACED_FEATURE_ID),
+                List.of()
+            ))
+        ))
+    )));
+  }
+
+  @Test
+  void migrate_whenAPositionChangesOneBlockAndEndsAnother_thenTheyFoldIntoOneSurrender() {
+    var history = createHistoryFrom(createPositionFrom(
+        FIRST_TRANSACTION_ID,
+        createBlockChangeFrom(1000, 1, createEntryFrom(REPLACED_SI_ID, "100", SUCCESSOR_SI_ID, "60")),
+        createBlockEndFrom(1001, 2, createEntryFrom(SECOND_REPLACED_SI_ID, "100", null, null))
+    ));
+    when(featureService.findAllByLegacyIdIn(Set.of(REPLACED_SI_ID, SUCCESSOR_SI_ID, SECOND_REPLACED_SI_ID)))
+        .thenReturn(List.of(
+            createFeatureFrom(REPLACED_SI_ID, REPLACED_FEATURE_ID),
+            createFeatureFrom(SUCCESSOR_SI_ID, SUCCESSOR_FEATURE_ID),
+            createFeatureFrom(SECOND_REPLACED_SI_ID, SECOND_REPLACED_FEATURE_ID)
+        ));
+
+    var changes = blockOperationMigrator.migrate(history, notes);
+
+    assertChangesMatch(changes, List.of(MigratedChange.from(
+        new PearsPositionKey(FIRST_TRANSACTION_ID),
+        new PearsOperationKey(1, 1000),
+        List.of(new PartialSurrenderOperation(
+            POSITION_DATE,
+            List.of(REPLACED_FEATURE_ID, SECOND_REPLACED_FEATURE_ID),
+            Map.of(
+                REPLACED_FEATURE_ID, new PartialSurrenderOperation.SurrenderDetails(
+                    BlockSurrenderType.PARTIAL_SURRENDER,
+                    null,
+                    List.of(),
+                    List.of(SUCCESSOR_FEATURE_ID)
+                ),
+                SECOND_REPLACED_FEATURE_ID, new PartialSurrenderOperation.SurrenderDetails(
+                    BlockSurrenderType.FULL_SURRENDER,
+                    null,
+                    List.of(SECOND_REPLACED_FEATURE_ID),
+                    List.of()
+                )
+            )
+        ))
     )));
   }
 
@@ -434,7 +482,7 @@ class BlockOperationMigratorTest {
   }
 
   @Test
-  void migrate_whenABlockEndsWithSubareas_thenTheSubareasAreEndedWithIt() {
+  void migrate_whenABlockEndsWithSubareas_thenTheSubareasAreRelinquishedWithIt() {
     var end = new PearsOperation.BlockEnd(
         createHeaderFrom(1000, 1),
         List.of(createEntryFrom(REPLACED_SI_ID, "100", null, null)),
@@ -457,9 +505,19 @@ class BlockOperationMigratorTest {
     assertChangesMatch(changes, List.of(MigratedChange.from(
         new PearsPositionKey(FIRST_TRANSACTION_ID),
         new PearsOperationKey(1, 1000),
-        List.of(new BlockEndOperation(
+        List.of(new PartialSurrenderOperation(
+            POSITION_DATE,
             List.of(REPLACED_FEATURE_ID),
-            List.of(new SubareaDetails(SUBAREA_FEATURE_ID, "Subarea", "SA"))
+            Map.of(REPLACED_FEATURE_ID, new PartialSurrenderOperation.SurrenderDetails(
+                BlockSurrenderType.FULL_SURRENDER,
+                null,
+                List.of(REPLACED_FEATURE_ID),
+                List.of(),
+                Map.of(REPLACED_FEATURE_ID, List.of(SubareaSurrenderOutcome.relinquished(
+                    new SubareaDetails(SUBAREA_FEATURE_ID, "Subarea", "SA")
+                ))),
+                null
+            ))
         ))
     )));
   }

@@ -533,6 +533,26 @@ class LicencePositionStateTest {
     assertThat(result).isEqualTo(expected);
   }
 
+  @Test
+  void withoutBlocksAndSubareas_whenBlockHasSubareasEquityAndRelinquishedSubareas_thenAllRemovedAndOtherBlocksKept() {
+    var state = LicencePositionState.EMPTY
+        .withAdministratorId(1)
+        .withBlock(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, FIRST_SUBAREA, 1, new BigDecimal("100"))
+        .withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(SECOND_SUBAREA))
+        .withSubareaEquity(FIRST_BLOCK_ID, SECOND_SUBAREA, 2, new BigDecimal("100"))
+        .withBlock(SECOND_BLOCK_ID, List.of(THIRD_SUBAREA))
+        .withSubareaEquity(SECOND_BLOCK_ID, THIRD_SUBAREA, 3, new BigDecimal("100"));
+
+    var result = state.withoutBlocksAndSubareas(List.of(FIRST_BLOCK_ID));
+
+    var expected = LicencePositionState.EMPTY
+        .withAdministratorId(1)
+        .withBlock(SECOND_BLOCK_ID, List.of(THIRD_SUBAREA))
+        .withSubareaEquity(SECOND_BLOCK_ID, THIRD_SUBAREA, 3, new BigDecimal("100"));
+    assertThat(result).isEqualTo(expected);
+  }
+
   @ParameterizedTest(name = "{argumentSetName}")
   @MethodSource("hasSubareaOnBlock")
   void hasSubareaOnBlock(

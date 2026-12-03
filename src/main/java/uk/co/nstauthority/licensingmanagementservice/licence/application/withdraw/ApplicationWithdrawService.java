@@ -36,7 +36,7 @@ public class ApplicationWithdrawService {
     MergedTemplate.MergedTemplateBuilder template = emailService.getTemplate(
             GovukNotifyTemplate.APPLICATION_WITHDRAWAL_V1
         )
-        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName())
+        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName().toLowerCase())
         .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
         .withMailMergeField("WITHDRAWAL_REASON", withdrawalReason);
 

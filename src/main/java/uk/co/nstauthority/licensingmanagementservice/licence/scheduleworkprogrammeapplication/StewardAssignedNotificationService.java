@@ -55,7 +55,7 @@ public class StewardAssignedNotificationService {
     var applicationUrl = LmsAbsoluteUrlUtil.getAbsoluteUrl(overviewUrl);
 
     var mergedTemplate = emailService.getTemplate(GovukNotifyTemplate.STEWARD_ASSIGNED_TO_APPLICATION_V1)
-        .withMailMergeField("APPLICATION_TYPE", ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName())
+        .withMailMergeField("APPLICATION_TYPE", ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName().toLowerCase())
         .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
         .withMailMergeField("LICENCE_REFERENCE", licence.getLicenceReference())
         .withMailMergeField("APPLICATION_LINK", applicationUrl)

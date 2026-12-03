@@ -82,7 +82,7 @@ public class RequestUpdateEmailService {
     }
 
     var template = emailService.getTemplate(notifyTemplate)
-        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName())
+        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName().toLowerCase())
         .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
         .withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(deadlineDate))
         .withMailMergeField("REQUEST_REASON", reason);

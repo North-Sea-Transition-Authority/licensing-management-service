@@ -21,7 +21,6 @@ import uk.co.fivium.digitalnotificationlibrary.core.notification.MergedTemplate;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.management.view.TeamMemberView;
@@ -72,7 +71,7 @@ class ApplicationWithdrawServiceTest {
         any(DomainReference.class)
     );
 
-    verify(mergedTemplateBuilder).withMailMergeField("APPLICATION_TYPE", ApplicationType.CONTINUATION_APPLICATION.getDisplayName());
+    verify(mergedTemplateBuilder).withMailMergeField("APPLICATION_TYPE", "licence continuation application");
   }
 
   @Test

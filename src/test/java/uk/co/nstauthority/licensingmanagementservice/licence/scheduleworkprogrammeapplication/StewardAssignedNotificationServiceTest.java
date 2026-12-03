@@ -108,7 +108,7 @@ class StewardAssignedNotificationServiceTest {
     assertThat(email.getMailMergeFields())
         .extracting(MailMergeField::name, MailMergeField::value)
         .containsExactlyInAnyOrder(
-            tuple("APPLICATION_TYPE", ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName()),
+            tuple("APPLICATION_TYPE", ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName().toLowerCase()),
             tuple("APPLICATION_REFERENCE", applicationDetail.getScheduleWorkProgrammeApplication().getApplicationReference()),
             tuple("LICENCE_REFERENCE", applicationDetail.getLicence().getLicenceReference()),
             tuple("APPLICATION_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(expectedOverviewUrl)),

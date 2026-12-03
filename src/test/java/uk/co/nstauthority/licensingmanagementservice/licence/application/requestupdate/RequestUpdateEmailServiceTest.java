@@ -107,6 +107,7 @@ class RequestUpdateEmailServiceTest {
     assertThat(domainReferenceCaptor.getAllValues())
         .extracting(DomainReference::getDomainId, DomainReference::getDomainType)
         .containsOnly(tuple(applicationId.toString(), "LicenceApplication"));
+    verify(mergedTemplateBuilder).withMailMergeField("APPLICATION_TYPE", "licence continuation application");
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(DEADLINE));
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_REASON", "Further information is needed");
   }
@@ -132,6 +133,7 @@ class RequestUpdateEmailServiceTest {
     assertThat(recipientCaptor.getAllValues())
         .extracting(EmailRecipient::getEmailAddress)
         .containsExactlyInAnyOrder("submitter@example.com", "contact@example.com");
+    verify(mergedTemplateBuilder).withMailMergeField("APPLICATION_TYPE", "licence continuation application");
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(DEADLINE));
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_REASON", "More detail is needed");
   }

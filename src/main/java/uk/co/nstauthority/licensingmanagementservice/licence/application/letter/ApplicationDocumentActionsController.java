@@ -22,6 +22,7 @@ import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceNotFoundExce
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceSectionsSummaryView;
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceService;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecision;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentLinkingService;
 import uk.co.nstauthority.licensingmanagementservice.document.instance.LmsDocumentInstanceService;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
@@ -32,6 +33,7 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
 @RequestMapping("/application/{applicationType}/{applicationId}/document/{documentInstanceId}")
+@InvokingUserCanIssueApplicationDecision
 public class ApplicationDocumentActionsController {
 
   private final DocumentInstanceService documentInstanceService;
@@ -72,7 +74,7 @@ public class ApplicationDocumentActionsController {
   ) {
 
     var application = applicationService.getApplication(applicationType, applicationId);
-    var documentInstance = getDocumentInstanceDtoOrThrowNotFound(documentInstanceId);
+    var documentInstance = getDocumentInstanceDtoOrThrowNotFound(applicationId, documentInstanceId);
 
     var sectionsSummaryView = lmsDocumentInstanceService
         .getDocumentInstanceSectionsSummaryView(documentInstance, false, application);
@@ -86,7 +88,7 @@ public class ApplicationDocumentActionsController {
       @PathVariable UUID applicationId,
       @PathVariable("documentInstanceId") UUID documentInstanceId
   ) {
-    var documentInstance = getDocumentInstanceDtoOrThrowNotFound(documentInstanceId);
+    var documentInstance = getDocumentInstanceDtoOrThrowNotFound(applicationId, documentInstanceId);
     var organisationName = documentLinkingService.getApplicationCompanyNameFromDto(documentInstance);
 
     return new ModelAndView("lms/licence/application/letter/reloadDocumentInstance")
@@ -106,7 +108,7 @@ public class ApplicationDocumentActionsController {
       @PathVariable("documentInstanceId") UUID documentInstanceId,
       RedirectAttributes redirectAttributes
   ) {
-    var documentInstance = getDocumentInstanceDtoOrThrowNotFound(documentInstanceId);
+    var documentInstance = getDocumentInstanceDtoOrThrowNotFound(applicationId, documentInstanceId);
 
     documentInstanceService.reloadDocumentInstance(documentInstance);
 
@@ -145,11 +147,20 @@ public class ApplicationDocumentActionsController {
         .body(pdfContent);
   }
 
-  private DocumentInstanceDto getDocumentInstanceDtoOrThrowNotFound(UUID documentInstanceId) {
+  private DocumentInstanceDto getDocumentInstanceDtoOrThrowNotFound(UUID applicationId, UUID documentInstanceId) {
+    DocumentInstanceDto documentInstance;
     try {
-      return documentInstanceService.getDocumentInstanceDtoOrThrow(documentInstanceId);
+      documentInstance = documentInstanceService.getDocumentInstanceDtoOrThrow(documentInstanceId);
     } catch (DocumentInstanceNotFoundException e) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
     }
+
+    if (!applicationId.toString().equals(documentInstance.itemReference())) {
+      throw new ResponseStatusException(
+          HttpStatus.NOT_FOUND,
+          "Document instance %s does not belong to application %s".formatted(documentInstanceId, applicationId)
+      );
+    }
+    return documentInstance;
   }
 }

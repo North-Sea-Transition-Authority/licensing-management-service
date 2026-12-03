@@ -38,7 +38,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
@@ -264,31 +263,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
   }
 
   @Test
-  void getAllWorkItems_whenIssueDecision_IsDecisionIssuer_linksToLetterController() {
-    scheduleWorkProgrammeApplicationDetail1.setStatus(ApplicationStatus.ISSUE_DECISION);
-    scheduleWorkProgrammeApplicationDetail1.setSubmittedDatetime(testInstant);
-
-    when(scheduleWorkProgrammeApplicationService.getAllScheduleWorkProgrammeApplicationDetailsByStatuses(anySet()))
-        .thenReturn(List.of(scheduleWorkProgrammeApplicationDetail1, scheduleWorkProgrammeApplicationDetail2));
-    mockUserHasAccessToApplication(scheduleWorkProgrammeApplicationDetail1, true);
-    mockUserHasAccessToApplication(scheduleWorkProgrammeApplicationDetail2, false);
-    mockIsDecisionIssuer();
-    contextBuilder.withLicenseesByLicence(Map.of(licence1, List.of(new OrganisationUnit(1, "Org 1"))));
-
-    var workAreaItems = getAllWorkItems(new WorkAreaFilterForm(), serviceUserDetail);
-
-    assertThat(workAreaItems)
-        .extracting(SearchResultItem::linkHeadingUrl)
-        .containsExactly(
-            ReverseRouter.route(on(ApplicationLetterController.class).renderEditLetterOverview(
-                ApplicationType.SCHEDULE_AMENDMENT_APPLICATION,
-                scheduleWorkProgrammeApplicationDetail1.getScheduleWorkProgrammeApplication().getId()
-            ))
-        );
-  }
-
-  @Test
-  void getAllWorkItems_whenIssueDecision_IsNotDecisionIssuer_linksToOverview() {
+  void getAllWorkItems_whenIssueDecision_linksToOverview() {
     scheduleWorkProgrammeApplicationDetail1.setStatus(ApplicationStatus.ISSUE_DECISION);
     scheduleWorkProgrammeApplicationDetail1.setSubmittedDatetime(testInstant);
 
@@ -505,10 +480,6 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
     assertThat(workAreaItems)
         .extracting(SearchResultItem::id)
         .containsExactly(earlierVersion.getId().toString());
-  }
-
-  private void mockIsDecisionIssuer() {
-    when(regulatorRoleService.isDecisionIssuer(anySet())).thenReturn(true);
   }
 
   @Test

@@ -20,7 +20,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
@@ -100,7 +99,6 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
   ) {
     var userTeamRoles = teamQueryService.getTeamRolesForUser(serviceUserDetail.wuaId());
     var isRegulator = regulatorRoleService.isRegulator(userTeamRoles);
-    var regulatorRoles = new RegulatorRoles(isRegulator, regulatorRoleService.isDecisionIssuer(userTeamRoles));
 
     var visibleApplicationDetails = ApplicationWorkAreaService.latestVersionsOnly(allApplicationDetails.stream()
         .filter(applicationDetail -> matchesFilterAndHasAccess(
@@ -110,7 +108,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
             serviceUserDetail.wuaId(),
             userTeamRoles,
             context,
-            regulatorRoles,
+            isRegulator,
             workAreaScope
         ))
         .toList());
@@ -123,7 +121,6 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
             applicationDetail.getLicence(),
             context,
             stewardsByWuaId,
-            regulatorRoles.decisionIssuer(),
             isRegulator,
             userTeamRoles
         ))
@@ -147,7 +144,6 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       Licence licence,
       WorkAreaContext context,
       Map<WebUserAccountId, EnergyPortalUserJson> stewardsByWuaId,
-      boolean isDecisionIssuer,
       boolean isRegulator,
       Set<TeamRole> userTeamRoles
   ) {
@@ -193,14 +189,6 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
             : ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
                 .renderOverview(applicationDetail.getId(), null, null, null));
       }
-
-      case ISSUE_DECISION -> ReverseRouter.route(isDecisionIssuer
-          ? on(ApplicationLetterController.class).renderEditLetterOverview(
-              ApplicationType.SCHEDULE_AMENDMENT_APPLICATION,
-              applicationDetail.getScheduleWorkProgrammeApplication().getId()
-          )
-          : on(ScheduleWorkProgrammeApplicationOverviewController.class)
-              .renderOverview(applicationDetail.getId(), null, null, null));
 
       default -> ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
           .renderOverview(applicationDetail.getId(), null, null, null));
@@ -248,7 +236,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       Long wuaId,
       Set<TeamRole> userTeamRoles,
       WorkAreaContext context,
-      RegulatorRoles regulatorRoles,
+      boolean isRegulator,
       WorkAreaScope workAreaScope
   ) {
     if (!FilterUtil.matchesTextInput(licence.getLicenceReference(), filterForm.getLicenceReference())) {
@@ -276,7 +264,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
 
     if (!FilterUtil.matchesEnum(
         ApplicationStatus.class,
-        applicationDetail.getStatus().getDisplayStatusForUser(regulatorRoles.regulator()),
+        applicationDetail.getStatus().getDisplayStatusForUser(isRegulator),
         filterForm.getApplicationStatuses()
     )) {
       return false;
@@ -288,7 +276,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
 
     var licenceOrgUnitGroupMap = context.getOrganisationGroupIdsForLicence(licence);
 
-    if (workAreaScope == WorkAreaScope.MY_WORK && !regulatorRoles.regulator()
+    if (workAreaScope == WorkAreaScope.MY_WORK && !isRegulator
         && !applicationWorkAreaService.isIndustryMyWork(applicationDetail, licenceOrgUnitGroupMap, wuaId, userTeamRoles)) {
       return false;
     }
@@ -303,15 +291,12 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       return true;
     }
 
-    if (!regulatorRoles.regulator() || !applicationDetail.hasBeenSubmitted()) {
+    if (!isRegulator || !applicationDetail.hasBeenSubmitted()) {
       return false;
     }
 
     return workAreaScope == WorkAreaScope.MY_WORK
         ? applicationWorkAreaService.isRegulatorMyWork(applicationDetail, wuaId, userTeamRoles)
         : applicationWorkAreaService.isRegulatorAllWork(applicationDetail, wuaId, userTeamRoles);
-  }
-
-  private record RegulatorRoles(boolean regulator, boolean decisionIssuer) {
   }
 }

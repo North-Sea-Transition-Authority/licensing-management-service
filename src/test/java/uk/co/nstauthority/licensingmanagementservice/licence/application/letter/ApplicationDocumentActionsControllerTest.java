@@ -1,6 +1,9 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application.letter;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -22,6 +25,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -32,6 +36,8 @@ import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceNotFoundExce
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceSectionsSummaryView;
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceService;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecision;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecisionInterceptorRule;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentInstanceDtoTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentLinkingService;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentTemplateDtoTestUtil;
@@ -43,11 +49,15 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamRoleTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @WebMvcTest(ApplicationDocumentActionsController.class)
 @ContextConfiguration(classes = ApplicationDocumentActionsController.class)
+@Import({InvokingUserCanIssueApplicationDecisionInterceptorRule.class, RegulatorRoleService.class})
 class ApplicationDocumentActionsControllerTest extends AbstractControllerTest {
 
   @MockitoBean
@@ -65,16 +75,17 @@ class ApplicationDocumentActionsControllerTest extends AbstractControllerTest {
   @MockitoBean
   private IssueLettersService issueLettersService;
 
+  private final UUID applicationId = UUID.randomUUID();
+  private final UUID documentInstanceId = UUID.randomUUID();
+  private final ApplicationType applicationType = ApplicationType.CONTINUATION_APPLICATION;
+
   private final DocumentInstanceDto documentInstance = DocumentInstanceDtoTestUtil.newBuilder()
+      .withItemReference(applicationId.toString())
       .withTitle("Test Letter Template")
       .withDocumentTemplate(DocumentTemplateDtoTestUtil.newBuilder().withTitle("Test Letter Template").build())
       .build();
 
   private LicenceContinuationApplicationDetail continuationApplicationDetail;
-
-  private final UUID applicationId = UUID.randomUUID();
-  private final UUID documentInstanceId = UUID.randomUUID();
-  private final ApplicationType applicationType = ApplicationType.values()[0];
 
   @BeforeEach
   void setUp() {
@@ -85,7 +96,65 @@ class ApplicationDocumentActionsControllerTest extends AbstractControllerTest {
     when(licenceContinuationService.getLatestLicenceContinuationApplicationDetailByApplicationIdOrThrow(applicationId))
         .thenReturn(continuationApplicationDetail);
 
-    when(teamQueryService.userHasRoleInTeamType(regulatorUser.wuaId(), TeamType.REGULATIONS_LICENSING, Set.of(Role.CONTINUATION_ISSUER))).thenReturn(true);
+    givenRegulatorUserHasRole(Role.CONTINUATION_ISSUER);
+  }
+
+  @Test
+  void classAnnotations_presentAndCorrect() {
+    assertThat(ApplicationDocumentActionsController.class).hasAnnotation(InvokingUserCanIssueApplicationDecision.class);
+  }
+
+  @Test
+  void renderGeneratedPdf_whenUserIsNotContinuationIssuer_thenForbidden() throws Exception {
+    givenRegulatorUserHasRole(Role.CONTINUATION_REVIEWER_OFFSHORE);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ApplicationDocumentActionsController.class).renderGeneratedPdf(applicationType, applicationId, documentInstanceId, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(documentInstanceService, lmsDocumentInstanceService);
+  }
+
+  @Test
+  void renderGeneratedPdf_whenNotIssuingDecision_thenForbidden() throws Exception {
+    continuationApplicationDetail.setStatus(ApplicationStatus.SUBMITTED);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ApplicationDocumentActionsController.class).renderGeneratedPdf(applicationType, applicationId, documentInstanceId, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(documentInstanceService, lmsDocumentInstanceService);
+  }
+
+  @Test
+  void reloadDocument_whenDocumentBelongsToAnotherApplication_thenNotFound() throws Exception {
+    var otherApplicationsDocument = DocumentInstanceDtoTestUtil.newBuilder()
+        .withItemReference(UUID.randomUUID().toString())
+        .build();
+    when(documentInstanceService.getDocumentInstanceDtoOrThrow(documentInstanceId)).thenReturn(otherApplicationsDocument);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(ApplicationDocumentActionsController.class).reloadDocument(applicationType, applicationId, documentInstanceId, null)))
+                .with(user(regulatorUser))
+                .with(csrf())
+        )
+        .andExpect(status().isNotFound());
+
+    verify(documentInstanceService, never()).reloadDocumentInstance(otherApplicationsDocument);
+  }
+
+  private void givenRegulatorUserHasRole(Role role) {
+    when(teamQueryService.getTeamRolesForUser(regulatorUser.wuaId())).thenReturn(Set.of(
+        TeamRoleTestUtil.newBuilder()
+            .withRole(role)
+            .withTeam(TeamTestUtil.newBuilder().withTeamType(TeamType.REGULATIONS_LICENSING).build())
+            .withWuaId(regulatorUser.wuaId())
+            .build()
+    ));
   }
 
   @Test

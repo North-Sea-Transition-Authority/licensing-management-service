@@ -137,6 +137,7 @@ public class WorkAreaController {
       String clearFilterUrl
   ) {
 
+    var isRegulator = regulatorRoleService.isRegulator(user);
     var tabs = getTabs();
     var currentTab = tabs.stream()
         .filter(tab -> tab.anchor().equals(currentTabAnchor))
@@ -159,8 +160,8 @@ public class WorkAreaController {
         .addObject("applicationTypes",
             DisplayableEnumOptionUtil.getDisplayableOptions(featureFlagService.filterEnabled(List.of(ApplicationType.values()))))
         .addObject("applicationStatuses", DisplayableEnumOptionUtil.getDisplayableOptions(
-            ApplicationStatus.getSearchableStatuses()))
-        .addObject("isRegulatorUser", regulatorRoleService.isRegulator(user))
+            ApplicationStatus.getSearchableStatuses(isRegulator)))
+        .addObject("isRegulatorUser", isRegulator)
         .addObject("licenseeOrgUnitUrl",
             SearchSelectorService.route(on(OrganisationUnitRestController.class).searchOrganisationUnits(null)))
         .addObject("preSelectedLicenseeOrgUnit", organisationUnitQueryService.getOrganisationUnitSelectOption(

@@ -113,6 +113,7 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
                 applicationDetail.getLicence(),
                 context,
                 regulatorRoles.continuationIssuer(),
+                regulatorRoles.regulator(),
                 userTeamRoles
             )
         )
@@ -124,6 +125,7 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
       Licence licence,
       WorkAreaContext context,
       boolean isContinuationIssuer,
+      boolean isRegulator,
       Set<TeamRole> userTeamRoles
   ) {
     var licensees = context.getLicensees(licence)
@@ -136,7 +138,7 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
     var dataItemRowBuilder = SummaryDataView.newBuilder()
         .addStringValue("Licence", licence.getLicenceReference())
         .addStringValue("Licensees", String.join(", ", licensees))
-        .addStringValue("Status", applicationDetail.getStatus().getDisplayName());
+        .addStringValue("Status", applicationDetail.getStatus().getDisplayNameForUser(isRegulator));
 
     var isUpdateRequested = ApplicationWorkAreaService.isUpdateRequested(applicationDetail);
     if (isUpdateRequested) {
@@ -251,7 +253,11 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
       return false;
     }
 
-    if (!FilterUtil.matchesEnum(ApplicationStatus.class, applicationDetail.getStatus(), filterForm.getApplicationStatuses())) {
+    if (!FilterUtil.matchesEnum(
+        ApplicationStatus.class,
+        applicationDetail.getStatus().getDisplayStatusForUser(regulatorRoles.regulator()),
+        filterForm.getApplicationStatuses()
+    )) {
       return false;
     }
 

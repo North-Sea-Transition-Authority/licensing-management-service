@@ -16,6 +16,7 @@ import static uk.co.nstauthority.licensingmanagementservice.util.RedirectedToLog
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -27,10 +28,12 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitRestController;
 import uk.co.nstauthority.licensingmanagementservice.fds.searchselector.SearchSelectorService;
 import uk.co.nstauthority.licensingmanagementservice.fds.tab.FdsBackendTab;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationLicenceTypeController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.query.SearchResultItem;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
+import uk.co.nstauthority.licensingmanagementservice.util.enumutil.DisplayableEnumOptionUtil;
 
 @ContextConfiguration(classes = WorkAreaController.class)
 class WorkAreaControllerTest extends AbstractControllerTest {
@@ -166,6 +169,37 @@ class WorkAreaControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().isOk())
         .andExpect(model().attribute("isRegulatorUser", false));
+  }
+
+  @Test
+  void getWorkArea_whenRegulatorUser_allSearchableStatusesAreOptions() throws Exception {
+    when(regulatorRoleService.isRegulator(regulatorUser)).thenReturn(true);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(WorkAreaController.class).getWorkArea(null, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("applicationStatuses", DisplayableEnumOptionUtil.getDisplayableOptions(
+            ApplicationStatus.getSearchableStatuses())));
+  }
+
+  @Test
+  void getWorkArea_whenNonRegulatorUser_regulatorOnlyStatusesAreNotOptions() throws Exception {
+    when(regulatorRoleService.isRegulator(regulatorUser)).thenReturn(false);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(WorkAreaController.class).getWorkArea(null, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("applicationStatuses", DisplayableEnumOptionUtil.getDisplayableOptions(
+            Set.of(
+                ApplicationStatus.DRAFT,
+                ApplicationStatus.SUBMITTED,
+                ApplicationStatus.COMPLETE,
+                ApplicationStatus.WITHDRAWN
+            ))));
   }
 
   @Test

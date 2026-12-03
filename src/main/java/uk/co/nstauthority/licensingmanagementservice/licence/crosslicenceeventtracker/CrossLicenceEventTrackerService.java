@@ -42,7 +42,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailQueryService;
@@ -183,10 +182,12 @@ public class CrossLicenceEventTrackerService {
         .filter(eventCache -> matchesLicenseeCondition(
             eventCache, licenseeOrgUnitIdsByLicenceId, form, isRegulator, ownOrganisationUnitIds, licenseeGroupOrgUnitIds
         ))
-        .filter(eventCache -> matchesEventStatusCondition(eventCache, form, applicationDisplayInfoByApplicationId))
+        .filter(eventCache -> matchesEventStatusCondition(
+            eventCache, form, applicationDisplayInfoByApplicationId, isRegulator
+        ))
         .sorted(Comparator.comparing(LicenceEventCache::getEventDate, Comparator.nullsLast(Comparator.naturalOrder())))
         .forEach(eventCache -> tableBuilder.addRow(
-            toRow(eventCache, licenseesByLicenceId, applicationDisplayInfoByApplicationId, stewardNameByWuaId)
+            toRow(eventCache, licenseesByLicenceId, applicationDisplayInfoByApplicationId, stewardNameByWuaId, isRegulator)
         ));
 
     return tableBuilder.build();
@@ -313,7 +314,8 @@ public class CrossLicenceEventTrackerService {
   private boolean matchesEventStatusCondition(
       LicenceEventCache eventCache,
       EventTrackerForm form,
-      Map<UUID, ApplicationDisplayInfo> applicationDisplayInfoByApplicationId
+      Map<UUID, ApplicationDisplayInfo> applicationDisplayInfoByApplicationId,
+      boolean isRegulator
   ) {
     if (CollectionUtils.isEmpty(form.getEventStatuses())) {
       return true;
@@ -327,6 +329,7 @@ public class CrossLicenceEventTrackerService {
     return Optional.ofNullable(eventCache.getApplicationId())
         .map(applicationDisplayInfoByApplicationId::get)
         .map(ApplicationDisplayInfo::status)
+        .map(status -> status.getDisplayStatusForUser(isRegulator))
         .map(matchingApplicationStatuses::contains)
         .orElse(false);
   }
@@ -359,7 +362,8 @@ public class CrossLicenceEventTrackerService {
       LicenceEventCache eventCache,
       Map<Integer, List<String>> licenseesByLicenceId,
       Map<UUID, ApplicationDisplayInfo> applicationDisplayInfoByApplicationId,
-      Map<Long, String> stewardNameByWuaId
+      Map<Long, String> stewardNameByWuaId,
+      boolean isRegulator
   ) {
     var eventDate = eventCache.getEventDate() != null
         ? DateFormatUtil.convertToDisplayText(eventCache.getEventDate())
@@ -377,7 +381,7 @@ public class CrossLicenceEventTrackerService {
 
     var applicationStatus = applicationDisplayInfo
         .map(ApplicationDisplayInfo::status)
-        .map(ApplicationStatus::getDisplayName)
+        .map(status -> status.getDisplayNameForUser(isRegulator))
         .orElse("");
 
     var steward = Optional.ofNullable(eventCache.getStewardWuaId())

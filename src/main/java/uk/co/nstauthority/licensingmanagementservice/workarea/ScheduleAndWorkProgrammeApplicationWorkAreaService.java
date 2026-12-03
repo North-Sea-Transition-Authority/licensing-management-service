@@ -124,6 +124,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
             context,
             stewardsByWuaId,
             regulatorRoles.decisionIssuer(),
+            isRegulator,
             userTeamRoles
         ))
         .toList();
@@ -147,6 +148,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       WorkAreaContext context,
       Map<WebUserAccountId, EnergyPortalUserJson> stewardsByWuaId,
       boolean isDecisionIssuer,
+      boolean isRegulator,
       Set<TeamRole> userTeamRoles
   ) {
     var licensees = context.getLicensees(licence)
@@ -166,7 +168,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
     var dataItemRowBuilder = SummaryDataView.newBuilder()
         .addStringValue("Licence", licence.getLicenceReference())
         .addStringValue("Licensees", String.join(", ", licensees))
-        .addStringValue("Status", applicationDetail.getStatus().getDisplayName())
+        .addStringValue("Status", applicationDetail.getStatus().getDisplayNameForUser(isRegulator))
         .addStringValue("Steward", stewardName);
 
     var isUpdateRequested = ApplicationWorkAreaService.isUpdateRequested(applicationDetail);
@@ -272,7 +274,11 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       return false;
     }
 
-    if (!FilterUtil.matchesEnum(ApplicationStatus.class, applicationDetail.getStatus(), filterForm.getApplicationStatuses())) {
+    if (!FilterUtil.matchesEnum(
+        ApplicationStatus.class,
+        applicationDetail.getStatus().getDisplayStatusForUser(regulatorRoles.regulator()),
+        filterForm.getApplicationStatuses()
+    )) {
       return false;
     }
 

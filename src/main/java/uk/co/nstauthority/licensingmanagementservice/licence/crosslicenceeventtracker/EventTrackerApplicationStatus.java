@@ -16,7 +16,8 @@ public enum EventTrackerApplicationStatus implements Displayable {
   CONSULT("Consult", 40, true, Set.of()),
   DSP_READY("DSP Ready", 50, true, Set.of(ApplicationStatus.DSP_UPLOADED)),
   DRAFT_DECISION("Draft Decision", 55, true, Set.of(ApplicationStatus.DRAFT_DECISION)),
-  DECISION_ISSUED("Decision issued", 60, false, Set.of(ApplicationStatus.ISSUE_DECISION, ApplicationStatus.COMPLETE))
+  ISSUE_DECISION("Issue Decision", 57, true, Set.of(ApplicationStatus.ISSUE_DECISION)),
+  COMPLETE("Complete", 60, false, Set.of(ApplicationStatus.COMPLETE))
   ;
 
   private final String displayName;

@@ -66,7 +66,6 @@ public class EventReminderBounceService {
     licenceReminderBounceRepository.saveAllAndFlush(toBounces(bouncedReminders));
 
     var mergedTemplate = emailService.getTemplate(GovukNotifyTemplate.REMINDER_BOUNCED_V1)
-        .withMailMergeField("BOUNCE_COUNT", String.valueOf(bouncedReminders.size()))
         .withMailMergeField("BOUNCE_LIST", getBounceList(bouncedReminders, licenseeNamesByOrganisationId))
         .merge();
 

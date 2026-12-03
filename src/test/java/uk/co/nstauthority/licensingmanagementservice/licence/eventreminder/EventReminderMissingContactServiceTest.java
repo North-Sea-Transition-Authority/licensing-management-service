@@ -151,7 +151,6 @@ class EventReminderMissingContactServiceTest {
         .containsExactly(tuple(
             licence, BP_ID, deadline.originalEventId(), ReminderType.TERM_OR_PHASE_END, DEADLINE_DATE, REPORTED_AT));
 
-    verify(mergedTemplateBuilder).withMailMergeField("GAP_COUNT", "1");
     verify(mergedTemplateBuilder).withMailMergeField(
         "GAP_LIST", "* P001 — BP Exploration Alpha Ltd — Term or phase end due 31 March 2027");
 
@@ -223,7 +222,6 @@ class EventReminderMissingContactServiceTest {
     var reported = eventReminderMissingContactService.reportMissingContacts(List.of(deadline));
 
     assertThat(reported).isEqualTo(2);
-    verify(mergedTemplateBuilder).withMailMergeField("GAP_COUNT", "2");
     verify(mergedTemplateBuilder).withMailMergeField(
         "GAP_LIST",
         "* P001 — BP Exploration Alpha Ltd — Term or phase end due 31 March 2027\n"

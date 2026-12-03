@@ -109,7 +109,6 @@ class EventReminderBounceServiceTest {
         .extracting(LicenceReminderBounce::getNotificationBatchReference, LicenceReminderBounce::getReportedAt)
         .containsExactly(tuple(batchReference, REPORTED_AT));
 
-    verify(mergedTemplateBuilder).withMailMergeField("BOUNCE_COUNT", "1");
     verify(mergedTemplateBuilder).withMailMergeField(
         "BOUNCE_LIST",
         "* P001 — BP Exploration Alpha Ltd — bp@example.com — Term or phase end due 31 March 2027"
@@ -136,7 +135,6 @@ class EventReminderBounceServiceTest {
         .extracting(LicenceReminderBounce::getNotificationBatchReference)
         .containsExactly(batchReference);
 
-    verify(mergedTemplateBuilder).withMailMergeField("BOUNCE_COUNT", "2");
     verify(mergedTemplateBuilder).withMailMergeField(
         "BOUNCE_LIST",
         "* P001 — BP Exploration Alpha Ltd — bp@example.com — Licence expiry due 30 March 2027 — Email address"

@@ -97,7 +97,6 @@ public class EventReminderMissingContactService {
 
     var reportReference = UUID.randomUUID();
     var mergedTemplate = emailService.getTemplate(GovukNotifyTemplate.REMINDER_MISSING_CONTACT_V1)
-        .withMailMergeField("GAP_COUNT", String.valueOf(gaps.size()))
         .withMailMergeField("GAP_LIST", getGapList(gaps))
         .merge();
 

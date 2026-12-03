@@ -84,8 +84,8 @@ class AllocateStewardControllerTest extends AbstractControllerTest {
         anyMap(),
         eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of());
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(AllocateStewardController.class).render(applicationDetailId, null)))
@@ -159,9 +159,8 @@ class AllocateStewardControllerTest extends AbstractControllerTest {
         anyMap(),
         eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of(
-            ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD.toActionItemView(applicationDetail)));
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)))
+        .thenReturn(true);
   }
 
   private Licence createLicence() {

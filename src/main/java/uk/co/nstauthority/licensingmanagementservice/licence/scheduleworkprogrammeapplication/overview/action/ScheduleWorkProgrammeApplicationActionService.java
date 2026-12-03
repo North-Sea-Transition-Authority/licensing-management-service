@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -120,10 +121,33 @@ public class ScheduleWorkProgrammeApplicationActionService {
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       ServiceUserDetail user
   ) {
-    var userRoles = teamQueryService.getTeamRolesForUser(user.wuaId()).stream()
+    var userRoles = getUserRoles(user);
+
+    return getAvailableActions(applicationDetail, user, userRoles).stream()
+        .map(actionItem -> actionItem.toActionItemView(applicationDetail, isPrimary(applicationDetail, actionItem, userRoles)))
+        .sorted(Comparator.comparing(ActionItemView::displayOrder))
+        .toList();
+  }
+
+  public boolean userCanUseAnyAction(
+      ScheduleWorkProgrammeApplicationDetail applicationDetail,
+      ServiceUserDetail user,
+      Collection<ScheduleWorkProgrammeApplicationActionItem> actionItems
+  ) {
+    return CollectionUtils.containsAny(getAvailableActions(applicationDetail, user, getUserRoles(user)), actionItems);
+  }
+
+  private Set<Role> getUserRoles(ServiceUserDetail user) {
+    return teamQueryService.getTeamRolesForUser(user.wuaId()).stream()
         .map(TeamRole::getRole)
         .collect(Collectors.toSet());
+  }
 
+  private Set<ScheduleWorkProgrammeApplicationActionItem> getAvailableActions(
+      ScheduleWorkProgrammeApplicationDetail applicationDetail,
+      ServiceUserDetail user,
+      Set<Role> userRoles
+  ) {
     var hasLaterVersion = SingletonSupplier.of(() -> hasLaterVersion(applicationDetail));
     var hasOpenFurtherInformationRequest = SingletonSupplier.of(() -> furtherInformationRequestService
         .hasOpenRequest(applicationDetail.getScheduleWorkProgrammeApplication().getId()));
@@ -143,9 +167,7 @@ public class ScheduleWorkProgrammeApplicationActionService {
         .filter(action -> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.contains(action) || !hasLaterVersion.get())
         .filter(action -> action != ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE
             || !hasOpenFurtherInformationRequest.get())
-        .map(actionItem -> actionItem.toActionItemView(applicationDetail, isPrimary(applicationDetail, actionItem, userRoles)))
-        .sorted(Comparator.comparing(ActionItemView::displayOrder))
-        .toList();
+        .collect(Collectors.toCollection(() -> EnumSet.noneOf(ScheduleWorkProgrammeApplicationActionItem.class)));
   }
 
   private boolean hasLaterVersion(ScheduleWorkProgrammeApplicationDetail applicationDetail) {

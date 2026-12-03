@@ -1,7 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Arrays;
 import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.MethodParameter;
@@ -26,22 +25,24 @@ public class ApplicationTypeArgumentResolver implements HandlerMethodArgumentRes
   }
 
   @Override
-  @SuppressWarnings("unchecked")
   public Object resolveArgument(
       @NonNull MethodParameter parameter,
       ModelAndViewContainer mavContainer,
       @NonNull NativeWebRequest webRequest,
       WebDataBinderFactory binderFactory
   ) {
-    HttpServletRequest request = ((ServletWebRequest) webRequest).getRequest();
-    Map<String, String> pathVariables = (Map<String, String>) request.getAttribute(
-        HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE
-    );
-    String slug = pathVariables != null ? pathVariables.get(APPLICATION_TYPE) : null;
+    return getFromRequest(((ServletWebRequest) webRequest).getRequest());
+  }
 
-    return Arrays.stream(ApplicationType.values())
-        .filter(type -> type.getUrlSlug().equals(slug))
-        .findFirst()
+  /**
+   * Static so access rules, which run before argument resolution, can use it.
+   */
+  @SuppressWarnings("unchecked")
+  public static ApplicationType getFromRequest(HttpServletRequest request) {
+    var pathVariables = (Map<String, String>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+    var slug = pathVariables != null ? pathVariables.get(APPLICATION_TYPE) : null;
+
+    return ApplicationType.getByUrlSlug(slug)
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "No application type for url slug %s".formatted(slug)

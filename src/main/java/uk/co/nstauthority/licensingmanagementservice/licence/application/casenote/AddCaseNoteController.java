@@ -1,7 +1,5 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application.casenote;
 
-import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
-
 import java.util.UUID;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
@@ -18,7 +16,8 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import uk.co.fivium.fileuploadlibrary.fds.FileDeleteResponse;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.ApplicationActionEndPointInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.ApplicationActionEndPoint;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanAccessApplication;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteForm;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteService;
@@ -26,21 +25,17 @@ import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.Noti
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileUsage;
 import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandler;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandlerRegistry;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.CommonApplicationAction;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionItem;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action.ScheduleWorkProgrammeApplicationActionItem;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
 @RequestMapping("/application/{applicationType}/{applicationDetailId}/case-note")
-@ApplicationActionEndPointInterceptorRule.ActionEndPoint(
-    continuation = LicenceContinuationActionItem.ADD_CASE_NOTE,
-    scheduleAmendment = ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE
-)
+@InvokingUserCanAccessApplication
+@ApplicationActionEndPoint(CommonApplicationAction.ADD_CASE_NOTE)
 public class AddCaseNoteController {
 
   static final String PAGE_TITLE = "Add a case note";
@@ -48,18 +43,18 @@ public class AddCaseNoteController {
   private final CaseNoteService caseNoteService;
   private final CaseNoteFormValidator caseNoteFormValidator;
   private final FileControllerHelperService fileControllerHelperService;
-  private final ApplicationService applicationService;
+  private final ApplicationTypeHandlerRegistry applicationTypeHandlerRegistry;
 
   public AddCaseNoteController(
       CaseNoteService caseNoteService,
       CaseNoteFormValidator caseNoteFormValidator,
       FileControllerHelperService fileControllerHelperService,
-      ApplicationService applicationService
+      ApplicationTypeHandlerRegistry applicationTypeHandlerRegistry
   ) {
     this.caseNoteService = caseNoteService;
     this.caseNoteFormValidator = caseNoteFormValidator;
     this.fileControllerHelperService = fileControllerHelperService;
-    this.applicationService = applicationService;
+    this.applicationTypeHandlerRegistry = applicationTypeHandlerRegistry;
   }
 
   @GetMapping
@@ -67,8 +62,9 @@ public class AddCaseNoteController {
       ApplicationType applicationType,
       @PathVariable UUID applicationDetailId
   ) {
-    var applicationDetail = applicationService.getApplicationDetail(applicationType, applicationDetailId);
-    return getModelAndView(applicationType, applicationDetail, new CaseNoteForm());
+    var handler = applicationTypeHandlerRegistry.getHandler(applicationType);
+    var applicationDetail = handler.getDetail(applicationDetailId);
+    return getModelAndView(applicationType, handler, applicationDetail, new CaseNoteForm());
   }
 
   @PostMapping
@@ -79,10 +75,11 @@ public class AddCaseNoteController {
       BindingResult bindingResult,
       RedirectAttributes redirectAttributes
   ) {
-    var applicationDetail = applicationService.getApplicationDetail(applicationType, applicationDetailId);
+    var handler = applicationTypeHandlerRegistry.getHandler(applicationType);
+    var applicationDetail = handler.getDetail(applicationDetailId);
 
     if (!caseNoteFormValidator.isValid(form, bindingResult)) {
-      return getModelAndView(applicationType, applicationDetail, form);
+      return getModelAndView(applicationType, handler, applicationDetail, form);
     }
 
     var application = applicationDetail.getApplication();
@@ -92,7 +89,7 @@ public class AddCaseNoteController {
         .withHeadingContent("Case note added on %s".formatted(application.getApplicationReference()))
         .applyTo(redirectAttributes);
 
-    return ReverseRouter.redirect(getOverviewRoute(applicationType, applicationDetailId, OverviewTab.CASE_EVENTS));
+    return ReverseRouter.redirectToUrl(handler.getOverviewUrl(applicationDetail, OverviewTab.CASE_EVENTS));
   }
 
   @GetMapping("/files/{fileId}")
@@ -120,19 +117,9 @@ public class AddCaseNoteController {
     throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File is not part of an unsaved case note");
   }
 
-  private static Object getOverviewRoute(ApplicationType applicationType, UUID applicationDetailId, OverviewTab tab) {
-    return switch (applicationType) {
-      case CONTINUATION_APPLICATION -> on(LicenceContinuationApplicationOverviewController.class)
-          .renderOverview(applicationDetailId, null, null, tab);
-      case SCHEDULE_AMENDMENT_APPLICATION -> on(ScheduleWorkProgrammeApplicationOverviewController.class)
-          .renderOverview(applicationDetailId, null, null, tab);
-      case LICENCE_ASSIGNMENT_APPLICATION ->
-          throw new IllegalStateException("Licence assignment applications do not have an overview yet");
-    };
-  }
-
   private ModelAndView getModelAndView(
       ApplicationType applicationType,
+      ApplicationTypeHandler handler,
       ApplicationDetail applicationDetail,
       CaseNoteForm form
   ) {
@@ -148,6 +135,6 @@ public class AddCaseNoteController {
         .addObject("caption", applicationDetail.getApplication().getApplicationReference())
         .addObject("form", form)
         .addObject("fileUploadAttributes", fileUploadAttributes)
-        .addObject("backUrl", ReverseRouter.route(getOverviewRoute(applicationType, applicationDetail.getId(), null)));
+        .addObject("backUrl", handler.getOverviewUrl(applicationDetail, null));
   }
 }

@@ -61,27 +61,9 @@ class ScheduleWorkProgrammeApplicationActionEndPointInterceptorRuleTest extends 
   void check_matchesEndpoint_thenTrue() throws NoSuchMethodException {
     setupMocks();
 
-    when(applicationActionService.getAvailableUserActionItems(applicationDetail, user))
-        .thenReturn(List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD.toActionItemView(applicationDetail)));
-
-    var annotation = getAnnotation(
-        TestEndpoints.class.getDeclaredMethod("getAction"),
-        ScheduleWorkProgrammeApplicationActionEndPointInterceptorRule.ActionEndPoint.class
-    );
-
-    var interceptorResult = rule.check(annotation, request, response);
-
-    assertThat(interceptorResult.hasRulePassed()).isTrue();
-    verifyNoInteractions(response);
-  }
-
-  @Test
-  void check_matchesEndpointWithDifferentPrimaryAction_thenTrue() throws NoSuchMethodException {
-    setupMocks();
-
-    when(applicationActionService.getAvailableUserActionItems(applicationDetail, user))
-        .thenReturn(List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD
-            .toActionItemView(applicationDetail, true)));
+    when(applicationActionService.userCanUseAnyAction(
+        applicationDetail, user, List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)))
+        .thenReturn(true);
 
     var annotation = getAnnotation(
         TestEndpoints.class.getDeclaredMethod("getAction"),
@@ -98,8 +80,9 @@ class ScheduleWorkProgrammeApplicationActionEndPointInterceptorRuleTest extends 
   void check_doesNotMatchAction_thenFalse() throws NoSuchMethodException {
     setupMocks();
 
-    when(applicationActionService.getAvailableUserActionItems(applicationDetail, user))
-        .thenReturn(List.of());
+    when(applicationActionService.userCanUseAnyAction(
+        applicationDetail, user, List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)))
+        .thenReturn(false);
 
     var annotation = getAnnotation(
         TestEndpoints.class.getDeclaredMethod("getAction"),

@@ -2,12 +2,16 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
+import jakarta.annotation.Nullable;
+import java.util.Arrays;
+import java.util.Optional;
 import java.util.function.Function;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.CommonApplicationAction;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.casenote.AddCaseNoteController;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.requestupdate.RequestUpdateController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.steward.AllocateStewardController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordOfDecisionTaskListController;
@@ -41,27 +45,50 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
   REQUEST_UPDATE(
       "Updates and FIRs",
       40,
-          detail -> ReverseRouter.route(on(RequestUpdateController.class).render(detail.getId(), null))
+          detail -> ReverseRouter.route(on(RequestUpdateController.class)
+              .render(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, detail.getId())),
+      CommonApplicationAction.REQUEST_UPDATE
   ),
   ADD_CASE_NOTE(
       "Add a case note",
       50,
           detail -> ReverseRouter.route(on(AddCaseNoteController.class)
-              .render(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, detail.getId()))
+              .render(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, detail.getId())),
+      CommonApplicationAction.ADD_CASE_NOTE
   );
 
   private final String displayName;
   private final int displayOrder;
   private final Function<ScheduleWorkProgrammeApplicationDetail, String> redirectUrl;
+  @Nullable
+  private final CommonApplicationAction commonApplicationAction;
 
   ScheduleWorkProgrammeApplicationActionItem(
       String displayName,
       int displayOrder,
       Function<ScheduleWorkProgrammeApplicationDetail, String> redirectUrl
   ) {
+    this(displayName, displayOrder, redirectUrl, null);
+  }
+
+  ScheduleWorkProgrammeApplicationActionItem(
+      String displayName,
+      int displayOrder,
+      Function<ScheduleWorkProgrammeApplicationDetail, String> redirectUrl,
+      @Nullable CommonApplicationAction commonApplicationAction
+  ) {
     this.displayName = displayName;
     this.displayOrder = displayOrder;
     this.redirectUrl = redirectUrl;
+    this.commonApplicationAction = commonApplicationAction;
+  }
+
+  public static Optional<ScheduleWorkProgrammeApplicationActionItem> fromCommonApplicationAction(
+      CommonApplicationAction commonApplicationAction
+  ) {
+    return Arrays.stream(values())
+        .filter(actionItem -> actionItem.commonApplicationAction == commonApplicationAction)
+        .findFirst();
   }
 
   @Override

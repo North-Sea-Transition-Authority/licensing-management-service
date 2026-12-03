@@ -67,8 +67,8 @@ class StartRecordOfDecisionControllerTest extends AbstractControllerTest {
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasAccessToApplication(eq(applicationDetail), anyMap(), eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of());
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(StartRecordOfDecisionController.class)
@@ -105,8 +105,8 @@ class StartRecordOfDecisionControllerTest extends AbstractControllerTest {
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasAccessToApplication(eq(applicationDetail), anyMap(), eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of());
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION)))
+        .thenReturn(false);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(StartRecordOfDecisionController.class)
@@ -148,8 +148,7 @@ class StartRecordOfDecisionControllerTest extends AbstractControllerTest {
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasAccessToApplication(eq(applicationDetail), anyMap(), eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of(
-            ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION.toActionItemView(applicationDetail)));
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION)))
+        .thenReturn(true);
   }
 }

@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -666,6 +667,132 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
 
     assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .contains(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void userCanUseAnyAction_whenOneOfTheActionsIsAvailable_thenTrue() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+
+    var result = scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(
+            ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP,
+            ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD
+        )
+    );
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenActionNotAvailableForStatus_thenFalse() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.DRAFT)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+
+    var result = scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenUserLacksRoleAndIsNotAllocatedSteward_thenFalse() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+
+    var result = scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenUserIsAllocatedSteward_thenTrue() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    applicationDetail.getScheduleWorkProgrammeApplication().setStewardWuaId(USER_WUA_ID);
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+
+    var result = scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP)
+    );
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenLaterVersionExists_thenFalse() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(true);
+
+    var result = scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenFurtherInformationRequestOpen_thenRequestUpdateNotAllowed() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    applicationDetail.getScheduleWorkProgrammeApplication().setId(UUID.randomUUID());
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+    when(furtherInformationRequestService.hasOpenRequest(applicationDetail.getScheduleWorkProgrammeApplication().getId()))
+        .thenReturn(true);
+
+    var result = scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE)
+    );
+
+    assertThat(result).isFalse();
   }
 
   private TeamRole teamRole(Role role) {

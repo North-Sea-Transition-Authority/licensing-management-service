@@ -5,9 +5,7 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -23,9 +21,10 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.schedul
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.ScheduleAmendmentApplicationHasStatus;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventView;
-import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetailQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseevent.CaseEventFileController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
@@ -63,7 +62,6 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
   private final RegulatorRoleService regulatorRoleService;
   private final CaseEventService caseEventService;
   private final ScheduleWorkProgrammeApplicationTaskListService taskListService;
-  private final FileControllerHelperService fileControllerHelperService;
 
   public ScheduleWorkProgrammeApplicationOverviewController(
       ScheduleWorkProgrammeApplicationOverviewService overviewService,
@@ -72,8 +70,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
       ScheduleWorkProgrammeApplicationActionService applicationActionService,
       RegulatorRoleService regulatorRoleService,
       CaseEventService caseEventService,
-      ScheduleWorkProgrammeApplicationTaskListService taskListService,
-      FileControllerHelperService fileControllerHelperService
+      ScheduleWorkProgrammeApplicationTaskListService taskListService
   ) {
     this.overviewService = overviewService;
     this.applicationDetailQueryService = applicationDetailQueryService;
@@ -82,7 +79,6 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
     this.regulatorRoleService = regulatorRoleService;
     this.caseEventService = caseEventService;
     this.taskListService = taskListService;
-    this.fileControllerHelperService = fileControllerHelperService;
   }
 
   @GetMapping
@@ -136,8 +132,8 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
     if (tab == OverviewTab.CASE_EVENTS) {
       var caseEventCards = caseEventService.getCaseEventViews(
               applicationDetail.getScheduleWorkProgrammeApplication(),
-              fileId -> ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                  .downloadFile(scheduleWorkProgrammeApplicationDetailId, null, fileId, null))
+              fileId -> ReverseRouter.route(on(CaseEventFileController.class)
+                  .download(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, scheduleWorkProgrammeApplicationDetailId, fileId))
           )
           .stream()
           .map(CaseEventView::toSummaryCard)
@@ -162,24 +158,6 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
 
     return ReverseRouter.redirect(on(ScheduleWorkProgrammeApplicationOverviewController.class)
         .renderOverview(selectedDetailId, null, null, null));
-  }
-
-  @GetMapping("/files/{fileId}")
-  public ResponseEntity<InputStreamResource> downloadFile(
-      @PathVariable UUID scheduleWorkProgrammeApplicationDetailId,
-      ScheduleWorkProgrammeApplicationDetail applicationDetail,
-      @PathVariable UUID fileId,
-      ServiceUserDetail serviceUserDetail
-  ) {
-    if (!regulatorRoleService.isRegulator(serviceUserDetail)) {
-      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-          "User with wuaId %d cannot download case event files".formatted(serviceUserDetail.wuaId()));
-    }
-
-    return fileControllerHelperService.downloadIf(
-        fileId,
-        file -> caseEventService.isFileOnApplicationEvent(file.getId(), applicationDetail.getScheduleWorkProgrammeApplication())
-    );
   }
 
   private Map<String, String> getVersionOptions(ScheduleWorkProgrammeApplicationDetail applicationDetail) {

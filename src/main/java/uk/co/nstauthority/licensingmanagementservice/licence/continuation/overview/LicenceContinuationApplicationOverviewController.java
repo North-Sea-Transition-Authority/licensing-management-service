@@ -26,6 +26,8 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventView;
 import uk.co.nstauthority.licensingmanagementservice.file.FileControllerHelperService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetailQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseevent.CaseEventFileController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
@@ -158,8 +160,8 @@ public class LicenceContinuationApplicationOverviewController {
     if (tab == OverviewTab.CASE_EVENTS) {
       var caseEventCards = caseEventService.getCaseEventViews(
               applicationDetail.getLicenceContinuationApplication(),
-              fileId -> ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                  .downloadCaseEventFile(licenceContinuationApplicationDetailId, null, fileId, null))
+              fileId -> ReverseRouter.route(on(CaseEventFileController.class)
+                  .download(ApplicationType.CONTINUATION_APPLICATION, licenceContinuationApplicationDetailId, fileId))
           )
           .stream()
           .map(CaseEventView::toSummaryCard)
@@ -204,24 +206,6 @@ public class LicenceContinuationApplicationOverviewController {
     return applicationDetailQueryService.getVersionOptions(
         applicationDetail,
         LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES
-    );
-  }
-
-  @GetMapping("/case-event-files/{fileId}")
-  public ResponseEntity<InputStreamResource> downloadCaseEventFile(
-      @PathVariable UUID licenceContinuationApplicationDetailId,
-      LicenceContinuationApplicationDetail applicationDetail,
-      @PathVariable UUID fileId,
-      ServiceUserDetail serviceUserDetail
-  ) {
-    if (!regulatorRoleService.isRegulator(serviceUserDetail)) {
-      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-          "User with wuaId %d cannot download case event files".formatted(serviceUserDetail.wuaId()));
-    }
-
-    return fileControllerHelperService.downloadIf(
-        fileId,
-        file -> caseEventService.isFileOnApplicationEvent(file.getId(), applicationDetail.getLicenceContinuationApplication())
     );
   }
 }

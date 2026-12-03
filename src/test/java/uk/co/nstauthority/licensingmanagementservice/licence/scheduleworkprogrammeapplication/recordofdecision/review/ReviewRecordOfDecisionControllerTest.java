@@ -105,8 +105,8 @@ class ReviewRecordOfDecisionControllerTest extends AbstractControllerTest {
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasAccessToApplication(eq(applicationDetail), anyMap(), eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of());
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.RESUME_DRAFT_DECISION)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(ReviewRecordOfDecisionController.class)
@@ -252,8 +252,7 @@ class ReviewRecordOfDecisionControllerTest extends AbstractControllerTest {
     when(applicationAccessService.userHasAccessToApplication(
         eq(applicationDetail), anyMap(), eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of(
-            ScheduleWorkProgrammeApplicationActionItem.RESUME_DRAFT_DECISION.toActionItemView(applicationDetail)));
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.RESUME_DRAFT_DECISION)))
+        .thenReturn(true);
   }
 }

@@ -1,4 +1,4 @@
-package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.requestupdate;
+package uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate;
 
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -6,32 +6,22 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateRequestPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateEmailService;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.UpdateRequestType;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailDuplicationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 
 @Service
 public class RequestUpdateService {
 
-  private final ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
-  private final ScheduleWorkProgrammeApplicationDetailDuplicationService duplicationService;
   private final CaseEventService caseEventService;
   private final RequestUpdateEmailService updateRequestedEmailService;
   private final FurtherInformationRequestService furtherInformationRequestService;
 
   public RequestUpdateService(
-      ScheduleWorkProgrammeApplicationDetailRepository detailRepository,
-      ScheduleWorkProgrammeApplicationDetailDuplicationService duplicationService,
       CaseEventService caseEventService,
       RequestUpdateEmailService updateRequestedEmailService,
       FurtherInformationRequestService furtherInformationRequestService
   ) {
-    this.detailRepository = detailRepository;
-    this.duplicationService = duplicationService;
     this.caseEventService = caseEventService;
     this.updateRequestedEmailService = updateRequestedEmailService;
     this.furtherInformationRequestService = furtherInformationRequestService;
@@ -39,7 +29,8 @@ public class RequestUpdateService {
 
   @Transactional
   public void requestUpdate(
-      ScheduleWorkProgrammeApplicationDetail applicationDetail,
+      ApplicationTypeHandler handler,
+      ApplicationDetail applicationDetail,
       RequestUpdateForm form,
       ServiceUserDetail user
   ) {
@@ -48,15 +39,16 @@ public class RequestUpdateService {
       return;
     }
 
-    var newDetail = duplicationService
-        .createNewDraftScheduleWorkProgrammeApplicationDetailVersion(applicationDetail, user);
-    form.getUpdateDeadlineDate().getAsLocalDate().ifPresent(newDetail::setUpdateDeadlineDate);
-    newDetail.setUpdateReason(form.getUpdateReason());
-    detailRepository.save(newDetail);
+    var newDetail = handler.createUpdateVersion(
+        applicationDetail,
+        user,
+        form.getUpdateDeadlineDate().getAsLocalDate().orElse(null),
+        form.getUpdateReason()
+    );
 
     caseEventService.recordCaseEvent(
         CaseEventType.APPLICATION_UPDATE_REQUESTED,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
+        applicationDetail.getApplication(),
         new CaseUpdateRequestPayload(newDetail.getUpdateDeadlineDate(), newDetail.getUpdateReason())
     );
 

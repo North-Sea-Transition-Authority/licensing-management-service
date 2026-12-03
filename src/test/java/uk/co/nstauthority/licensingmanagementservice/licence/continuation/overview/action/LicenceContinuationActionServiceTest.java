@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.continuation.overv
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -282,6 +283,104 @@ class LicenceContinuationActionServiceTest {
 
     assertThat(licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .doesNotContain(LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void userCanUseAnyAction_whenOneOfTheActionsIsAvailable_thenTrue() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.ISSUE_DECISION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+
+    var result = licenceContinuationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(LicenceContinuationActionItem.CONFIRM_CONTINUATION, LicenceContinuationActionItem.ADD_CASE_NOTE)
+    );
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenActionNotAvailableForStatus_thenFalse() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.ISSUE_DECISION)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+
+    var result = licenceContinuationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(LicenceContinuationActionItem.CONFIRM_CONTINUATION)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenUserLacksRole_thenFalse() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(Role.SCHEDULE_ADMINISTRATOR)));
+
+    var result = licenceContinuationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(LicenceContinuationActionItem.CONFIRM_CONTINUATION)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenLaterVersionExists_thenFalse() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getLicenceContinuationApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(true);
+
+    var result = licenceContinuationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(LicenceContinuationActionItem.REQUEST_UPDATE)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenFurtherInformationRequestOpen_thenRequestUpdateNotAllowed() {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+    applicationDetail.getLicenceContinuationApplication().setId(UUID.randomUUID());
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(reviewerTeamRole()));
+    when(furtherInformationRequestService.hasOpenRequest(applicationDetail.getLicenceContinuationApplication().getId()))
+        .thenReturn(true);
+
+    var result = licenceContinuationActionService.userCanUseAnyAction(
+        applicationDetail,
+        serviceUserDetail,
+        List.of(LicenceContinuationActionItem.REQUEST_UPDATE)
+    );
+
+    assertThat(result).isFalse();
   }
 
   private TeamRole teamRole(Role role) {

@@ -119,8 +119,8 @@ class UploadDspControllerTest extends AbstractControllerTest {
         anyMap(),
         eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of());
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(UploadDspController.class).render(applicationDetailId, null)))
@@ -407,9 +407,8 @@ class UploadDspControllerTest extends AbstractControllerTest {
         anyMap(),
         eq(REGULATOR_WUA_ID)))
         .thenReturn(true);
-    when(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, USER))
-        .thenReturn(List.of(
-            ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP.toActionItemView(applicationDetail)));
+    when(scheduleWorkProgrammeApplicationActionService.userCanUseAnyAction(applicationDetail, USER, List.of(ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP)))
+        .thenReturn(true);
   }
 
   private Licence createLicence() {

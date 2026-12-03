@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -90,6 +91,24 @@ public class LicenceContinuationActionService {
       LicenceContinuationApplicationDetail applicationDetail,
       ServiceUserDetail user
   ) {
+    return getAvailableActions(applicationDetail, user).stream()
+        .map(actionItem -> actionItem.toActionItemView(applicationDetail, isPrimary(applicationDetail, actionItem)))
+        .sorted(Comparator.comparing(ActionItemView::displayOrder))
+        .toList();
+  }
+
+  public boolean userCanUseAnyAction(
+      LicenceContinuationApplicationDetail applicationDetail,
+      ServiceUserDetail user,
+      Collection<LicenceContinuationActionItem> actionItems
+  ) {
+    return CollectionUtils.containsAny(getAvailableActions(applicationDetail, user), actionItems);
+  }
+
+  private Set<LicenceContinuationActionItem> getAvailableActions(
+      LicenceContinuationApplicationDetail applicationDetail,
+      ServiceUserDetail user
+  ) {
     var userRoles = teamQueryService.getTeamRolesForUser(user.wuaId()).stream()
         .map(TeamRole::getRole)
         .collect(Collectors.toSet());
@@ -104,9 +123,7 @@ public class LicenceContinuationActionService {
         .filter(action -> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.contains(action) || !hasLaterVersion.get())
         .filter(action -> action != LicenceContinuationActionItem.REQUEST_UPDATE
             || !hasOpenFurtherInformationRequest.get())
-        .map(actionItem -> actionItem.toActionItemView(applicationDetail, isPrimary(applicationDetail, actionItem)))
-        .sorted(Comparator.comparing(ActionItemView::displayOrder))
-        .toList();
+        .collect(Collectors.toCollection(() -> EnumSet.noneOf(LicenceContinuationActionItem.class)));
   }
 
   private boolean hasLaterVersion(LicenceContinuationApplicationDetail applicationDetail) {

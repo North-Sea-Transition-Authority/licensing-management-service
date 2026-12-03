@@ -40,6 +40,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.schedule.ScheduleSt
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
+import uk.co.nstauthority.licensingmanagementservice.mvc.LmsAbsoluteUrlUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryTeamService;
@@ -311,20 +312,18 @@ public class LicenceContinuationService {
       return;
     }
 
-    var applicationId = application.getId();
+    var documentOverviewUrl = ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(
+        licenceContinuationApplicationDetail.getId(),
+        null,
+        null,
+        OverviewTab.LETTER
+    ));
+
     MergedTemplate.MergedTemplateBuilder template = emailService.getTemplate(
         GovukNotifyTemplate.SEND_CONTINUATION_ISSUED_DOCUMENT_V1
         )
-        .withMailMergeField("APPLICATION_REFERENCE", application.getId().toString())
-        .withMailMergeField(
-            "DOCUMENT_OVERVIEW_LINK",
-            ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(
-                applicationId,
-                licenceContinuationApplicationDetail,
-                null,
-                OverviewTab.LETTER
-            ))
-        );
+        .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
+        .withMailMergeField("DOCUMENT_OVERVIEW_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(documentOverviewUrl));
 
     for (TeamMemberView submitter : submitters) {
       var mergedTemplate =  template.withMailMergeField("USER_NAME", submitter.getDisplayName()).merge();

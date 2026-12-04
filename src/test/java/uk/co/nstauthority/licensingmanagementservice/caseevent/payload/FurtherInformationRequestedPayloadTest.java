@@ -7,8 +7,11 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 
+@ExtendWith(MockitoExtension.class)
 class FurtherInformationRequestedPayloadTest {
 
   @Test

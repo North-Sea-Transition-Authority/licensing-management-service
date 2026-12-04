@@ -3,8 +3,12 @@ package uk.co.nstauthority.licensingmanagementservice.workarea;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Month;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -13,15 +17,20 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
+import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.query.SearchResultItem;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.Team;
@@ -37,9 +46,105 @@ class ApplicationWorkAreaServiceTest {
   private static final UUID APP_ID = UUID.randomUUID();
   private static final int ORG_UNIT_ID = 100;
   private static final int ORG_GROUP_ID = 999;
+  private static final LocalDate UPDATE_DEADLINE = LocalDate.of(2026, Month.DECEMBER, 1);
+  private static final LocalDate REQUEST_DEADLINE = LocalDate.of(2026, Month.DECEMBER, 15);
 
-  private final ApplicationWorkAreaService applicationWorkAreaService =
-      new ApplicationWorkAreaService(new RegulatorRoleService(mock(TeamQueryService.class)));
+  private final FurtherInformationRequestService furtherInformationRequestService =
+      mock(FurtherInformationRequestService.class);
+
+  private final ApplicationWorkAreaService applicationWorkAreaService = new ApplicationWorkAreaService(
+      new RegulatorRoleService(mock(TeamQueryService.class)),
+      furtherInformationRequestService
+  );
+
+  @Test
+  void getOpenFurtherInformationRequests_queriesOnceForAllApplications() {
+    var applicationDetail = createScheduleApplicationDetail(ApplicationStatus.SUBMITTED, StewardAllocation.NONE);
+    var applicationId = applicationDetail.getApplication().getId();
+    var request = new FurtherInformationRequest();
+    request.setApplicationId(applicationId);
+    when(furtherInformationRequestService.getOpenRequestsByApplicationId(List.of(applicationId)))
+        .thenReturn(Map.of(applicationId, request));
+
+    var result = applicationWorkAreaService.getOpenFurtherInformationRequests(List.of(applicationDetail));
+
+    assertThat(result).containsExactly(Map.entry(applicationId, request));
+  }
+
+  @ParameterizedTest
+  @CsvSource(value = {
+      "true, true, Update requested, true",
+      "true, false, Update requested, true",
+      "false, true, Further information requested, true",
+      "false, false, NONE, false"
+  }, nullValues = "NONE")
+  void addRequestTag_andHasOutstandingRequest_returnsTagAndOutstandingStateForRequestCombination(
+      boolean isUpdateRequested,
+      boolean hasOpenFurtherInformationRequest,
+      String expectedTagText,
+      boolean expectedHasOutstandingRequest
+  ) {
+    var applicationDetail = createScheduleApplicationDetail(
+        isUpdateRequested ? ApplicationStatus.DRAFT : ApplicationStatus.SUBMITTED,
+        StewardAllocation.NONE
+    );
+    applicationDetail.setUpdateDeadlineDate(isUpdateRequested ? UPDATE_DEADLINE : null);
+    var openRequests = hasOpenFurtherInformationRequest
+        ? Map.of(applicationDetail.getApplication().getId(), new FurtherInformationRequest())
+        : Map.<UUID, FurtherInformationRequest>of();
+    var builder = SearchResultItem.newBuilder();
+
+    ApplicationWorkAreaService.addRequestTag(builder, applicationDetail, openRequests);
+
+    var expectedItem = SearchResultItem.newBuilder().withTagText(expectedTagText).build();
+    assertThat(builder.build()).isEqualTo(expectedItem);
+    assertThat(ApplicationWorkAreaService.hasOutstandingRequest(applicationDetail, openRequests))
+        .isEqualTo(expectedHasOutstandingRequest);
+  }
+
+  @Test
+  void addRequestDeadlines_whenUpdateRequestedAndFurtherInformationRequested_addsBothDeadlines() {
+    var applicationDetail = createScheduleApplicationDetail(ApplicationStatus.DRAFT, StewardAllocation.NONE);
+    applicationDetail.setUpdateDeadlineDate(UPDATE_DEADLINE);
+    var request = new FurtherInformationRequest();
+    request.setDeadlineDate(REQUEST_DEADLINE);
+    var openRequests = Map.of(applicationDetail.getApplication().getId(), request);
+    var builder = SummaryDataView.newBuilder();
+
+    ApplicationWorkAreaService.addRequestDeadlines(builder, applicationDetail, openRequests);
+
+    var expected = SummaryDataView.newBuilder()
+        .addStringValue("Update deadline", DateFormatUtil.convertToDisplayText(UPDATE_DEADLINE))
+        .addStringValue("Request deadline", DateFormatUtil.convertToDisplayText(REQUEST_DEADLINE))
+        .build();
+    assertThat(builder.build()).isEqualTo(expected);
+  }
+
+  @Test
+  void addRequestDeadlines_whenFurtherInformationRequestedOnly_addsRequestDeadline() {
+    var applicationDetail = createScheduleApplicationDetail(ApplicationStatus.SUBMITTED, StewardAllocation.NONE);
+    var request = new FurtherInformationRequest();
+    request.setDeadlineDate(REQUEST_DEADLINE);
+    var openRequests = Map.of(applicationDetail.getApplication().getId(), request);
+    var builder = SummaryDataView.newBuilder();
+
+    ApplicationWorkAreaService.addRequestDeadlines(builder, applicationDetail, openRequests);
+
+    var expected = SummaryDataView.newBuilder()
+        .addStringValue("Request deadline", DateFormatUtil.convertToDisplayText(REQUEST_DEADLINE))
+        .build();
+    assertThat(builder.build()).isEqualTo(expected);
+  }
+
+  @Test
+  void addRequestDeadlines_whenNoRequests_addsNothing() {
+    var applicationDetail = createScheduleApplicationDetail(ApplicationStatus.SUBMITTED, StewardAllocation.NONE);
+    var builder = SummaryDataView.newBuilder();
+
+    ApplicationWorkAreaService.addRequestDeadlines(builder, applicationDetail, Map.of());
+
+    assertThat(builder.build()).isEqualTo(SummaryDataView.newBuilder().build());
+  }
 
   @ParameterizedTest
   @CsvSource({

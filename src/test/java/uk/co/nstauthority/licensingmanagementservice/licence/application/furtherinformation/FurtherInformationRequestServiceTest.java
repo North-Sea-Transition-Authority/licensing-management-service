@@ -3,10 +3,13 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application.furthe
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.Month;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,5 +74,26 @@ class FurtherInformationRequestServiceTest {
         new FurtherInformationRequestedPayload(DEADLINE, REASON)
     );
     verify(requestUpdateEmailService).sendFurtherInformationRequestedEmails(applicationDetail, captor.getValue());
+  }
+
+  @Test
+  void getOpenRequestsByApplicationId_returnsOpenRequestsKeyedByApplication() {
+    var applicationId = UUID.randomUUID();
+    var request = new FurtherInformationRequest();
+    request.setApplicationId(applicationId);
+    when(repository.findByApplicationIdInAndStatus(List.of(applicationId), FurtherInformationRequestStatus.OPEN))
+        .thenReturn(List.of(request));
+
+    var result = service.getOpenRequestsByApplicationId(List.of(applicationId));
+
+    assertThat(result).containsExactly(Map.entry(applicationId, request));
+  }
+
+  @Test
+  void getOpenRequestsByApplicationId_whenNoApplications_doesNotQuery() {
+    var result = service.getOpenRequestsByApplicationId(List.of());
+
+    assertThat(result).isEmpty();
+    verifyNoInteractions(repository);
   }
 }

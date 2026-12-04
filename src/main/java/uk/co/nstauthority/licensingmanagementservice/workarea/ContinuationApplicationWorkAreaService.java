@@ -3,8 +3,10 @@ package uk.co.nstauthority.licensingmanagementservice.workarea;
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
@@ -14,6 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
@@ -31,8 +34,6 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
 
 @Service
 public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvider {
-
-  private static final String UPDATE_REQUESTED_TAG_TEXT = "Update requested";
 
   private final LicenceContinuationService licenceContinuationService;
   private final ApplicationAccessService applicationAccessService;
@@ -106,7 +107,12 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
         ))
         .toList();
 
-    return ApplicationWorkAreaService.latestVersionsOnly(visibleApplicationDetails).stream()
+    var latestApplicationDetails = ApplicationWorkAreaService.latestVersionsOnly(visibleApplicationDetails);
+
+    var openRequestsByApplicationId = applicationWorkAreaService
+        .getOpenFurtherInformationRequests(List.copyOf(latestApplicationDetails));
+
+    return latestApplicationDetails.stream()
         .map(applicationDetail ->
             createWorkAreaItem(
                 applicationDetail,
@@ -114,7 +120,8 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
                 context,
                 regulatorRoles.continuationIssuer(),
                 regulatorRoles.regulator(),
-                userTeamRoles
+                userTeamRoles,
+                openRequestsByApplicationId
             )
         )
         .toList();
@@ -126,7 +133,8 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
       WorkAreaContext context,
       boolean isContinuationIssuer,
       boolean isRegulator,
-      Set<TeamRole> userTeamRoles
+      Set<TeamRole> userTeamRoles,
+      Map<UUID, FurtherInformationRequest> openRequestsByApplicationId
   ) {
     var licensees = context.getLicensees(licence)
         .stream()
@@ -140,13 +148,7 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
         .addStringValue("Licensees", String.join(", ", licensees))
         .addStringValue("Status", applicationDetail.getStatus().getDisplayNameForUser(isRegulator));
 
-    var isUpdateRequested = ApplicationWorkAreaService.isUpdateRequested(applicationDetail);
-    if (isUpdateRequested) {
-      dataItemRowBuilder.addStringValue(
-          "Update deadline",
-          DateFormatUtil.convertToDisplayText(applicationDetail.getUpdateDeadlineDate())
-      );
-    }
+    ApplicationWorkAreaService.addRequestDeadlines(dataItemRowBuilder, applicationDetail, openRequestsByApplicationId);
 
     var linkHeadingUrl = switch (applicationDetail.getStatus()) {
       case DRAFT -> {
@@ -198,11 +200,10 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
         .withDataItemRow(dataItemRowBuilder.build())
         .withTransactionDatetime(transactionDateTime);
 
-    if (isUpdateRequested) {
-      builder.withTagText(UPDATE_REQUESTED_TAG_TEXT);
-    }
+    ApplicationWorkAreaService.addRequestTag(builder, applicationDetail, openRequestsByApplicationId);
 
-    if (!isUpdateRequested && isNewItem(applicationDetail, isContinuationIssuer, context)) {
+    if (!ApplicationWorkAreaService.hasOutstandingRequest(applicationDetail, openRequestsByApplicationId)
+        && isNewItem(applicationDetail, isContinuationIssuer, context)) {
       builder.withNewLabel();
     }
 

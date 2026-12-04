@@ -7,16 +7,22 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
+import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.query.SearchResultItem;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -27,15 +33,32 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 @Service
 public class ApplicationWorkAreaService {
 
+  private static final String UPDATE_REQUESTED_TAG_TEXT = "Update requested";
+  private static final String FURTHER_INFORMATION_REQUESTED_TAG_TEXT = "Further information requested";
+
   private static final Set<Role> EXTERNAL_CONTRIBUTOR_ROLES = Set.of(
       Role.EXTERNAL_APPLICATION_EDITOR,
       Role.EXTERNAL_APPLICATION_VIEWER
   );
 
   private final RegulatorRoleService regulatorRoleService;
+  private final FurtherInformationRequestService furtherInformationRequestService;
 
-  public ApplicationWorkAreaService(RegulatorRoleService regulatorRoleService) {
+  public ApplicationWorkAreaService(
+      RegulatorRoleService regulatorRoleService,
+      FurtherInformationRequestService furtherInformationRequestService
+  ) {
     this.regulatorRoleService = regulatorRoleService;
+    this.furtherInformationRequestService = furtherInformationRequestService;
+  }
+
+  // One query for all the listed applications, so the work area does not query per application.
+  public Map<UUID, FurtherInformationRequest> getOpenFurtherInformationRequests(
+      List<ApplicationDetail> applicationDetails
+  ) {
+    return furtherInformationRequestService.getOpenRequestsByApplicationId(applicationDetails.stream()
+        .map(applicationDetail -> applicationDetail.getApplication().getId())
+        .toList());
   }
 
   // Earlier versions are superseded by the latest one the user can see, so only the highest visible version of each
@@ -60,6 +83,48 @@ public class ApplicationWorkAreaService {
   // An update draft is a later version of a submitted application with a deadline set by the regulator.
   public static boolean isUpdateRequested(ApplicationDetail applicationDetail) {
     return applicationDetail.getStatus() == ApplicationStatus.DRAFT && applicationDetail.getUpdateDeadlineDate() != null;
+  }
+
+  public static void addRequestDeadlines(
+      SummaryDataView.Builder dataItemRowBuilder,
+      ApplicationDetail applicationDetail,
+      Map<UUID, FurtherInformationRequest> openRequestsByApplicationId
+  ) {
+    if (isUpdateRequested(applicationDetail)) {
+      dataItemRowBuilder.addStringValue(
+          "Update deadline",
+          DateFormatUtil.convertToDisplayText(applicationDetail.getUpdateDeadlineDate())
+      );
+    }
+
+    var openRequest = openRequestsByApplicationId.get(applicationDetail.getApplication().getId());
+    if (openRequest != null) {
+      dataItemRowBuilder.addStringValue(
+          "Request deadline",
+          DateFormatUtil.convertToDisplayText(openRequest.getDeadlineDate())
+      );
+    }
+  }
+
+  public static boolean hasOutstandingRequest(
+      ApplicationDetail applicationDetail,
+      Map<UUID, FurtherInformationRequest> openRequestsByApplicationId
+  ) {
+    return isUpdateRequested(applicationDetail)
+        || openRequestsByApplicationId.containsKey(applicationDetail.getApplication().getId());
+  }
+
+  // An update request takes precedence over a further information request when both are outstanding.
+  public static void addRequestTag(
+      SearchResultItem.Builder builder,
+      ApplicationDetail applicationDetail,
+      Map<UUID, FurtherInformationRequest> openRequestsByApplicationId
+  ) {
+    if (isUpdateRequested(applicationDetail)) {
+      builder.withTagText(UPDATE_REQUESTED_TAG_TEXT);
+    } else if (openRequestsByApplicationId.containsKey(applicationDetail.getApplication().getId())) {
+      builder.withTagText(FURTHER_INFORMATION_REQUESTED_TAG_TEXT);
+    }
   }
 
   public boolean isRegulatorMyWork(ApplicationDetail applicationDetail, Long userWuaId, Set<TeamRole> userTeamRoles) {

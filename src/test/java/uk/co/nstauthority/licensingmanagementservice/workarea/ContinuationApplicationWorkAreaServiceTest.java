@@ -31,6 +31,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
@@ -713,6 +714,57 @@ class ContinuationApplicationWorkAreaServiceTest {
         .toList();
     assertThat(deadlineValues)
         .containsExactly(List.of(DateFormatUtil.convertToDisplayText(LocalDate.of(2026, Month.DECEMBER, 1))));
+  }
+
+  @Test
+  void getAllWorkItems_whenIndustryUserAndOpenFurtherInformationRequest_showsRequestTagAndDeadline() {
+    licenceContinuationApplicationDetail.setStatus(ApplicationStatus.SUBMITTED);
+    licenceContinuationApplicationDetail.setSubmittedDatetime(testInstant);
+    var applicationId = licenceContinuationApplicationDetail.getApplication().getId();
+    var request = new FurtherInformationRequest();
+    request.setApplicationId(applicationId);
+    request.setDeadlineDate(LocalDate.of(2026, Month.DECEMBER, 1));
+    when(licenceContinuationService.getAllContinuationApplicationDetailsByStatuses(any())).thenReturn(List.of(licenceContinuationApplicationDetail));
+    when(applicationAccessService.userHasIndustryViewAccessToApplication(any(), anyMap(), anySet())).thenReturn(true);
+    when(applicationWorkAreaService.getOpenFurtherInformationRequests(List.of(licenceContinuationApplicationDetail)))
+        .thenReturn(Map.of(applicationId, request));
+    contextBuilder.withLicenseesByLicence(Map.of(licence1, List.of(new OrganisationUnit(1, "Org 1"))));
+
+    var workAreaItems = getAllWorkItems(new WorkAreaFilterForm(), serviceUserDetail);
+
+    assertThat(workAreaItems).hasSize(1);
+    var item = workAreaItems.getFirst();
+    assertThat(item.tagText()).isEqualTo("Further information requested");
+    assertThat(item.hasNewLabel()).isFalse();
+    assertThat(item.linkHeadingUrl()).isEqualTo(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+        .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, null)));
+    var deadlineValues = item.dataItemRows().getFirst().keyValues().stream()
+        .filter(keyValue -> keyValue.key().equals("Request deadline"))
+        .map(SummaryKeyValue::summaryValueData)
+        .toList();
+    assertThat(deadlineValues)
+        .containsExactly(List.of(DateFormatUtil.convertToDisplayText(LocalDate.of(2026, Month.DECEMBER, 1))));
+  }
+
+  @Test
+  void getAllWorkItems_whenRegulatorAndOpenFurtherInformationRequest_showsRequestTag() {
+    licenceContinuationApplicationDetail.setStatus(ApplicationStatus.SUBMITTED);
+    licenceContinuationApplicationDetail.setSubmittedDatetime(testInstant);
+    var applicationId = licenceContinuationApplicationDetail.getApplication().getId();
+    var request = new FurtherInformationRequest();
+    request.setApplicationId(applicationId);
+    request.setDeadlineDate(LocalDate.of(2026, Month.DECEMBER, 1));
+    when(applicationWorkAreaService.getOpenFurtherInformationRequests(List.of(licenceContinuationApplicationDetail)))
+        .thenReturn(Map.of(applicationId, request));
+    when(licenceContinuationService.getAllContinuationApplicationDetailsByStatuses(any())).thenReturn(List.of(licenceContinuationApplicationDetail));
+    when(applicationAccessService.userHasIndustryViewAccessToApplication(any(), anyMap(), anySet())).thenReturn(true);
+    when(regulatorRoleService.isRegulator(anySet())).thenReturn(true);
+    contextBuilder.withLicenseesByLicence(Map.of(licence1, List.of(new OrganisationUnit(1, "Org 1"))));
+
+    var workAreaItems = getAllWorkItems(new WorkAreaFilterForm(), serviceUserDetail);
+
+    assertThat(workAreaItems).hasSize(1);
+    assertThat(workAreaItems.getFirst().tagText()).isEqualTo("Further information requested");
   }
 
   @Test

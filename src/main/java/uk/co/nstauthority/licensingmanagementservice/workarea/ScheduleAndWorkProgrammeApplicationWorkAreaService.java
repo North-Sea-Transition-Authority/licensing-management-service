@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
@@ -20,6 +21,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
@@ -36,8 +38,6 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
 
 @Service
 public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkAreaItemProvider {
-
-  private static final String UPDATE_REQUESTED_TAG_TEXT = "Update requested";
 
   static final String STEWARD_USER_PURPOSE = "Fetch steward users for schedule work programme work area items";
 
@@ -115,6 +115,9 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
 
     var stewardsByWuaId = getStewardsByWuaId(visibleApplicationDetails);
 
+    var openRequestsByApplicationId = applicationWorkAreaService
+        .getOpenFurtherInformationRequests(List.copyOf(visibleApplicationDetails));
+
     return visibleApplicationDetails.stream()
         .map(applicationDetail -> createWorkAreaItem(
             applicationDetail,
@@ -122,7 +125,8 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
             context,
             stewardsByWuaId,
             isRegulator,
-            userTeamRoles
+            userTeamRoles,
+            openRequestsByApplicationId
         ))
         .toList();
   }
@@ -145,7 +149,8 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       WorkAreaContext context,
       Map<WebUserAccountId, EnergyPortalUserJson> stewardsByWuaId,
       boolean isRegulator,
-      Set<TeamRole> userTeamRoles
+      Set<TeamRole> userTeamRoles,
+      Map<UUID, FurtherInformationRequest> openRequestsByApplicationId
   ) {
     var licensees = context.getLicensees(licence)
         .stream()
@@ -167,13 +172,7 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
         .addStringValue("Status", applicationDetail.getStatus().getDisplayNameForUser(isRegulator))
         .addStringValue("Steward", stewardName);
 
-    var isUpdateRequested = ApplicationWorkAreaService.isUpdateRequested(applicationDetail);
-    if (isUpdateRequested) {
-      dataItemRowBuilder.addStringValue(
-          "Update deadline",
-          DateFormatUtil.convertToDisplayText(applicationDetail.getUpdateDeadlineDate())
-      );
-    }
+    ApplicationWorkAreaService.addRequestDeadlines(dataItemRowBuilder, applicationDetail, openRequestsByApplicationId);
 
     var linkHeadingUrl = switch (applicationDetail.getStatus()) {
       case DRAFT -> {
@@ -217,12 +216,10 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
         .withDataItemRow(dataItemRowBuilder.build())
         .withTransactionDatetime(transactionDateTime);
 
-    if (isUpdateRequested) {
-      builder.withTagText(UPDATE_REQUESTED_TAG_TEXT);
-    }
+    ApplicationWorkAreaService.addRequestTag(builder, applicationDetail, openRequestsByApplicationId);
 
     var isNewItem = context.isNewItem(WorkAreaDataItemType.SCHEDULE_WORK_PROGRAMME_APPLICATION, applicationDetail.getId());
-    if (!isUpdateRequested && isNewItem) {
+    if (!ApplicationWorkAreaService.hasOutstandingRequest(applicationDetail, openRequestsByApplicationId) && isNewItem) {
       builder.withNewLabel();
     }
 

@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -57,6 +58,10 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 @ContextConfiguration(classes = UploadDspController.class)
 class UploadDspControllerTest extends AbstractControllerTest {
 
+  private static final String APPLICATION_REFERENCE = "SWP/2026/1";
+  private static final String DECISION_IN_PROGRESS_WARNING =
+      "A decision is already being recorded for this application. "
+          + "Changes you make to the DSP will need to be reflected in that decision.";
   private static final Long REGULATOR_WUA_ID = 1L;
   private static final ServiceUserDetail USER = ServiceUserDetailTestUtil.newBuilder()
       .withWuaId(REGULATOR_WUA_ID)
@@ -146,7 +151,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
         .andExpect(status().isOk())
         .andExpect(view().name("lms/licence/scheduleWorkProgrammeApplication/uploadDsp"))
         .andExpect(model().attribute("pageTitle", PAGE_TITLE))
-        .andExpect(model().attribute("caption", LicenceType.CARBON_STORAGE.getDisplayName()))
+        .andExpect(model().attribute("caption", APPLICATION_REFERENCE))
         .andExpect(model().attribute("fileUploadAttributes", FILE_UPLOAD_ATTRIBUTES))
         .andExpect(model().attributeExists("form", "backUrl"));
   }
@@ -192,6 +197,41 @@ class UploadDspControllerTest extends AbstractControllerTest {
         .andExpect(model().attribute("addendumUploadAttributes", FILE_UPLOAD_ATTRIBUTES))
         .andExpect(content().string(containsString(UploadDspAction.CORRECT.getDisplayName())))
         .andExpect(content().string(containsString(UploadDspAction.CORRECT.getDescription())));
+  }
+
+  @Test
+  void render_whenDecisionBeingRecorded_showsWarning() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId, ApplicationStatus.DRAFT_DECISION);
+    var currentDsp = new CurrentDspView("15 March 2024", List.of(), List.of(), "Jane Smith, 16 March 2024 10:15");
+
+    setupPassingInterceptors(applicationDetail);
+    when(uploadDspService.getCurrentDsp(applicationDetail)).thenReturn(currentDsp);
+    mockFileUploadComponentAttributes();
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(UploadDspController.class).render(applicationDetailId, null)))
+                .with(user(USER))
+        )
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(DECISION_IN_PROGRESS_WARNING)));
+  }
+
+  @Test
+  void render_whenNoDecisionBeingRecorded_doesNotShowWarning() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId);
+
+    setupPassingInterceptors(applicationDetail);
+    when(uploadDspService.getFormForApplication(applicationDetail)).thenReturn(new UploadDspForm());
+    mockFileUploadComponentAttributes();
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(UploadDspController.class).render(applicationDetailId, null)))
+                .with(user(USER))
+        )
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString(DECISION_IN_PROGRESS_WARNING))));
   }
 
   @Test
@@ -290,6 +330,28 @@ class UploadDspControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().isOk())
         .andExpect(view().name("lms/licence/scheduleWorkProgrammeApplication/uploadDsp"));
+  }
+
+  @Test
+  void save_whenDecisionBeingRecordedAndInvalid_stillShowsWarning() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId, ApplicationStatus.DRAFT_DECISION);
+
+    setupPassingInterceptors(applicationDetail);
+    when(uploadDspFormValidator.isValidUpdate(any(UploadDspForm.class), anyList(), any(Errors.class)))
+        .thenReturn(false);
+    when(uploadDspService.getCurrentDsp(applicationDetail))
+        .thenReturn(new CurrentDspView("15 March 2024", List.of(), List.of(), null));
+    mockFileUploadComponentAttributes();
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(UploadDspController.class)
+                .save(applicationDetailId, null, null, null, null)))
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(DECISION_IN_PROGRESS_WARNING)));
   }
 
   @Test
@@ -396,6 +458,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
         .withId(applicationDetailId)
         .withStatus(status)
         .withScheduleWorkProgrammeApplication(swpApp)
+        .withApplicationReference(APPLICATION_REFERENCE)
         .build();
   }
 

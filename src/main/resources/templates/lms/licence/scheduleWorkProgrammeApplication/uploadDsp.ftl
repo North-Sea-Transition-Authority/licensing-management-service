@@ -22,6 +22,12 @@ caption=caption
 pageSize=PageSize.TWO_THIRDS_COLUMN
 errorSummaryItems=errorSummaryItems
 backLinkUrl=springUrl(backUrl)>
+    <#if decisionInProgress>
+        <@fdsWarning.warning>
+            A decision is already being recorded for this application. Changes you make to the DSP will need to be reflected in that decision.
+        </@fdsWarning.warning>
+    </#if>
+
     <#if currentDsp??>
         <h2 class="govuk-heading-m">Current DSP</h2>
         <@fdsSummaryList.summaryList>

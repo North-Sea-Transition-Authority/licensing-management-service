@@ -159,8 +159,6 @@ public class UploadDspController {
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       UploadDspForm form
   ) {
-    var licence = applicationDetail.getLicence();
-
     var fileUploadAttributes = fileControllerHelperService.fileUploadComponentAttributes(
         form.getFinalDecisionSupportPapers(),
         this.getClass(),
@@ -171,8 +169,9 @@ public class UploadDspController {
 
     var modelAndView = new ModelAndView("lms/licence/scheduleWorkProgrammeApplication/uploadDsp")
         .addObject("pageTitle", PAGE_TITLE)
-        .addObject("caption", licence.getType().getDisplayName())
+        .addObject("caption", applicationDetail.getScheduleWorkProgrammeApplication().getApplicationReference())
         .addObject("form", form)
+        .addObject("decisionInProgress", applicationDetail.getStatus() == ApplicationStatus.DRAFT_DECISION)
         .addObject("fileUploadAttributes", fileUploadAttributes)
         .addObject("backUrl", ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
             .renderOverview(applicationDetail.getId(), null, null, null)));

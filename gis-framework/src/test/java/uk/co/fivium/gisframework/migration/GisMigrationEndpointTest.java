@@ -12,6 +12,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.co.fivium.gisframework.command.CommandJourneyService;
+import uk.co.fivium.gisframework.command.FeatureJourneyStateService;
+import uk.co.fivium.gisframework.command.OperatorCommandService;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.fivium.gisframework.feature.Layer;
 import uk.co.fivium.gisframework.feature.LineService;
@@ -43,6 +46,15 @@ class GisMigrationEndpointTest {
 
   @Mock
   private MigrationValidationService migrationValidationService;
+
+  @Mock
+  private FeatureJourneyStateService featureJourneyStateService;
+
+  @Mock
+  private OperatorCommandService operatorCommandService;
+
+  @Mock
+  private CommandJourneyService commandJourneyService;
 
   @InjectMocks
   private GisMigrationEndpoint gisMigrationEndpoint;
@@ -97,10 +109,20 @@ class GisMigrationEndpointTest {
   void clearDown() {
     gisMigrationEndpoint.clearDown();
 
-    var inOrder = inOrder(lineService, polygonService, featureService);
+    var inOrder = inOrder(
+        featureJourneyStateService,
+        lineService,
+        polygonService,
+        featureService,
+        operatorCommandService,
+        commandJourneyService
+    );
+    inOrder.verify(featureJourneyStateService).deleteAll();
     inOrder.verify(lineService).deleteAll();
     inOrder.verify(polygonService).deleteAll();
     inOrder.verify(featureService).deleteAll();
+    inOrder.verify(operatorCommandService).deleteAll();
+    inOrder.verify(commandJourneyService).deleteAll();
     inOrder.verifyNoMoreInteractions();
     verifyNoInteractions(oracleService, migrationService, referenceBlockMigrationService, migrationValidationService);
   }

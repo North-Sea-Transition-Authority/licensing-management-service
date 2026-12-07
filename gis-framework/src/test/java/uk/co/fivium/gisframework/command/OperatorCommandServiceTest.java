@@ -281,4 +281,11 @@ class OperatorCommandServiceTest {
 
     verify(operatorCommandRepository).deleteAll(List.of(command));
   }
+
+  @Test
+  void deleteAll() {
+    operatorCommandService.deleteAll();
+
+    verify(operatorCommandRepository).deleteAllInBulk();
+  }
 }

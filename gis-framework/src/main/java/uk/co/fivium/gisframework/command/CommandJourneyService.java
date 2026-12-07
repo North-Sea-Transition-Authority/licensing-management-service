@@ -177,6 +177,11 @@ public class CommandJourneyService {
     }
   }
 
+  @Transactional
+  public void deleteAll() {
+    commandJourneyRepository.deleteAllInBulk();
+  }
+
   /**
    * Used only for the GIS test page, will remove in the future.
    */

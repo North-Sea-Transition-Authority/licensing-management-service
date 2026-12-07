@@ -456,6 +456,13 @@ class FeatureJourneyStateServiceTest {
   }
 
   @Test
+  void deleteAll() {
+    featureJourneyStateService.deleteAll();
+
+    verify(featureJourneyStateRepository).deleteAllInBulk();
+  }
+
+  @Test
   void findFeatureWithNoJourneyStateOrThrow_whenFound_returnsFeature() {
     var feature = FeatureTestUtil.newBuilder().build();
     when(featureJourneyStateRepository.findFeaturesWithNoJourneyState(CoordinateSystem.ED50, Limit.of(1)))

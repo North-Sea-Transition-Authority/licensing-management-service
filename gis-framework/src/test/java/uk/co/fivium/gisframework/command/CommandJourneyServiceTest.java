@@ -363,4 +363,11 @@ class CommandJourneyServiceTest {
         featureA2C.getId(), Set.of(featureA.getId(), featureC.getId())
     ));
   }
+
+  @Test
+  void deleteAll() {
+    commandJourneyService.deleteAll();
+
+    verify(commandJourneyRepository).deleteAllInBulk();
+  }
 }

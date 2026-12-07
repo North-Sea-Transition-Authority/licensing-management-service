@@ -172,4 +172,9 @@ public class OperatorCommandService {
   public void deleteCommands(List<OperatorCommand> commands) {
     operatorCommandRepository.deleteAll(commands);
   }
+
+  @Transactional
+  public void deleteAll() {
+    operatorCommandRepository.deleteAllInBulk();
+  }
 }

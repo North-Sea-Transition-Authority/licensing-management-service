@@ -8,6 +8,10 @@ import org.springframework.boot.actuate.endpoint.annotation.Endpoint;
 import org.springframework.boot.actuate.endpoint.annotation.WriteOperation;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import uk.co.fivium.gisframework.command.CommandJourneyService;
+import uk.co.fivium.gisframework.command.FeatureJourneyStateService;
+import uk.co.fivium.gisframework.command.OperatorCommandService;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.fivium.gisframework.feature.Layer;
 import uk.co.fivium.gisframework.feature.LineService;
@@ -28,6 +32,9 @@ public class GisMigrationEndpoint {
   private final MigrationService migrationService;
   private final ReferenceBlockMigrationService referenceBlockMigrationService;
   private final MigrationValidationService migrationValidationService;
+  private final FeatureJourneyStateService featureJourneyStateService;
+  private final OperatorCommandService operatorCommandService;
+  private final CommandJourneyService commandJourneyService;
 
   public GisMigrationEndpoint(
       FeatureService featureService,
@@ -36,7 +43,10 @@ public class GisMigrationEndpoint {
       OracleService oracleService,
       MigrationService migrationService,
       ReferenceBlockMigrationService referenceBlockMigrationService,
-      MigrationValidationService migrationValidationService
+      MigrationValidationService migrationValidationService,
+      FeatureJourneyStateService featureJourneyStateService,
+      OperatorCommandService operatorCommandService,
+      CommandJourneyService commandJourneyService
   ) {
     this.featureService = featureService;
     this.polygonService = polygonService;
@@ -45,6 +55,9 @@ public class GisMigrationEndpoint {
     this.migrationService = migrationService;
     this.referenceBlockMigrationService = referenceBlockMigrationService;
     this.migrationValidationService = migrationValidationService;
+    this.featureJourneyStateService = featureJourneyStateService;
+    this.operatorCommandService = operatorCommandService;
+    this.commandJourneyService = commandJourneyService;
   }
 
   @WriteOperation
@@ -99,12 +112,16 @@ public class GisMigrationEndpoint {
   }
 
   @DeleteOperation
+  @Transactional
   public void clearDown() {
     LOGGER.info("GIS migration clear down started");
 
+    featureJourneyStateService.deleteAll();
     lineService.deleteAll();
     polygonService.deleteAll();
     featureService.deleteAll();
+    operatorCommandService.deleteAll();
+    commandJourneyService.deleteAll();
 
     LOGGER.info("GIS migration clear down finished");
   }

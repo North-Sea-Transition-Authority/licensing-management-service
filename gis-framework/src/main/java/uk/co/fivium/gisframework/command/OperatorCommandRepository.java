@@ -3,6 +3,7 @@ package uk.co.fivium.gisframework.command;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.stereotype.Repository;
@@ -25,4 +26,14 @@ public interface OperatorCommandRepository extends ListCrudRepository<OperatorCo
 
   List<OperatorCommand> findAllByCommandJourneyAndStatusOrderByCommandOrderAsc(CommandJourney commandJourney,
                                                                                CommandStatus status);
+
+  /**
+   * Deletes every operator command in a single statement.
+   *
+   * @deprecated This is intended for the GIS migration only.
+   */
+  @Deprecated(forRemoval = true)
+  @Modifying
+  @Query("DELETE FROM OperatorCommand")
+  void deleteAllInBulk();
 }

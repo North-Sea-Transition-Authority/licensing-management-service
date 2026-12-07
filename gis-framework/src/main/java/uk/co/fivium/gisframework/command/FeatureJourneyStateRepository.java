@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.data.repository.query.Param;
@@ -49,4 +50,14 @@ interface FeatureJourneyStateRepository extends ListCrudRepository<FeatureJourne
   List<Feature> findFeaturesWithNoJourneyState(@Param("coordinateSystem") CoordinateSystem coordinateSystem, Limit limit);
 
   void deleteAllByCommandJourney(CommandJourney commandJourney);
+
+  /**
+   * Deletes every feature journey state in a single statement.
+   *
+   * @deprecated This is intended for the GIS migration only.
+   */
+  @Deprecated(forRemoval = true)
+  @Modifying
+  @Query("DELETE FROM FeatureJourneyState")
+  void deleteAllInBulk();
 }

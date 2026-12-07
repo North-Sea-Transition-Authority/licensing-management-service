@@ -221,6 +221,11 @@ public class FeatureJourneyStateService {
     featureJourneyStateRepository.deleteAllByCommandJourney(commandJourney);
   }
 
+  @Transactional
+  public void deleteAll() {
+    featureJourneyStateRepository.deleteAllInBulk();
+  }
+
   /**
    * Used only for the GIS test page, will remove in the future.
    */

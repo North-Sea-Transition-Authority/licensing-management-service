@@ -127,28 +127,22 @@ class SubareaEndValidatorTest {
     assertThat(result).isEmpty();
   }
 
-  @Test
-  void validate_whenSubareaHeldOnBlockButNotRelinquished_thenNotRelinquishedError() {
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("subareaNotRelinquishedOnBlockStates")
+  void validate_whenSubareaExistsButNotRelinquishedOnBlock_thenNotRelinquishedError(LicencePositionState state) {
     var subareaEnd = new SubareaEndOperation(BLOCK_FEATURE_ID, CORRECTED_SUBAREA);
-    var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA));
 
     var result = subareaEndValidator.validate(subareaEnd, state);
 
     assertThat(result).containsExactly("Select a subarea that has been relinquished");
   }
 
-  @ParameterizedTest(name = "{argumentSetName}")
-  @MethodSource("subareaNotOnBlockStates")
-  void validate_whenSubareaNotOnBlock_thenNoErrors(LicencePositionState state) {
-    var subareaEnd = new SubareaEndOperation(BLOCK_FEATURE_ID, CORRECTED_SUBAREA);
-
-    var result = subareaEndValidator.validate(subareaEnd, state);
-
-    assertThat(result).isEmpty();
-  }
-
-  private static Stream<Arguments> subareaNotOnBlockStates() {
+  private static Stream<Arguments> subareaNotRelinquishedOnBlockStates() {
     return Stream.of(
+        Arguments.argumentSet(
+            "held on the block",
+            LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA))
+        ),
         Arguments.argumentSet(
             "held on another block",
             LicencePositionState.EMPTY.withBlock(OTHER_BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA))
@@ -156,10 +150,35 @@ class SubareaEndValidatorTest {
         Arguments.argumentSet(
             "relinquished from another block",
             LicencePositionState.EMPTY.withRelinquishedSubareas(OTHER_BLOCK_FEATURE_ID, List.of(CORRECTED_SUBAREA))
-        ),
+        )
+    );
+  }
+
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("subareaNotOnPositionStates")
+  void validate_whenSubareaNotOnPosition_thenNoErrors(
+      SubareaDetails subarea,
+      LicencePositionState state
+  ) {
+    var subareaEnd = new SubareaEndOperation(BLOCK_FEATURE_ID, subarea);
+
+    var result = subareaEndValidator.validate(subareaEnd, state);
+
+    assertThat(result).isEmpty();
+  }
+
+  private static Stream<Arguments> subareaNotOnPositionStates() {
+    var subareaWithoutFeature = new SubareaDetails(null, "Unscribed", "U");
+    return Stream.of(
         Arguments.argumentSet(
             "not on the position",
+            CORRECTED_SUBAREA,
             LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of())
+        ),
+        Arguments.argumentSet(
+            "without a feature and held on another block",
+            subareaWithoutFeature,
+            LicencePositionState.EMPTY.withBlock(OTHER_BLOCK_FEATURE_ID, List.of(subareaWithoutFeature))
         )
     );
   }

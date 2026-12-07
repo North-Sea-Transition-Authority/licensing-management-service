@@ -583,6 +583,29 @@ class LicencePositionStateTest {
     );
   }
 
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("hasSubarea")
+  void hasSubarea(
+      SubareaDetails subarea,
+      boolean expected
+  ) {
+    var state = LicencePositionState.EMPTY
+        .withBlock(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA))
+        .withRelinquishedSubareas(SECOND_BLOCK_ID, List.of(SECOND_SUBAREA));
+
+    var result = state.hasSubarea(subarea);
+
+    assertThat(result).isEqualTo(expected);
+  }
+
+  private static Stream<Arguments> hasSubarea() {
+    return Stream.of(
+        Arguments.argumentSet("held on a block", FIRST_SUBAREA, true),
+        Arguments.argumentSet("relinquished from a block", SECOND_SUBAREA, true),
+        Arguments.argumentSet("neither held nor relinquished", THIRD_SUBAREA, false)
+    );
+  }
+
   @Test
   void relinquishedSubareasOf_whenBlockHasNone_thenEmpty() {
     var state = LicencePositionState.EMPTY.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));

@@ -182,6 +182,27 @@ class SubareaEndOperationTest {
   }
 
   @Test
+  void doInputsMatchPreviousStateOutputs_whenEndedSubareaHeldOnAnotherBlock_thenTrue() {
+    var state = LicencePositionState.EMPTY.withBlock(UUID.randomUUID(), List.of(FIRST_SUBAREA));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+
+    var result = operation.doInputsMatchPreviousStateOutputs(state);
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void doInputsMatchPreviousStateOutputs_whenEndedSubareaWithoutFeatureHeldOnAnotherBlock_thenFalse() {
+    var subareaWithoutFeature = new SubareaDetails(null, "Unscribed", "U");
+    var state = LicencePositionState.EMPTY.withBlock(UUID.randomUUID(), List.of(subareaWithoutFeature));
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, subareaWithoutFeature);
+
+    var result = operation.doInputsMatchPreviousStateOutputs(state);
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
   void doInputsMatchPreviousStateOutputs_whenEndedSubareaNotHeld_thenFalse() {
     var state = LicencePositionState.EMPTY.withBlock(BLOCK_FEATURE_ID, List.of(SECOND_SUBAREA));
     var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);

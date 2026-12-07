@@ -322,6 +322,11 @@ public record LicencePositionState(
         || blockFeatureIdToRelinquishedSubareas.getOrDefault(blockFeatureId, Set.of()).contains(subarea);
   }
 
+  public boolean hasSubarea(SubareaDetails subarea) {
+    return Stream.concat(blockFeatureIdToSubareas.values().stream(), blockFeatureIdToRelinquishedSubareas.values().stream())
+        .anyMatch(subareas -> subareas.contains(subarea));
+  }
+
   public LicencePositionState withRelinquishedSubareas(
       UUID blockFeatureId,
       Collection<SubareaDetails> subareas

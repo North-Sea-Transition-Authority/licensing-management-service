@@ -122,7 +122,8 @@ public record SubareaEndOperation(
 
   @Override
   public boolean doInputsMatchPreviousStateOutputs(LicencePositionState licencePositionState) {
-    return licencePositionState.hasSubareaOnBlock(blockFeatureId, endedSubarea);
+    return licencePositionState.hasSubareaOnBlock(blockFeatureId, endedSubarea)
+        || (endedSubarea.featureId() != null && licencePositionState.hasSubarea(endedSubarea));
   }
 
   public static class Builder {

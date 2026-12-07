@@ -108,7 +108,7 @@ application the two always agree:
 | Application detail `status` | Expected `application_decision_details` rows |
 |---|---|
 | `DSP_UPLOADED` | none — or, if the decision issuer sent the application back, the latest version `COMPLETED` |
-| `DRAFT_DECISION` | exactly one `DRAFT` |
+| `DRAFT_DECISION` | exactly one `DRAFT`, plus a `COMPLETED` row for each earlier version if the decision is being corrected |
 | `ISSUE_DECISION` or later | the latest version `COMPLETED` — or no row at all, for a decision submitted before this table existed |
 
 In the same transaction, a "Decision recorded" case event (`case_events.event_type =
@@ -125,10 +125,17 @@ table; use the audit table (§6) for those.
 
 `version_number` counts the decisions recorded against an application, starting at 1. A new
 `DRAFT` row takes one more than the highest `version_number` the application already has, of
-any status. The design anticipates a recorded decision being changed later, which will write
-a new version rather than editing the `COMPLETED` row.
+any status. A recorded decision is changed by starting a new version rather than editing the
+`COMPLETED` row: after the decision issuer has sent the application back, the case manager can
+correct the decision record, which writes a new `DRAFT` row exactly as in §3.2. So an
+application whose decision has been corrected has more than one row, the earlier ones
+`COMPLETED`.
 
-Nothing changes a recorded decision yet, so today **every row has `version_number = 1`**.
+The decision answers themselves (the `swp_record_of_decision*` tables) belong to the
+application detail, not to a row in this table, and are edited in place when a decision is
+corrected. A `COMPLETED` row is therefore not a snapshot of what was answered: only the latest
+answers exist.
+
 Uniqueness of the version per application is guaranteed by the schema; that only the highest
 version is current is a convention, not something any column records.
 

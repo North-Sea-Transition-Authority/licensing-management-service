@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.apache.commons.collections4.CollectionUtils;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -36,6 +37,9 @@ public class ScheduleWorkProgrammeApplicationActionBuilder {
         EnumSet.noneOf(ScheduleWorkProgrammeApplicationActionItem.class);
     public final Map<ScheduleWorkProgrammeApplicationActionItem,
         BiPredicate<ScheduleWorkProgrammeApplicationDetail, Set<Role>>> primaryActionPredicateMap
+        = new EnumMap<>(ScheduleWorkProgrammeApplicationActionItem.class);
+    public final Map<ScheduleWorkProgrammeApplicationActionItem,
+        Predicate<ScheduleWorkProgrammeApplicationDetail>> availabilityPredicateMap
         = new EnumMap<>(ScheduleWorkProgrammeApplicationActionItem.class);
 
     private Builder() {
@@ -104,6 +108,12 @@ public class ScheduleWorkProgrammeApplicationActionBuilder {
     }
 
     @Override
+    public RegisterAnAction onlyWhen(Predicate<ScheduleWorkProgrammeApplicationDetail> condition) {
+      availabilityPredicateMap.put(actionItems.peek(), condition);
+      return this;
+    }
+
+    @Override
     public RegisterAnAction isPrimaryButton(boolean isPrimary) {
       return isPrimaryButton((detail, userRoles) -> isPrimary);
     }
@@ -143,6 +153,8 @@ public class ScheduleWorkProgrammeApplicationActionBuilder {
     RegisterAnAction isPrimaryButton(BiPredicate<ScheduleWorkProgrammeApplicationDetail, Set<Role>> condition);
 
     RegisterAnAction isPrimaryButton(boolean isPrimary);
+
+    RegisterAnAction onlyWhen(Predicate<ScheduleWorkProgrammeApplicationDetail> condition);
 
     RegisterAnAction allowWhenDraftUpdateOpen(boolean allowWhenDraftUpdateOpen);
 

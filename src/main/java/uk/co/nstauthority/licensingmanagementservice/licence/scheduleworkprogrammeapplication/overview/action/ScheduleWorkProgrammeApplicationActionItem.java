@@ -16,6 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.sendback.SendBackToRecordDecisionController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.steward.AllocateStewardController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspController;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.CorrectRecordOfDecisionController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordOfDecisionTaskListController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.StartRecordOfDecisionController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
@@ -49,6 +50,12 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
       30,
           detail -> ReverseRouter.route(on(StartRecordOfDecisionController.class)
               .render(detail.getId(), null))
+  ),
+  CORRECT_DECISION_RECORD(
+      "Correct decision record",
+      30,
+          detail -> ReverseRouter.route(on(CorrectRecordOfDecisionController.class)
+              .correct(detail.getId(), null, null))
   ),
   RESUME_DRAFT_DECISION(
       "Resume draft decision",

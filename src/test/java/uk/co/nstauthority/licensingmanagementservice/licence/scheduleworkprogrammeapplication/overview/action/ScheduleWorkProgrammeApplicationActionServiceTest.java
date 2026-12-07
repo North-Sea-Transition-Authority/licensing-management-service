@@ -1,6 +1,8 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -16,10 +18,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.DecisionHistory;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -42,6 +48,9 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
   @Mock
   private FurtherInformationRequestService furtherInformationRequestService;
 
+  @Mock
+  private CaseEventService caseEventService;
+
   @InjectMocks
   private ScheduleWorkProgrammeApplicationActionService scheduleWorkProgrammeApplicationActionService;
 
@@ -53,6 +62,8 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
         .newBuilder()
         .withWuaId(USER_WUA_ID)
         .build();
+    lenient().when(caseEventService.getDecisionHistory(any(Application.class)))
+        .thenReturn(new DecisionHistory(false, false));
   }
 
   @Test
@@ -295,6 +306,43 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
 
     assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
         .contains(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION.toActionItemView(applicationDetail, true));
+  }
+
+  @Test
+  void getAvailableUserActionItems_decisionAlreadyRecorded_correctDecisionRecordReplacesRecordDecision() {
+    var applicationDetail = dspUploadedApplicationForCaseManager(new DecisionHistory(true, false));
+
+    var actions = scheduleWorkProgrammeApplicationActionService
+        .getAvailableUserActionItems(applicationDetail, serviceUserDetail);
+
+    assertThat(actions)
+        .contains(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD
+            .toActionItemView(applicationDetail, false))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION.getDisplayName());
+  }
+
+  @Test
+  void getAvailableUserActionItems_decisionAlreadyRecorded_correctDecisionRecordIsPrimaryWhenDspChanged() {
+    var applicationDetail = dspUploadedApplicationForCaseManager(new DecisionHistory(true, true));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService
+        .getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD
+            .toActionItemView(applicationDetail, true));
+  }
+
+  @Test
+  void getAvailableUserActionItems_decisionNeverRecorded_correctDecisionRecordNotAvailable() {
+    var applicationDetail = dspUploadedApplicationForCaseManager(new DecisionHistory(false, false));
+
+    var actions = scheduleWorkProgrammeApplicationActionService
+        .getAvailableUserActionItems(applicationDetail, serviceUserDetail);
+
+    assertThat(actions)
+        .contains(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION.toActionItemView(applicationDetail, true))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD.getDisplayName());
   }
 
   @Test
@@ -843,6 +891,99 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
         .withTeam(new Team())
         .withWuaId(USER_WUA_ID)
         .build();
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApplicationStatus.class, names = {"SUBMITTED", "DRAFT_DECISION", "ISSUE_DECISION"})
+  void getAvailableUserActionItems_correctDecisionRecord_notAvailableWhenWrongStatus(ApplicationStatus status) {
+    var applicationDetail = applicationWithRecordedDecision(status, Role.CASE_MANAGER_OFFSHORE);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD.getDisplayName());
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = Role.class, names = {"STEWARD_OFFSHORE", "CASE_MANAGER_CARBON_STORAGE"})
+  void getAvailableUserActionItems_correctDecisionRecord_notAvailableWhenRoleNotAllowed(Role role) {
+    var applicationDetail = applicationWithRecordedDecision(ApplicationStatus.DSP_UPLOADED, role);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD.getDisplayName());
+  }
+
+  @Test
+  void getAvailableUserActionItems_correctDecisionRecord_notAvailableWhenLaterVersionExists() {
+    var applicationDetail = applicationWithRecordedDecision(ApplicationStatus.DSP_UPLOADED, Role.CASE_MANAGER_OFFSHORE);
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(true);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD.getDisplayName());
+  }
+
+  @Test
+  void getAvailableUserActionItems_issueDecisionAndCaseManager_onlyAddCaseNote() {
+    var applicationDetail = applicationWithRecordedDecision(ApplicationStatus.ISSUE_DECISION, Role.CASE_MANAGER_OFFSHORE);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .containsExactly(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_issueDecisionAndLaterVersionExists_onlyAddCaseNote() {
+    var applicationDetail = applicationWithRecordedDecision(ApplicationStatus.ISSUE_DECISION, Role.DECISION_ISSUER_OFFSHORE);
+    when(detailRepository.existsByApplicationAndVersionNumberGreaterThanAndStatusNot(
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        applicationDetail.getVersionNumber(),
+        ApplicationStatus.DELETED
+    )).thenReturn(true);
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .containsExactly(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
+  private ScheduleWorkProgrammeApplicationDetail applicationWithRecordedDecision(ApplicationStatus status, Role userRole) {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(status)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    var teamRole = TeamRoleTestUtil.newBuilder()
+        .withRole(userRole)
+        .withTeam(new Team())
+        .withWuaId(USER_WUA_ID)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole));
+    lenient().when(caseEventService.getDecisionHistory(applicationDetail.getScheduleWorkProgrammeApplication()))
+        .thenReturn(new DecisionHistory(true, true));
+
+    return applicationDetail;
+  }
+
+  private ScheduleWorkProgrammeApplicationDetail dspUploadedApplicationForCaseManager(DecisionHistory decisionHistory) {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.DSP_UPLOADED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    var caseManagerRole = TeamRoleTestUtil.newBuilder()
+        .withRole(Role.CASE_MANAGER_OFFSHORE)
+        .withTeam(new Team())
+        .withWuaId(USER_WUA_ID)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(caseManagerRole));
+    when(caseEventService.getDecisionHistory(applicationDetail.getScheduleWorkProgrammeApplication()))
+        .thenReturn(decisionHistory);
+
+    return applicationDetail;
   }
 
   private TeamRole stewardTeamRole() {

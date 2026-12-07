@@ -12,11 +12,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.function.SingletonSupplier;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.DecisionHistory;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CaseManagerRoles;
@@ -33,34 +36,41 @@ import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
 
 @Service
 public class ScheduleWorkProgrammeApplicationActionService {
-  private static final Map<ScheduleWorkProgrammeApplicationActionItem,
-      Function<ScheduleWorkProgrammeApplicationDetail, Set<Role>>> ACTIONS_TO_ROLES
+  // Per instance rather than static: some rules call the injected services
+  private final Map<ScheduleWorkProgrammeApplicationActionItem,
+      Function<ScheduleWorkProgrammeApplicationDetail, Set<Role>>> actionsToRoles
       = new EnumMap<>(ScheduleWorkProgrammeApplicationActionItem.class);
-  private static final Map<ApplicationStatus,
-      Set<ScheduleWorkProgrammeApplicationActionItem>> STATUS_TO_ACTIONS
+  private final Map<ApplicationStatus,
+      Set<ScheduleWorkProgrammeApplicationActionItem>> statusToActions
       = new EnumMap<>(ApplicationStatus.class);
-  private static final Map<ScheduleWorkProgrammeApplicationActionItem,
-      Function<ScheduleWorkProgrammeApplicationDetail, Long>> ACTIONS_TO_USER_GRANT_PREDICATES
+  private final Map<ScheduleWorkProgrammeApplicationActionItem,
+      Function<ScheduleWorkProgrammeApplicationDetail, Long>> actionsToUserGrantPredicates
       = new EnumMap<>(ScheduleWorkProgrammeApplicationActionItem.class);
-  private static final Map<ScheduleWorkProgrammeApplicationActionItem,
-      BiPredicate<ScheduleWorkProgrammeApplicationDetail, Set<Role>>> ACTIONS_TO_PRIMARY_PREDICATES
+  private final Map<ScheduleWorkProgrammeApplicationActionItem,
+      BiPredicate<ScheduleWorkProgrammeApplicationDetail, Set<Role>>> actionsToPrimaryPredicates
+      = new EnumMap<>(ScheduleWorkProgrammeApplicationActionItem.class);
+  private final Map<ScheduleWorkProgrammeApplicationActionItem,
+      Predicate<ScheduleWorkProgrammeApplicationDetail>> actionsToAvailabilityPredicates
       = new EnumMap<>(ScheduleWorkProgrammeApplicationActionItem.class);
 
-  private static final Set<ScheduleWorkProgrammeApplicationActionItem> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN
+  private final Set<ScheduleWorkProgrammeApplicationActionItem> actionsAllowedWhenDraftUpdateOpen
       = EnumSet.noneOf(ScheduleWorkProgrammeApplicationActionItem.class);
 
   private final TeamQueryService teamQueryService;
   private final ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
   private final FurtherInformationRequestService furtherInformationRequestService;
+  private final CaseEventService caseEventService;
 
   public ScheduleWorkProgrammeApplicationActionService(
       TeamQueryService teamQueryService,
       ScheduleWorkProgrammeApplicationDetailRepository detailRepository,
-      FurtherInformationRequestService furtherInformationRequestService
+      FurtherInformationRequestService furtherInformationRequestService,
+      CaseEventService caseEventService
   ) {
     this.teamQueryService = teamQueryService;
     this.detailRepository = detailRepository;
     this.furtherInformationRequestService = furtherInformationRequestService;
+    this.caseEventService = caseEventService;
 
     var registeredActions = ScheduleWorkProgrammeApplicationActionBuilder.newBuilder()
         .registerAction(ScheduleWorkProgrammeApplicationActionItem.PREPARE_DECISION_LETTER)
@@ -95,7 +105,14 @@ public class ScheduleWorkProgrammeApplicationActionService {
         .registerAction(ScheduleWorkProgrammeApplicationActionItem.RECORD_DECISION)
           .requiresAnyStatusFrom(ApplicationStatus.DSP_UPLOADED)
           .requiresAnyRoleFrom(detail -> StreamUtil.toSet(caseManagerRole(detail)))
+          .onlyWhen(detail -> !decisionWasRecorded(detail))
           .isPrimaryButton(true)
+          .allowWhenDraftUpdateOpen(false)
+        .registerAction(ScheduleWorkProgrammeApplicationActionItem.CORRECT_DECISION_RECORD)
+          .requiresAnyStatusFrom(ApplicationStatus.DSP_UPLOADED)
+          .requiresAnyRoleFrom(detail -> StreamUtil.toSet(caseManagerRole(detail)))
+          .onlyWhen(this::decisionWasRecorded)
+          .isPrimaryButton((detail, userRoles) -> decisionHistory(detail).dspChangedSinceDecisionRecorded())
           .allowWhenDraftUpdateOpen(false)
         .registerAction(ScheduleWorkProgrammeApplicationActionItem.RESUME_DRAFT_DECISION)
           .requiresAnyStatusFrom(ApplicationStatus.DRAFT_DECISION)
@@ -121,11 +138,12 @@ public class ScheduleWorkProgrammeApplicationActionService {
           .allowWhenDraftUpdateOpen(true)
         .build();
 
-    ACTIONS_TO_ROLES.putAll(registeredActions.roleMap);
-    STATUS_TO_ACTIONS.putAll(registeredActions.statusMap);
-    ACTIONS_TO_USER_GRANT_PREDICATES.putAll(registeredActions.userGrantPredicateMap);
-    ACTIONS_TO_PRIMARY_PREDICATES.putAll(registeredActions.primaryActionPredicateMap);
-    ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.addAll(registeredActions.draftUpdateOpenActions);
+    actionsToRoles.putAll(registeredActions.roleMap);
+    statusToActions.putAll(registeredActions.statusMap);
+    actionsToUserGrantPredicates.putAll(registeredActions.userGrantPredicateMap);
+    actionsToPrimaryPredicates.putAll(registeredActions.primaryActionPredicateMap);
+    actionsToAvailabilityPredicates.putAll(registeredActions.availabilityPredicateMap);
+    actionsAllowedWhenDraftUpdateOpen.addAll(registeredActions.draftUpdateOpenActions);
   }
 
   public List<ActionItemView> getAvailableUserActionItems(
@@ -164,21 +182,31 @@ public class ScheduleWorkProgrammeApplicationActionService {
         .hasOpenRequest(applicationDetail.getScheduleWorkProgrammeApplication().getId()));
 
     return EnumSet.allOf(ScheduleWorkProgrammeApplicationActionItem.class).stream()
-        .filter(STATUS_TO_ACTIONS.getOrDefault(applicationDetail.getStatus(), Set.of())::contains)
+        .filter(statusToActions.getOrDefault(applicationDetail.getStatus(), Set.of())::contains)
         .filter(action -> {
-          var grantedUserId = ACTIONS_TO_USER_GRANT_PREDICATES
+          var grantedUserId = actionsToUserGrantPredicates
               .getOrDefault(action, detail -> null)
               .apply(applicationDetail);
-          var requiredRoles = ACTIONS_TO_ROLES
-              .getOrDefault(action, detail -> Set.<Role>of())
+          var requiredRoles = actionsToRoles
+              .getOrDefault(action, detail -> Set.of())
               .apply(applicationDetail);
           return CollectionUtils.containsAny(requiredRoles, userRoles)
               || Objects.equals(grantedUserId, user.wuaId());
         })
-        .filter(action -> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.contains(action) || !hasLaterVersion.get())
+        .filter(action -> actionsAllowedWhenDraftUpdateOpen.contains(action) || !hasLaterVersion.get())
         .filter(action -> action != ScheduleWorkProgrammeApplicationActionItem.REQUEST_UPDATE
             || !hasOpenFurtherInformationRequest.get())
+        .filter(action -> actionsToAvailabilityPredicates.getOrDefault(action, detail -> true).test(applicationDetail))
         .collect(Collectors.toCollection(() -> EnumSet.noneOf(ScheduleWorkProgrammeApplicationActionItem.class)));
+  }
+
+  // After a send back the case manager corrects the recorded decision instead of recording a new one
+  private boolean decisionWasRecorded(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    return decisionHistory(applicationDetail).decisionRecorded();
+  }
+
+  private DecisionHistory decisionHistory(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    return caseEventService.getDecisionHistory(applicationDetail.getScheduleWorkProgrammeApplication());
   }
 
   private boolean hasLaterVersion(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
@@ -189,12 +217,12 @@ public class ScheduleWorkProgrammeApplicationActionService {
     );
   }
 
-  private static boolean isPrimary(
+  private boolean isPrimary(
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       ScheduleWorkProgrammeApplicationActionItem actionItem,
       Set<Role> userRoles
   ) {
-    return ACTIONS_TO_PRIMARY_PREDICATES.getOrDefault(actionItem, (detail, roles) -> false)
+    return actionsToPrimaryPredicates.getOrDefault(actionItem, (detail, roles) -> false)
         .test(applicationDetail, userRoles);
   }
 

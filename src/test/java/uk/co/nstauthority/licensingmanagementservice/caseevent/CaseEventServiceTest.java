@@ -47,6 +47,9 @@ class CaseEventServiceTest {
   private CaseEventRepository caseEventRepository;
 
   @Mock
+  private DecisionHistoryRequestCache decisionHistoryRequestCache;
+
+  @Mock
   private UserDetailService userDetailService;
 
   @Mock
@@ -66,6 +69,7 @@ class CaseEventServiceTest {
   void setUp() {
     caseEventService = new CaseEventService(
         caseEventRepository,
+        decisionHistoryRequestCache,
         userDetailService,
         energyPortalUserService,
         fileService,

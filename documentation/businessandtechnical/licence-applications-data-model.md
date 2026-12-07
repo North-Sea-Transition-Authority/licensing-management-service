@@ -269,7 +269,10 @@ can be sent back by the decision issuer, which moves the same row to `DSP_UPLOAD
 manager can record the decision again. A "Decision sent back to record decision" case event
 (`case_events.event_type = 'DECISION_SENT_BACK_TO_RECORD'`) is recorded against the application,
 attributed to the decision issuer, with no payload. The move does not change `decision_date`, the
-DSP files or any `application_decision_details` row. Because `DSP_UPLOADED` can therefore follow
+DSP files or any `application_decision_details` row. The case manager then corrects the recorded
+decision rather than recording a new one, which moves the same row to `DRAFT_DECISION` and
+writes the next decision version (see `application-decisions-data-model.md`); the recorded
+answers are kept and edited in place. Because `DSP_UPLOADED` can therefore follow
 `ISSUE_DECISION`, the status alone does not say whether a decision has ever been recorded; the
 `application_decision_details` rows do (see `application-decisions-data-model.md`).
 

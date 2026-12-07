@@ -33,6 +33,7 @@ public class CaseEventService {
   static final String SYSTEM_USER_DISPLAY_NAME = "System";
 
   private final CaseEventRepository caseEventRepository;
+  private final DecisionHistoryRequestCache decisionHistoryRequestCache;
   private final UserDetailService userDetailService;
   private final EnergyPortalUserService energyPortalUserService;
   private final FileService fileService;
@@ -40,12 +41,14 @@ public class CaseEventService {
 
   public CaseEventService(
       CaseEventRepository caseEventRepository,
+      DecisionHistoryRequestCache decisionHistoryRequestCache,
       UserDetailService userDetailService,
       EnergyPortalUserService energyPortalUserService,
       FileService fileService,
       Clock clock
   ) {
     this.caseEventRepository = caseEventRepository;
+    this.decisionHistoryRequestCache = decisionHistoryRequestCache;
     this.userDetailService = userDetailService;
     this.energyPortalUserService = energyPortalUserService;
     this.fileService = fileService;
@@ -115,6 +118,10 @@ public class CaseEventService {
     return findCaseEvents(application).stream()
         .anyMatch(caseEvent -> getFileIdsByLabel(caseEvent.getPayload()).values().stream()
             .anyMatch(fileIds -> fileIds.contains(fileId)));
+  }
+
+  public DecisionHistory getDecisionHistory(Application application) {
+    return decisionHistoryRequestCache.getByApplicationId(application.getId());
   }
 
   private List<CaseEvent> findCaseEvents(Application application) {

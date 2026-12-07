@@ -38,6 +38,14 @@ class EmailServiceTest {
       "name", "mnemonic", "contactEmail", "approvals@nstauthority.co.uk", "business@nstauthority.co.uk"
   );
 
+  private static final ServiceConfigurationProperties SERVICE_CONFIGURATION_PROPERTIES
+      = new ServiceConfigurationProperties(
+      "Licence Management Service",
+      "LMS",
+      new ServiceConfigurationProperties.SupportContact("support@example.com", "0123456789"),
+      "http://localhost:8080/lms"
+  );
+
   private static final String WORK_AREA_URL = "http://localhost:8080/lms/work-area";
 
   private static NotificationLibraryClient notificationLibraryClient;
@@ -49,11 +57,7 @@ class EmailServiceTest {
     emailService = new EmailService(
         notificationLibraryClient,
         CUSTOMER_CONFIGURATION_PROPERTIES,
-        new ServiceConfigurationProperties(
-            "Licence Management Service",
-            "LMS",
-            new ServiceConfigurationProperties.SupportContact("support@example.com", "0123456789"),
-            "http://localhost:8080/lms")
+        SERVICE_CONFIGURATION_PROPERTIES
     );
   }
 
@@ -75,7 +79,7 @@ class EmailServiceTest {
             tuple("SALUTATION", "Dear"),
             tuple("VALEDICTION", "Kind regards"),
             tuple("REGULATOR_MNEMONIC", CUSTOMER_CONFIGURATION_PROPERTIES.mnemonic()),
-            tuple("SERVICE_NAME", CUSTOMER_CONFIGURATION_PROPERTIES.name()),
+            tuple("SERVICE_NAME", SERVICE_CONFIGURATION_PROPERTIES.name()),
             tuple("DEFAULT_SERVICE_LINK", WORK_AREA_URL));
   }
 
@@ -97,7 +101,7 @@ class EmailServiceTest {
             tuple("REGULATOR_MNEMONIC", CUSTOMER_CONFIGURATION_PROPERTIES.mnemonic()),
             tuple("SALUTATION", "Dear"),
             tuple("VALEDICTION", "Kind regards"),
-            tuple("SERVICE_NAME", CUSTOMER_CONFIGURATION_PROPERTIES.name()),
+            tuple("SERVICE_NAME", SERVICE_CONFIGURATION_PROPERTIES.name()),
             tuple("DEFAULT_SERVICE_LINK", WORK_AREA_URL));
   }
 

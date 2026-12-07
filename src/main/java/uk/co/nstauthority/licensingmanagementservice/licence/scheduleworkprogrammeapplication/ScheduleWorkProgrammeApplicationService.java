@@ -17,8 +17,8 @@ import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFound
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationReferenceUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
@@ -40,8 +40,7 @@ public class ScheduleWorkProgrammeApplicationService {
   private final Clock clock;
   private final IndustryRoleService industryRoleService;
   private final TeamManagementService teamManagementService;
-  private final ScheduleWorkProgrammeApplicationSubmittedNotificationService applicationSubmittedNotificationService;
-  private final ApplicationUpdateSubmittedEmailService applicationUpdateSubmittedEmailService;
+  private final ApplicationSubmissionEmailService applicationSubmissionEmailService;
   private final CrossLicenceEventTrackerService crossLicenceEventTrackerService;
   private final CaseEventService caseEventService;
   private final ScheduleWorkProgrammeApplicationDetailRequestCache scheduleWorkProgrammeApplicationDetailRequestCache;
@@ -53,8 +52,7 @@ public class ScheduleWorkProgrammeApplicationService {
       Clock clock,
       IndustryRoleService industryRoleService,
       TeamManagementService teamManagementService,
-      ScheduleWorkProgrammeApplicationSubmittedNotificationService applicationSubmittedNotificationService,
-      ApplicationUpdateSubmittedEmailService applicationUpdateSubmittedEmailService,
+      ApplicationSubmissionEmailService applicationSubmissionEmailService,
       CrossLicenceEventTrackerService crossLicenceEventTrackerService,
       CaseEventService caseEventService,
       ScheduleWorkProgrammeApplicationDetailRequestCache scheduleWorkProgrammeApplicationDetailRequestCache) {
@@ -64,8 +62,7 @@ public class ScheduleWorkProgrammeApplicationService {
     this.clock = clock;
     this.industryRoleService = industryRoleService;
     this.teamManagementService = teamManagementService;
-    this.applicationSubmittedNotificationService = applicationSubmittedNotificationService;
-    this.applicationUpdateSubmittedEmailService = applicationUpdateSubmittedEmailService;
+    this.applicationSubmissionEmailService = applicationSubmissionEmailService;
     this.crossLicenceEventTrackerService = crossLicenceEventTrackerService;
     this.caseEventService = caseEventService;
     this.scheduleWorkProgrammeApplicationDetailRequestCache = scheduleWorkProgrammeApplicationDetailRequestCache;
@@ -264,10 +261,10 @@ public class ScheduleWorkProgrammeApplicationService {
           scheduleWorkProgrammeApplication,
           new CaseUpdateSubmittedPayload(scheduleWorkProgrammeApplicationDetail.getVersionNumber())
       );
-      applicationUpdateSubmittedEmailService.sendUpdateSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
+      applicationSubmissionEmailService.sendUpdateSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
     } else {
       caseEventService.recordCaseEvent(CaseEventType.APPLICATION_SUBMITTED, scheduleWorkProgrammeApplication, null);
-      applicationSubmittedNotificationService.sendNewApplicationSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
+      applicationSubmissionEmailService.sendNewApplicationSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
     }
 
     return scheduleWorkProgrammeApplication;

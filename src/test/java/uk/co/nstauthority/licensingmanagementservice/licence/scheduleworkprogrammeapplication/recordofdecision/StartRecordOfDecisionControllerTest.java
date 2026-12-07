@@ -91,7 +91,7 @@ class StartRecordOfDecisionControllerTest extends AbstractControllerTest {
         .andExpect(model().attribute("pageTitle", StartRecordOfDecisionController.PAGE_TITLE))
         .andExpect(model().attribute("pageCaption", APPLICATION_REFERENCE))
         .andExpect(model().attribute("applicationTypeDisplayName",
-            "licence and work programme extension and amendment application"))
+            "schedule and work programme extension and amendment application"))
         .andExpect(model().attribute("startUrl", ReverseRouter.route(on(StartRecordOfDecisionController.class)
             .startDecision(applicationDetail.getId(), null, null))))
         .andExpect(model().attribute("backUrl", ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)

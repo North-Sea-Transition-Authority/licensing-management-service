@@ -15,8 +15,8 @@ import uk.co.nstauthority.licensingmanagementservice.util.enumutil.Displayable;
 public enum ApplicationType implements Displayable, PathVariableEnum, PhaseGated {
 
   SCHEDULE_AMENDMENT_APPLICATION(
-      "Licence and work programme extension and amendment application",
-      "licence-and-work-programme-extension-and-amendment-application",
+      "Schedule and work programme extension and amendment application",
+      "schedule-and-work-programme-extension-and-amendment-application",
       10,
       "I want to extend a term, phase or work programme activity due date, or amend a work programme activity",
       ReleaseFeature.SCHEDULE_APPLICATION,

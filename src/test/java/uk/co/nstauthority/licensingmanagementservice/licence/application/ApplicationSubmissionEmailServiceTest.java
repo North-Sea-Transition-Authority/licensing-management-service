@@ -52,16 +52,19 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamRoleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
 @ExtendWith(MockitoExtension.class)
-class ApplicationUpdateSubmittedEmailServiceTest {
+class ApplicationSubmissionEmailServiceTest {
 
-  private static final String LOOKUP_PURPOSE = "Notify case managers of a submitted application update";
-  private static final String NOTIFY_TEMPLATE_ID = "079d1ea5-2c3e-4cc7-86b3-42c8843bb1d4";
-  private static final Template TEMPLATE = new Template(
-      NOTIFY_TEMPLATE_ID,
-      TemplateType.EMAIL,
-      Set.of(),
-      Template.VerificationStatus.CONFIRMED_NOTIFY_TEMPLATE
-  );
+  private static final String NEW_APPLICATION_TEMPLATE_ID = "0d07824b-5b09-4ab9-9999-bbdee063d46a";
+  private static final String UPDATE_SUBMITTED_TEMPLATE_ID = "079d1ea5-2c3e-4cc7-86b3-42c8843bb1d4";
+  private static final long CASE_MANAGER_WUA_ID = 100L;
+  private static final long OTHER_CASE_MANAGER_WUA_ID = 200L;
+  private static final long STEWARD_WUA_ID = 300L;
+  private static final EnergyPortalUserJson CASE_MANAGER = new EnergyPortalUserJson(
+      CASE_MANAGER_WUA_ID, null, "Jane", "Doe", "jane.doe@test.com", null, true, null, false);
+  private static final EnergyPortalUserJson OTHER_CASE_MANAGER = new EnergyPortalUserJson(
+      OTHER_CASE_MANAGER_WUA_ID, null, "John", "Smith", "john.smith@test.com", null, true, null, false);
+  private static final EnergyPortalUserJson STEWARD = new EnergyPortalUserJson(
+      STEWARD_WUA_ID, null, "Sam", "Steward", "sam.steward@test.com", null, true, null, false);
 
   @Mock
   private EmailService emailService;
@@ -73,7 +76,7 @@ class ApplicationUpdateSubmittedEmailServiceTest {
   private EnergyPortalUserService energyPortalUserService;
 
   @InjectMocks
-  private ApplicationUpdateSubmittedEmailService service;
+  private ApplicationSubmissionEmailService service;
 
   @Captor
   private ArgumentCaptor<MergedTemplate> mergedTemplateCaptor;
@@ -92,28 +95,32 @@ class ApplicationUpdateSubmittedEmailServiceTest {
   }
 
   @Test
-  void sendUpdateSubmittedEmails_forScheduleApplication_sendsEmailToEachCaseManager() {
+  void sendNewApplicationSubmittedEmails_forScheduleApplication_sendsNewApplicationEmailToCaseManager() {
     var detail = scheduleDetail(LicenceType.SEAWARD_PRODUCTION);
-    givenCaseManagerExists();
+    givenTemplate(GovukNotifyTemplate.NEW_APPLICATION_SUBMITTED_V1, NEW_APPLICATION_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID),
+        ApplicationSubmissionEmailService.NEW_APPLICATION_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER)
+    );
 
-    service.sendUpdateSubmittedEmails(detail);
+    service.sendNewApplicationSubmittedEmails(detail);
 
     verify(emailService).sendEmail(
         mergedTemplateCaptor.capture(),
         argThat(recipient -> "jane.doe@test.com".equals(recipient.getEmailAddress())),
         domainReferenceCaptor.capture()
     );
-
     var expectedUrl = ReverseRouter.route(
         on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(detail.getId(), null, null, null));
     var email = mergedTemplateCaptor.getValue();
-    assertThat(email.getTemplate().notifyTemplateId()).isEqualTo(NOTIFY_TEMPLATE_ID);
+    assertThat(email.getTemplate().notifyTemplateId()).isEqualTo(NEW_APPLICATION_TEMPLATE_ID);
     assertThat(email.getMailMergeFields())
         .extracting(MailMergeField::name, MailMergeField::value)
         .containsExactlyInAnyOrder(
             tuple("APPLICATION_TYPE", ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName().toLowerCase()),
-            tuple("APPLICATION_REFERENCE", "LMS/EAA/2024/5/2"),
-            tuple("LICENCE_REFERENCE", detail.getLicence().getLicenceReference()),
+            tuple("APPLICATION_REFERENCE", "LMS/EAA/2024/5/1"),
+            tuple("LICENCE_REFERENCE", "P1234"),
             tuple("APPLICATION_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(expectedUrl)),
             tuple("USER_NAME", "Jane Doe")
         );
@@ -126,56 +133,67 @@ class ApplicationUpdateSubmittedEmailServiceTest {
   }
 
   @Test
-  void sendUpdateSubmittedEmails_forContinuationApplication_linksToContinuationOverview() {
-    var detail = continuationDetail(LicenceType.SEAWARD_PRODUCTION);
-    givenCaseManagerExists();
+  void sendNewApplicationSubmittedEmails_forContinuationApplication_linksToContinuationOverview() {
+    var detail = continuationDetail();
+    givenTemplate(GovukNotifyTemplate.NEW_APPLICATION_SUBMITTED_V1, NEW_APPLICATION_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID),
+        ApplicationSubmissionEmailService.NEW_APPLICATION_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER)
+    );
 
-    service.sendUpdateSubmittedEmails(detail);
+    service.sendNewApplicationSubmittedEmails(detail);
 
     verify(emailService).sendEmail(mergedTemplateCaptor.capture(), any(), domainReferenceCaptor.capture());
-
     var expectedUrl = ReverseRouter.route(
         on(LicenceContinuationApplicationOverviewController.class).renderOverview(detail.getId(), null, null, null));
     assertThat(mergedTemplateCaptor.getValue().getMailMergeFields())
         .extracting(MailMergeField::name, MailMergeField::value)
-        .contains(
+        .containsExactlyInAnyOrder(
             tuple("APPLICATION_TYPE", ApplicationType.CONTINUATION_APPLICATION.getDisplayName().toLowerCase()),
-            tuple("APPLICATION_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(expectedUrl))
+            tuple("APPLICATION_REFERENCE", "LMS/CA/2024/5/1"),
+            tuple("LICENCE_REFERENCE", "P1234"),
+            tuple("APPLICATION_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(expectedUrl)),
+            tuple("USER_NAME", "Jane Doe")
         );
-    assertThat(domainReferenceCaptor.getValue().getDomainType())
-        .isEqualTo(WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION.name());
+    assertThat(domainReferenceCaptor.getValue())
+        .extracting(DomainReference::getDomainId, DomainReference::getDomainType)
+        .containsExactly(
+            detail.getLicenceContinuationApplication().getId().toString(),
+            WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION.name()
+        );
   }
 
   @Test
-  void sendUpdateSubmittedEmails_whenLicenceTypeHasNoCaseManagerRole_sendsNothing() {
-    service.sendUpdateSubmittedEmails(scheduleDetail(LicenceType.GAS_STORAGE));
-
-    verifyNoInteractions(emailService, teamQueryService, energyPortalUserService);
-  }
-
-  @Test
-  void sendUpdateSubmittedEmails_whenNoCaseManagersFound_sendsNothing() {
-    when(teamQueryService.getAllTeamRolesWithRoles(Set.of(Role.CASE_MANAGER_OFFSHORE))).thenReturn(List.of());
-    when(energyPortalUserService.findByWuaIds(List.of(), LOOKUP_PURPOSE)).thenReturn(List.of());
-
-    service.sendUpdateSubmittedEmails(scheduleDetail(LicenceType.SEAWARD_PRODUCTION));
-
-    verifyNoInteractions(emailService);
-  }
-
-  @Test
-  void sendUpdateSubmittedEmails_whenStewardAssigned_alsoSendsEmailToSteward() {
+  void sendNewApplicationSubmittedEmails_whenStewardAssigned_doesNotEmailSteward() {
     var detail = scheduleDetail(LicenceType.SEAWARD_PRODUCTION);
-    detail.getScheduleWorkProgrammeApplication().setStewardWuaId(300L);
-    when(emailService.getTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1))
-        .thenReturn(MergedTemplate.builder(TEMPLATE));
-    var teamRole = TeamRoleTestUtil.newBuilder().withWuaId(100L).withRole(Role.CASE_MANAGER_OFFSHORE).build();
-    var caseManager = new EnergyPortalUserJson(100L, null, "Jane", "Doe", "jane.doe@test.com", null, true, null, false);
-    var steward = new EnergyPortalUserJson(300L, null, "Sam", "Steward", "sam.steward@test.com", null, true, null, false);
-    when(teamQueryService.getAllTeamRolesWithRoles(Set.of(Role.CASE_MANAGER_OFFSHORE))).thenReturn(List.of(teamRole));
-    when(energyPortalUserService.findByWuaIds(
-        List.of(WebUserAccountId.from(100L), WebUserAccountId.from(300L)), LOOKUP_PURPOSE))
-        .thenReturn(List.of(caseManager, steward));
+    detail.getScheduleWorkProgrammeApplication().setStewardWuaId(STEWARD_WUA_ID);
+    givenTemplate(GovukNotifyTemplate.NEW_APPLICATION_SUBMITTED_V1, NEW_APPLICATION_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID),
+        ApplicationSubmissionEmailService.NEW_APPLICATION_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER)
+    );
+
+    service.sendNewApplicationSubmittedEmails(detail);
+
+    verify(emailService).sendEmail(
+        any(MergedTemplate.class),
+        argThat(recipient -> "jane.doe@test.com".equals(recipient.getEmailAddress())),
+        any(DomainReference.class)
+    );
+  }
+
+  @Test
+  void sendUpdateSubmittedEmails_whenStewardAssigned_sendsUpdateEmailToCaseManagerAndSteward() {
+    var detail = scheduleDetail(LicenceType.SEAWARD_PRODUCTION);
+    detail.getScheduleWorkProgrammeApplication().setStewardWuaId(STEWARD_WUA_ID);
+    givenTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1, UPDATE_SUBMITTED_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID, STEWARD_WUA_ID),
+        ApplicationSubmissionEmailService.UPDATE_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER, STEWARD)
+    );
 
     service.sendUpdateSubmittedEmails(detail);
 
@@ -189,32 +207,68 @@ class ApplicationUpdateSubmittedEmailServiceTest {
         argThat(recipient -> "sam.steward@test.com".equals(recipient.getEmailAddress())),
         any(DomainReference.class)
     );
-    assertThat(mergedTemplateCaptor.getValue().getMailMergeFields())
+    var email = mergedTemplateCaptor.getValue();
+    assertThat(email.getTemplate().notifyTemplateId()).isEqualTo(UPDATE_SUBMITTED_TEMPLATE_ID);
+    assertThat(email.getMailMergeFields())
         .extracting(MailMergeField::name, MailMergeField::value)
         .contains(tuple("USER_NAME", "Sam Steward"));
   }
 
   @Test
-  void sendUpdateSubmittedEmails_whenSendFailsForOneRecipient_continuesToNextRecipient() {
+  void sendUpdateSubmittedEmails_forContinuationApplication_sendsUpdateEmailToCaseManager() {
+    var detail = continuationDetail();
+    givenTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1, UPDATE_SUBMITTED_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID),
+        ApplicationSubmissionEmailService.UPDATE_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER)
+    );
+
+    service.sendUpdateSubmittedEmails(detail);
+
+    verify(emailService).sendEmail(
+        mergedTemplateCaptor.capture(),
+        argThat(recipient -> "jane.doe@test.com".equals(recipient.getEmailAddress())),
+        any(DomainReference.class)
+    );
+    assertThat(mergedTemplateCaptor.getValue().getTemplate().notifyTemplateId())
+        .isEqualTo(UPDATE_SUBMITTED_TEMPLATE_ID);
+  }
+
+  @Test
+  void sendNewApplicationSubmittedEmails_whenLicenceTypeHasNoCaseManagerRole_sendsNothing() {
+    service.sendNewApplicationSubmittedEmails(scheduleDetail(LicenceType.GAS_STORAGE));
+
+    verifyNoInteractions(emailService, teamQueryService, energyPortalUserService);
+  }
+
+  @Test
+  void sendNewApplicationSubmittedEmails_whenNoCaseManagersFound_sendsNothing() {
+    when(teamQueryService.getAllTeamRolesWithRoles(Set.of(Role.CASE_MANAGER_OFFSHORE))).thenReturn(List.of());
+    when(energyPortalUserService.findByWuaIds(List.of(), ApplicationSubmissionEmailService.NEW_APPLICATION_LOOKUP_PURPOSE))
+        .thenReturn(List.of());
+
+    service.sendNewApplicationSubmittedEmails(scheduleDetail(LicenceType.SEAWARD_PRODUCTION));
+
+    verifyNoInteractions(emailService);
+  }
+
+  @Test
+  void sendNewApplicationSubmittedEmails_whenSendFailsForOneRecipient_continuesToNextRecipient() {
     var detail = scheduleDetail(LicenceType.SEAWARD_PRODUCTION);
-    when(emailService.getTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1))
-        .thenReturn(MergedTemplate.builder(TEMPLATE));
-    var teamRole1 = TeamRoleTestUtil.newBuilder().withWuaId(100L).withRole(Role.CASE_MANAGER_OFFSHORE).build();
-    var teamRole2 = TeamRoleTestUtil.newBuilder().withWuaId(200L).withRole(Role.CASE_MANAGER_OFFSHORE).build();
-    var caseManager1 = new EnergyPortalUserJson(100L, null, "Jane", "Doe", "jane.doe@test.com", null, true, null, false);
-    var caseManager2 = new EnergyPortalUserJson(200L, null, "John", "Smith", "john.smith@test.com", null, true, null, false);
-    when(teamQueryService.getAllTeamRolesWithRoles(Set.of(Role.CASE_MANAGER_OFFSHORE)))
-        .thenReturn(List.of(teamRole1, teamRole2));
-    when(energyPortalUserService.findByWuaIds(
-        List.of(WebUserAccountId.from(100L), WebUserAccountId.from(200L)), LOOKUP_PURPOSE))
-        .thenReturn(List.of(caseManager1, caseManager2));
+    givenTemplate(GovukNotifyTemplate.NEW_APPLICATION_SUBMITTED_V1, NEW_APPLICATION_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID, OTHER_CASE_MANAGER_WUA_ID),
+        ApplicationSubmissionEmailService.NEW_APPLICATION_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER, OTHER_CASE_MANAGER)
+    );
     when(emailService.sendEmail(
         any(MergedTemplate.class),
         argThat(recipient -> "jane.doe@test.com".equals(recipient.getEmailAddress())),
         any(DomainReference.class)
     )).thenThrow(new RuntimeException("Notify unavailable"));
 
-    service.sendUpdateSubmittedEmails(detail);
+    service.sendNewApplicationSubmittedEmails(detail);
 
     verify(emailService).sendEmail(
         mergedTemplateCaptor.capture(),
@@ -226,14 +280,29 @@ class ApplicationUpdateSubmittedEmailServiceTest {
         .contains(tuple("USER_NAME", "John Smith"));
   }
 
-  private void givenCaseManagerExists() {
-    when(emailService.getTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1))
-        .thenReturn(MergedTemplate.builder(TEMPLATE));
-    var teamRole = TeamRoleTestUtil.newBuilder().withWuaId(100L).withRole(Role.CASE_MANAGER_OFFSHORE).build();
-    var caseManager = new EnergyPortalUserJson(100L, null, "Jane", "Doe", "jane.doe@test.com", null, true, null, false);
-    when(teamQueryService.getAllTeamRolesWithRoles(Set.of(Role.CASE_MANAGER_OFFSHORE))).thenReturn(List.of(teamRole));
-    when(energyPortalUserService.findByWuaIds(List.of(WebUserAccountId.from(100L)), LOOKUP_PURPOSE))
-        .thenReturn(List.of(caseManager));
+  private void givenTemplate(GovukNotifyTemplate notifyTemplate, String templateId) {
+    var template = new Template(
+        templateId,
+        TemplateType.EMAIL,
+        Set.of(),
+        Template.VerificationStatus.CONFIRMED_NOTIFY_TEMPLATE
+    );
+    when(emailService.getTemplate(notifyTemplate)).thenReturn(MergedTemplate.builder(template));
+  }
+
+  private void givenRecipients(
+      List<Long> expectedWuaIds,
+      String lookupPurpose,
+      List<EnergyPortalUserJson> recipients
+  ) {
+    var caseManagerRoles = expectedWuaIds.stream()
+        .filter(wuaId -> wuaId != STEWARD_WUA_ID)
+        .map(wuaId -> TeamRoleTestUtil.newBuilder().withWuaId(wuaId).withRole(Role.CASE_MANAGER_OFFSHORE).build())
+        .toList();
+    when(teamQueryService.getAllTeamRolesWithRoles(Set.of(Role.CASE_MANAGER_OFFSHORE))).thenReturn(caseManagerRoles);
+    when(energyPortalUserService.findByWuaIds(
+        expectedWuaIds.stream().map(WebUserAccountId::from).toList(), lookupPurpose))
+        .thenReturn(recipients);
   }
 
   private ScheduleWorkProgrammeApplicationDetail scheduleDetail(LicenceType licenceType) {
@@ -244,18 +313,18 @@ class ApplicationUpdateSubmittedEmailServiceTest {
     return ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .withScheduleWorkProgrammeApplication(application)
-        .withApplicationReference("LMS/EAA/2024/5/2")
+        .withApplicationReference("LMS/EAA/2024/5/1")
         .build();
   }
 
-  private LicenceContinuationApplicationDetail continuationDetail(LicenceType licenceType) {
+  private LicenceContinuationApplicationDetail continuationDetail() {
     var licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
-        LicenceScheduleTestUtil.createLicenceSchedule(licenceTestObject(licenceType)));
+        LicenceScheduleTestUtil.createLicenceSchedule(licenceTestObject(LicenceType.SEAWARD_PRODUCTION)));
     return LicenceContinuationApplicationTestUtil.builder()
         .withId(UUID.randomUUID())
         .withLicenceContinuationApplication(
             LicenceContinuationApplicationTestUtil.createLicenceContinuationApplication(licenceScheduleDetail))
-        .withApplicationReference("LMS/CA/2024/5/2")
+        .withApplicationReference("LMS/CA/2024/5/1")
         .build();
   }
 

@@ -162,7 +162,7 @@ application_type)`. The same string also appears outside these tables, in the te
 
 | Value | Display | Reference prefix | Type-specific detail table | Licence types that can start one |
 |---|---|---|---|---|
-| `SCHEDULE_AMENDMENT_APPLICATION` | Licence and work programme extension and amendment application | `LMS/EAA/` | `schedule_work_programme_application_details` | Landward production, Seaward production, Carbon storage |
+| `SCHEDULE_AMENDMENT_APPLICATION` | Schedule and work programme extension and amendment application | `LMS/EAA/` | `schedule_work_programme_application_details` | Landward production, Seaward production, Carbon storage |
 | `CONTINUATION_APPLICATION` | Licence continuation application | `LMS/CA/` | `licence_continuation_application_details` | Landward production, Seaward production |
 | `LICENCE_ASSIGNMENT_APPLICATION` | Licence assignment application | None yet: no assignment application can be submitted | `licence_assignment_application_details` | Landward production, Seaward production, Carbon storage |
 

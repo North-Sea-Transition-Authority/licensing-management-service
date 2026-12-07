@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -35,7 +34,7 @@ import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFound
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
@@ -71,10 +70,7 @@ class ScheduleWorkProgrammeApplicationServiceTest {
   private TeamManagementService teamManagementService;
 
   @Mock
-  private ScheduleWorkProgrammeApplicationSubmittedNotificationService applicationSubmittedNotificationService;
-
-  @Mock
-  private ApplicationUpdateSubmittedEmailService applicationUpdateSubmittedEmailService;
+  private ApplicationSubmissionEmailService applicationSubmissionEmailService;
 
   @Mock
   private CrossLicenceEventTrackerService crossLicenceEventTrackerService;
@@ -287,7 +283,7 @@ class ScheduleWorkProgrammeApplicationServiceTest {
     assertThat(savedDetail.getSubmittedByWuaId()).isEqualTo(1L);
     assertThat(savedDetail.getSubmittedDatetime()).isEqualTo(Instant.now(clock));
 
-    verify(applicationSubmittedNotificationService).sendNewApplicationSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
+    verify(applicationSubmissionEmailService).sendNewApplicationSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
     verify(crossLicenceEventTrackerService).refreshApplicationCache(savedApplication);
     verify(caseEventService).recordCaseEvent(CaseEventType.APPLICATION_SUBMITTED, savedApplication, null);
   }
@@ -319,8 +315,8 @@ class ScheduleWorkProgrammeApplicationServiceTest {
 
     scheduleWorkProgrammeApplicationService.submitApplication(scheduleWorkProgrammeApplicationDetail, mockUser());
 
-    verify(applicationUpdateSubmittedEmailService).sendUpdateSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
-    verifyNoInteractions(applicationSubmittedNotificationService);
+    verify(applicationSubmissionEmailService).sendUpdateSubmittedEmails(scheduleWorkProgrammeApplicationDetail);
+    verify(applicationSubmissionEmailService, never()).sendNewApplicationSubmittedEmails(any());
     verify(caseEventService).recordCaseEvent(
         CaseEventType.APPLICATION_UPDATE_SUBMITTED,
         scheduleWorkProgrammeApplicationDetail.getScheduleWorkProgrammeApplication(),

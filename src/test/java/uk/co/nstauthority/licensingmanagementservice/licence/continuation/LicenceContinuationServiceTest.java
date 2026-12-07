@@ -47,7 +47,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
@@ -108,9 +108,9 @@ class LicenceContinuationServiceTest {
 
   @Mock
   private CrossLicenceEventTrackerService crossLicenceEventTrackerService;
-
+
   @Mock
-  private ApplicationUpdateSubmittedEmailService applicationUpdateSubmittedEmailService;
+  private ApplicationSubmissionEmailService applicationSubmissionEmailService;
 
   @Mock
   private CaseEventService caseEventService;
@@ -368,17 +368,18 @@ class LicenceContinuationServiceTest {
 
     licenceContinuationService.submitApplication(licenceContinuationApplicationDetail, organisationUser);
 
-    verify(applicationUpdateSubmittedEmailService).sendUpdateSubmittedEmails(licenceContinuationApplicationDetail);
+    verify(applicationSubmissionEmailService).sendUpdateSubmittedEmails(licenceContinuationApplicationDetail);
     verify(caseEventService).recordCaseEvent(
         CaseEventType.APPLICATION_UPDATE_SUBMITTED,
         licenceContinuationApplicationDetail.getLicenceContinuationApplication(),
         new CaseUpdateSubmittedPayload(2)
     );
     verify(caseEventService, never()).recordCaseEvent(eq(CaseEventType.APPLICATION_SUBMITTED), any(), any());
+    verify(applicationSubmissionEmailService, never()).sendNewApplicationSubmittedEmails(any());
   }
 
   @Test
-  void submitApplication_whenNotUpdateDraft_doesNotSendUpdateSubmittedEmails() {
+  void submitApplication_whenNotUpdateDraft_sendsNewApplicationSubmittedEmails() {
     when(clock.instant()).thenReturn(FIXED_INSTANT);
     when(licenceScheduleDetailService.getScheduleDetailByLicenceAndStatusOrThrow(LICENCE, LicenceScheduleDetailStatus.ACTIVE))
         .thenReturn(LICENCE_SCHEDULE_DETAIL);
@@ -388,7 +389,8 @@ class LicenceContinuationServiceTest {
 
     licenceContinuationService.submitApplication(licenceContinuationApplicationDetail, organisationUser);
 
-    verifyNoInteractions(applicationUpdateSubmittedEmailService);
+    verify(applicationSubmissionEmailService).sendNewApplicationSubmittedEmails(licenceContinuationApplicationDetail);
+    verify(applicationSubmissionEmailService, never()).sendUpdateSubmittedEmails(any());
   }
 
   @Test

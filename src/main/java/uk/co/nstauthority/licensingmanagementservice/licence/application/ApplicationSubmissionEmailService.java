@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application;
 
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -24,16 +25,18 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
 @Service
-public class ApplicationUpdateSubmittedEmailService {
+public class ApplicationSubmissionEmailService {
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationUpdateSubmittedEmailService.class);
-  private static final String CASE_MANAGER_LOOKUP_PURPOSE = "Notify case managers of a submitted application update";
+  static final String NEW_APPLICATION_LOOKUP_PURPOSE = "Notify case managers of a new application";
+  static final String UPDATE_LOOKUP_PURPOSE = "Notify case managers of a submitted application update";
+
+  private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationSubmissionEmailService.class);
 
   private final EmailService emailService;
   private final TeamQueryService teamQueryService;
   private final EnergyPortalUserService energyPortalUserService;
 
-  public ApplicationUpdateSubmittedEmailService(
+  public ApplicationSubmissionEmailService(
       EmailService emailService,
       TeamQueryService teamQueryService,
       EnergyPortalUserService energyPortalUserService
@@ -43,7 +46,30 @@ public class ApplicationUpdateSubmittedEmailService {
     this.energyPortalUserService = energyPortalUserService;
   }
 
+  public void sendNewApplicationSubmittedEmails(ApplicationDetail applicationDetail) {
+    sendToCaseManagers(
+        applicationDetail,
+        GovukNotifyTemplate.NEW_APPLICATION_SUBMITTED_V1,
+        List.of(),
+        NEW_APPLICATION_LOOKUP_PURPOSE
+    );
+  }
+
   public void sendUpdateSubmittedEmails(ApplicationDetail applicationDetail) {
+    sendToCaseManagers(
+        applicationDetail,
+        GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1,
+        getAssignedStewardWuaId(applicationDetail.getApplication()).stream().toList(),
+        UPDATE_LOOKUP_PURPOSE
+    );
+  }
+
+  private void sendToCaseManagers(
+      ApplicationDetail applicationDetail,
+      GovukNotifyTemplate notifyTemplate,
+      List<Long> additionalRecipientWuaIds,
+      String lookupPurpose
+  ) {
     var application = applicationDetail.getApplication();
     var licence = applicationDetail.getLicence();
 
@@ -55,39 +81,40 @@ public class ApplicationUpdateSubmittedEmailService {
     var wuaIds = Stream.concat(
             teamQueryService.getAllTeamRolesWithRoles(Set.of(requiredRole.get())).stream()
                 .map(TeamRole::getWuaId),
-            getAssignedStewardWuaId(application).stream()
+            additionalRecipientWuaIds.stream()
         )
         .map(WebUserAccountId::from)
         .distinct()
         .toList();
 
-    var caseManagers = energyPortalUserService.findByWuaIds(wuaIds, CASE_MANAGER_LOOKUP_PURPOSE);
-    if (caseManagers.isEmpty()) {
-      LOGGER.warn("No {} users found to notify of application update submission for Application ID: {}",
-          requiredRole.get().getName(), application.getId());
+    var recipients = energyPortalUserService.findByWuaIds(wuaIds, lookupPurpose);
+    if (recipients.isEmpty()) {
+      LOGGER.warn("No {} users found to send {} for Application ID: {}",
+          requiredRole.get().getName(), notifyTemplate, application.getId());
       return;
     }
 
-    var template = emailService.getTemplate(GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1)
-        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName().toLowerCase())
+    var applicationType = application.getApplicationType();
+    var template = emailService.getTemplate(notifyTemplate)
+        .withMailMergeField("APPLICATION_TYPE", applicationType.getDisplayName().toLowerCase())
         .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
         .withMailMergeField("LICENCE_REFERENCE", licence.getLicenceReference())
         .withMailMergeField("APPLICATION_LINK", getApplicationUrl(applicationDetail));
 
-    var domainType = getDomainType(application.getApplicationType());
+    var domainType = getDomainType(applicationType);
 
-    for (var caseManager : caseManagers) {
-      var mergedTemplate = template.withMailMergeField("USER_NAME", caseManager.displayName()).merge();
+    for (var recipient : recipients) {
+      var mergedTemplate = template.withMailMergeField("USER_NAME", recipient.displayName()).merge();
 
       try {
         emailService.sendEmail(
             mergedTemplate,
-            EmailRecipient.directEmailAddress(caseManager.emailAddress()),
+            EmailRecipient.directEmailAddress(recipient.emailAddress()),
             DomainReference.from(application.getId().toString(), domainType.name())
         );
       } catch (Exception e) {
-        LOGGER.error("Failed to send application update submitted email to {} for Application ID: {}",
-            caseManager.emailAddress(), application.getId(), e);
+        LOGGER.error("Failed to send {} to WUA ID {} for Application ID: {}",
+            notifyTemplate, recipient.webUserAccountId(), application.getId(), e);
       }
     }
   }
@@ -107,7 +134,7 @@ public class ApplicationUpdateSubmittedEmailService {
       case CONTINUATION_APPLICATION -> ReverseRouter.route(
           on(LicenceContinuationApplicationOverviewController.class).renderOverview(id, null, null, null));
       case LICENCE_ASSIGNMENT_APPLICATION ->
-          throw new IllegalStateException("Licence assignment applications cannot be updated yet");
+          throw new IllegalStateException("Licence assignment applications cannot be submitted yet");
     };
     return LmsAbsoluteUrlUtil.getAbsoluteUrl(overviewUrl);
   }

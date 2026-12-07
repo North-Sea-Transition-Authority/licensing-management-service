@@ -37,7 +37,7 @@ public class EmailService {
         .withMailMergeField("SALUTATION", "Dear")
         .withMailMergeField("VALEDICTION", "Kind regards")
         .withMailMergeField("REGULATOR_MNEMONIC", customerConfigurationProperties.mnemonic())
-        .withMailMergeField("SERVICE_NAME", customerConfigurationProperties.name())
+        .withMailMergeField("SERVICE_NAME", serviceConfigurationProperties.name())
         .withMailMergeField(
             "DEFAULT_SERVICE_LINK",
             LmsAbsoluteUrlUtil.getWorkAreaUrl(serviceConfigurationProperties.baseUrl()));

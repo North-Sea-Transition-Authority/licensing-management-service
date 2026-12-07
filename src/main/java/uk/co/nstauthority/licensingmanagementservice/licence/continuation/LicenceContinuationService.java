@@ -27,7 +27,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationReferenceUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationUpdateSubmittedEmailService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
@@ -67,7 +67,7 @@ public class LicenceContinuationService {
   private final CrossLicenceEventTrackerService crossLicenceEventTrackerService;
   private final LicenceContinuationApplicationDetailRequestCache licenceContinuationApplicationDetailRequestCache;
   private final LicenceContinuationScheduleDetailRequestCache licenceContinuationScheduleDetailRequestCache;
-  private final ApplicationUpdateSubmittedEmailService applicationUpdateSubmittedEmailService;
+  private final ApplicationSubmissionEmailService applicationSubmissionEmailService;
   private final CaseEventService caseEventService;
 
   public LicenceContinuationService(
@@ -86,7 +86,7 @@ public class LicenceContinuationService {
       CrossLicenceEventTrackerService crossLicenceEventTrackerService,
       LicenceContinuationApplicationDetailRequestCache licenceContinuationApplicationDetailRequestCache,
       LicenceContinuationScheduleDetailRequestCache licenceContinuationScheduleDetailRequestCache,
-      ApplicationUpdateSubmittedEmailService applicationUpdateSubmittedEmailService,
+      ApplicationSubmissionEmailService applicationSubmissionEmailService,
       CaseEventService caseEventService
   ) {
     this.licenceContinuationApplicationDetailRepository = licenceContinuationApplicationDetailRepository;
@@ -104,7 +104,7 @@ public class LicenceContinuationService {
     this.crossLicenceEventTrackerService = crossLicenceEventTrackerService;
     this.licenceContinuationApplicationDetailRequestCache = licenceContinuationApplicationDetailRequestCache;
     this.licenceContinuationScheduleDetailRequestCache = licenceContinuationScheduleDetailRequestCache;
-    this.applicationUpdateSubmittedEmailService = applicationUpdateSubmittedEmailService;
+    this.applicationSubmissionEmailService = applicationSubmissionEmailService;
     this.caseEventService = caseEventService;
   }
 
@@ -237,9 +237,10 @@ public class LicenceContinuationService {
           licenceContinuationApplication,
           new CaseUpdateSubmittedPayload(licenceContinuationApplicationDetail.getVersionNumber())
       );
-      applicationUpdateSubmittedEmailService.sendUpdateSubmittedEmails(licenceContinuationApplicationDetail);
+      applicationSubmissionEmailService.sendUpdateSubmittedEmails(licenceContinuationApplicationDetail);
     } else {
       caseEventService.recordCaseEvent(CaseEventType.APPLICATION_SUBMITTED, licenceContinuationApplication, null);
+      applicationSubmissionEmailService.sendNewApplicationSubmittedEmails(licenceContinuationApplicationDetail);
     }
 
     return licenceContinuationApplication;

@@ -230,9 +230,9 @@ types:
 |---|---|---|
 | `DRAFT` | Being built by the licensee. Not visible to the regulator. | Yes |
 | `SUBMITTED` | Submitted to the NSTA and under assessment. | Yes |
-| `DSP_UPLOADED` | The signed decision support paper has been uploaded; the application is ready for a decision to be recorded. The paper can still be replaced in this status and in `DRAFT_DECISION` (see below). | Yes |
+| `DSP_UPLOADED` | The signed decision support paper has been uploaded; the application is ready for a decision to be recorded. It is also the status an application returns to when the decision issuer sends it back (see below). The paper can still be replaced in this status and in `DRAFT_DECISION` (see below). | Yes |
 | `DRAFT_DECISION` | A regulator has started recording the decision but has not yet submitted it. See `application-decisions-data-model.md`. | Yes |
-| `ISSUE_DECISION` | A decision has been recorded and the decision letter is being prepared or issued. | Yes |
+| `ISSUE_DECISION` | A decision has been recorded and the decision letter is being prepared or issued. The decision issuer can send the application back to `DSP_UPLOADED` (see below). | Yes |
 | `COMPLETE` | The decision letter has been issued. | Yes |
 | `WITHDRAWN` | Withdrawn after submission, with a reason. | Yes |
 | `DELETED` | An abandoned draft. **The rows are not physically deleted** — the status is flipped and everything stays in place. | No |
@@ -257,12 +257,21 @@ types:
                   │
                   │ submit the recorded decision
                   ▼
-            ISSUE_DECISION
-                  │
+            ISSUE_DECISION ──── send back to record decision ────► DSP_UPLOADED
+                  │               (extension and amendment only)
                   │ issue letter
                   ▼
                COMPLETE
 ```
+
+**Sending a decision back.** An extension and amendment application detail in `ISSUE_DECISION`
+can be sent back by the decision issuer, which moves the same row to `DSP_UPLOADED` so the case
+manager can record the decision again. A "Decision sent back to record decision" case event
+(`case_events.event_type = 'DECISION_SENT_BACK_TO_RECORD'`) is recorded against the application,
+attributed to the decision issuer, with no payload. The move does not change `decision_date`, the
+DSP files or any `application_decision_details` row. Because `DSP_UPLOADED` can therefore follow
+`ISSUE_DECISION`, the status alone does not say whether a decision has ever been recorded; the
+`application_decision_details` rows do (see `application-decisions-data-model.md`).
 
 **Correcting a DSP.** While an extension and amendment application detail is in `DSP_UPLOADED`
 or `DRAFT_DECISION` the uploaded DSP can be replaced, for example when the wrong document was
@@ -302,7 +311,7 @@ it replaced, so a corrected addendum keeps its number.
 |---|---|---|
 | `DRAFT` | yes | yes |
 | `SUBMITTED` | yes | yes |
-| `DSP_UPLOADED` | yes — set when the signed DSP is uploaded | **never set** |
+| `DSP_UPLOADED` | yes — set when the signed DSP is uploaded, and again when the decision issuer sends the application back | **never set** |
 | `DRAFT_DECISION` | yes — set on the latest non-`DELETED` application version when a regulator starts recording the decision | **never set** |
 | `ISSUE_DECISION` | yes — set when the recorded decision is submitted | yes — set when the decision is confirmed, straight from `SUBMITTED` |
 | `COMPLETE` | **never set** | yes — set when the continuation letter is issued |
@@ -1002,8 +1011,12 @@ section 11.1).
 
 **Decision letters** are document instances in the shared document management library, keyed
 by `item_reference` = the application id and `item_type` = the application type name. A
-document instance is created at the point the decision is recorded (extension and amendment)
-or confirmed (continuation) — i.e. on entry to `ISSUE_DECISION`. Templates are selected by
+document instance is created when the decision is confirmed (continuation), and, for extension
+and amendment, the first time the decision issuer chooses to prepare the decision letter after
+the decision has been recorded. Preparing the letter again, for example after the application has
+been sent back and recorded again, reuses the existing document instance rather than creating
+another, so an extension and amendment application in `DSP_UPLOADED` or `DRAFT_DECISION` has no
+document instance until the letter has first been prepared. Templates are selected by
 mnemonic:
 
 | Family | Template type |

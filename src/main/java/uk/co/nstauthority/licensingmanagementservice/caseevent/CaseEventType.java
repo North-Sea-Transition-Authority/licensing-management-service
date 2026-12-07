@@ -9,6 +9,7 @@ public enum CaseEventType implements Displayable {
   FURTHER_INFORMATION_REQUESTED("Further information requested"),
   CASE_NOTE_ADDED("Case note added"),
   DECISION_RECORDED("Decision recorded"),
+  DECISION_SENT_BACK_TO_RECORD("Decision sent back to record decision"),
   DRAFT_DECISION_STARTED("Draft decision started"),
   DSP_UPLOADED("DSP uploaded"),
   DSP_CORRECTED("DSP corrected"),

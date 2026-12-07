@@ -43,7 +43,6 @@ import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileTestUti
 import uk.co.nstauthority.licensingmanagementservice.file.FileUploadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
@@ -57,9 +56,6 @@ class UploadDspServiceTest {
 
   @Mock
   private ApplicationFileService applicationFileService;
-
-  @Mock
-  private ApplicationLetterService applicationLetterService;
 
   @Mock
   private CaseEventService caseEventService;
@@ -131,7 +127,6 @@ class UploadDspServiceTest {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
         .withId(UUID.randomUUID())
         .build();
-    var application = applicationDetail.getScheduleWorkProgrammeApplication();
     var form = new UploadDspForm();
     form.getDecisionDate().setDate(LocalDate.of(2024, Month.MARCH, 15));
 
@@ -139,7 +134,6 @@ class UploadDspServiceTest {
 
     assertThat(applicationDetail.getDecisionDate()).isEqualTo(LocalDate.of(2024, Month.MARCH, 15));
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
-    verify(applicationLetterService).createDocumentInstance(application);
     verify(detailRepository).save(applicationDetail);
   }
 
@@ -210,7 +204,7 @@ class UploadDspServiceTest {
         new DspCorrectedPayload(List.of(replacedFile.getId()), List.of(FileUploadTestUtil.FILE_ID))
     );
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
-    verifyNoMoreInteractions(detailRepository, applicationLetterService);
+    verifyNoMoreInteractions(detailRepository);
   }
 
   @Test
@@ -297,7 +291,7 @@ class UploadDspServiceTest {
         new DspAddendumUploadedPayload(List.of(FileUploadTestUtil.FILE_ID))
     );
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
-    verifyNoMoreInteractions(detailRepository, applicationLetterService);
+    verifyNoMoreInteractions(detailRepository);
   }
 
   @Test

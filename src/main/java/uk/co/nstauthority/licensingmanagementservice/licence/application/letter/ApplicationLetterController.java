@@ -70,7 +70,7 @@ public class ApplicationLetterController {
       @PathVariable UUID applicationId
   ) {
     Application application = applicationService.getApplication(applicationType, applicationId);
-    DocumentInstanceDto documentInstance = applicationLetterService.getDocumentInstance(application);
+    DocumentInstanceDto documentInstance = applicationLetterService.getOrCreateDocumentInstance(application);
     var documentInstanceSectionsSummaryView = lmsDocumentInstanceService.getDocumentInstanceSectionsSummaryView(
         documentInstance,
         true,

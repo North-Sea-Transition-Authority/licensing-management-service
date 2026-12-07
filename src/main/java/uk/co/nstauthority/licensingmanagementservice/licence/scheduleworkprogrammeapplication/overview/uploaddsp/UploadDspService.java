@@ -29,7 +29,6 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAc
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
@@ -44,20 +43,17 @@ public class UploadDspService {
 
   private final ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
   private final ApplicationFileService applicationFileService;
-  private final ApplicationLetterService applicationLetterService;
   private final CaseEventService caseEventService;
   private final EnergyPortalUserService energyPortalUserService;
 
   public UploadDspService(
       ScheduleWorkProgrammeApplicationDetailRepository detailRepository,
       ApplicationFileService applicationFileService,
-      ApplicationLetterService applicationLetterService,
       CaseEventService caseEventService,
       EnergyPortalUserService energyPortalUserService
   ) {
     this.detailRepository = detailRepository;
     this.applicationFileService = applicationFileService;
-    this.applicationLetterService = applicationLetterService;
     this.caseEventService = caseEventService;
     this.energyPortalUserService = energyPortalUserService;
   }
@@ -85,7 +81,6 @@ public class UploadDspService {
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       UploadDspForm form) {
     var application = applicationDetail.getScheduleWorkProgrammeApplication();
-    applicationLetterService.createDocumentInstance(application);
     form.getDecisionDate().getAsLocalDate().ifPresent(applicationDetail::setDecisionDate);
     applicationDetail.setStatus(ApplicationStatus.DSP_UPLOADED);
     detailRepository.save(applicationDetail);

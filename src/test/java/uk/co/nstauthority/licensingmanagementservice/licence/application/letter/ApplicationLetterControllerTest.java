@@ -82,7 +82,7 @@ class ApplicationLetterControllerTest extends AbstractControllerTest {
     continuationApplicationDetail.setStatus(ApplicationStatus.ISSUE_DECISION);
 
     when(applicationService.getApplication(appType, appId)).thenReturn(application);
-    when(applicationLetterService.getDocumentInstance(application)).thenReturn(documentInstance);
+    when(applicationLetterService.getOrCreateDocumentInstance(application)).thenReturn(documentInstance);
     when(lmsDocumentInstanceService.getDocumentInstanceSectionsSummaryView(documentInstance, true, application))
         .thenReturn(sectionsSummaryView);
     when(documentLinkingService.getApplicationCompanyNameFromDto(documentInstance)).thenReturn("Company Name");

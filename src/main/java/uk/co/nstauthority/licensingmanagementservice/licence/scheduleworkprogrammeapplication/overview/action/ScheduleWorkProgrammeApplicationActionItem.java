@@ -10,8 +10,10 @@ import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionIt
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CommonApplicationAction;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.casenote.AddCaseNoteController;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.sendback.SendBackToRecordDecisionController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.steward.AllocateStewardController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordOfDecisionTaskListController;
@@ -20,6 +22,18 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.util.enumutil.Displayable;
 
 public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
+  PREPARE_DECISION_LETTER(
+      "Prepare decision letter",
+      10,
+          detail -> ReverseRouter.route(on(ApplicationLetterController.class).renderEditLetterOverview(
+              ApplicationType.SCHEDULE_AMENDMENT_APPLICATION,
+              detail.getScheduleWorkProgrammeApplication().getId()))
+  ),
+  SEND_BACK_TO_RECORD_DECISION(
+      "Send back to record decision",
+      20,
+          detail -> ReverseRouter.route(on(SendBackToRecordDecisionController.class).render(detail.getId(), null))
+  ),
   ALLOCATE_STEWARD(
       "Allocate steward",
       10,

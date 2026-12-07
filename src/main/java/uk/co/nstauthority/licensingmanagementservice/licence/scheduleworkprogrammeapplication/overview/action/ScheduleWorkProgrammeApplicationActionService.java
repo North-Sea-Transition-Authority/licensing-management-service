@@ -20,6 +20,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CaseManagerRoles;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.DecisionIssuerRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.StewardRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -62,6 +63,16 @@ public class ScheduleWorkProgrammeApplicationActionService {
     this.furtherInformationRequestService = furtherInformationRequestService;
 
     var registeredActions = ScheduleWorkProgrammeApplicationActionBuilder.newBuilder()
+        .registerAction(ScheduleWorkProgrammeApplicationActionItem.PREPARE_DECISION_LETTER)
+          .requiresAnyStatusFrom(ApplicationStatus.ISSUE_DECISION)
+          .requiresAnyRoleFrom(detail -> StreamUtil.toSet(decisionIssuerRole(detail)))
+          .isPrimaryButton(true)
+          .allowWhenDraftUpdateOpen(false)
+        .registerAction(ScheduleWorkProgrammeApplicationActionItem.SEND_BACK_TO_RECORD_DECISION)
+          .requiresAnyStatusFrom(ApplicationStatus.ISSUE_DECISION)
+          .requiresAnyRoleFrom(detail -> StreamUtil.toSet(decisionIssuerRole(detail)))
+          .isPrimaryButton(false)
+          .allowWhenDraftUpdateOpen(false)
         .registerAction(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)
           .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
           .requiresAnyRoleFrom(detail -> StreamUtil.toSet(stewardRole(detail), caseManagerRole(detail)))
@@ -193,6 +204,10 @@ public class ScheduleWorkProgrammeApplicationActionService {
 
   private static Optional<Role> caseManagerRole(ScheduleWorkProgrammeApplicationDetail detail) {
     return CaseManagerRoles.getRequiredRoleForLicenceType(detail.getLicence().getType());
+  }
+
+  private static Optional<Role> decisionIssuerRole(ScheduleWorkProgrammeApplicationDetail detail) {
+    return DecisionIssuerRoles.getRequiredRoleForLicenceType(detail.getLicence().getType());
   }
 
   private static Optional<Role> stewardRole(ScheduleWorkProgrammeApplicationDetail detail) {

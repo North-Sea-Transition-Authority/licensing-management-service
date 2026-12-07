@@ -576,6 +576,48 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
         .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.UPLOAD_DSP.getDisplayName());
   }
 
+  @Test
+  void getAvailableUserActionItems_issueDecisionAndDecisionIssuer_prepareLetterIsPrimaryAndSendBackIsSecondary() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.ISSUE_DECISION)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    var decisionIssuerRole = TeamRoleTestUtil.newBuilder()
+        .withRole(Role.DECISION_ISSUER_OFFSHORE)
+        .withTeam(new Team())
+        .withWuaId(USER_WUA_ID)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(decisionIssuerRole));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .containsExactly(
+            ScheduleWorkProgrammeApplicationActionItem.PREPARE_DECISION_LETTER.toActionItemView(applicationDetail, true),
+            ScheduleWorkProgrammeApplicationActionItem.SEND_BACK_TO_RECORD_DECISION.toActionItemView(applicationDetail, false),
+            ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail)
+        );
+  }
+
+  @Test
+  void getAvailableUserActionItems_issueDecisionAndDecisionIssuerForDifferentLicenceType_onlyAddCaseNote() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.ISSUE_DECISION)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    var decisionIssuerRole = TeamRoleTestUtil.newBuilder()
+        .withRole(Role.DECISION_ISSUER_CARBON_STORAGE)
+        .withTeam(new Team())
+        .withWuaId(USER_WUA_ID)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(decisionIssuerRole));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .containsExactly(ScheduleWorkProgrammeApplicationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail));
+  }
+
   @ParameterizedTest
   @EnumSource(value = Role.class, names = {
       "CASE_MANAGER_OFFSHORE",

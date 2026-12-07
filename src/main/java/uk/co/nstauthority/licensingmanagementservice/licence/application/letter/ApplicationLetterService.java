@@ -58,17 +58,11 @@ public class ApplicationLetterService {
     );
   }
 
-  public DocumentInstanceDto getDocumentInstance(Application application) {
-    String itemReference = application.getId().toString();
-
-    var existingDocs = documentInstanceService.getDocumentInstanceDtosByItemReference(itemReference);
-
-    return existingDocs.stream()
+  @Transactional
+  public DocumentInstanceDto getOrCreateDocumentInstance(Application application) {
+    return documentInstanceService.getDocumentInstanceDtosByItemReference(application.getId().toString()).stream()
         .findFirst()
-        .orElseThrow(
-            () -> new NoSuchElementException(
-                "No document instance found for application with id %s".formatted(application.getId())
-            ));
+        .orElseGet(() -> createDocumentInstance(application));
   }
 
   public List<DocumentInstanceDto> getApplicationLetters(List<Application> applications) {

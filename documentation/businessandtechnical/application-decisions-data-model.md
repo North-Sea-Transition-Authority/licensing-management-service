@@ -107,7 +107,7 @@ application the two always agree:
 
 | Application detail `status` | Expected `application_decision_details` rows |
 |---|---|
-| `DSP_UPLOADED` | none |
+| `DSP_UPLOADED` | none — or, if the decision issuer sent the application back, the latest version `COMPLETED` |
 | `DRAFT_DECISION` | exactly one `DRAFT` |
 | `ISSUE_DECISION` or later | the latest version `COMPLETED` — or no row at all, for a decision submitted before this table existed |
 

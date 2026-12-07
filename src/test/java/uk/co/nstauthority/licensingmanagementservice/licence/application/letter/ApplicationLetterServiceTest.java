@@ -2,6 +2,9 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application.letter
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -43,18 +46,6 @@ class ApplicationLetterServiceTest {
   private ApplicationLetterService applicationLetterService;
 
   @Test
-  void getDocumentInstance_whenExists_returnsExisting() {
-    when(application.getId()).thenReturn(UUID.randomUUID());
-
-    var existingDoc = DocumentInstanceDtoTestUtil.newBuilder().build();
-    when(documentInstanceService.getDocumentInstanceDtosByItemReference(application.getId().toString()))
-        .thenReturn(List.of(existingDoc));
-
-    var result = applicationLetterService.getDocumentInstance(application);
-    assertThat(result).isEqualTo(existingDoc);
-  }
-
-  @Test
   void createDocumentInstance_whenNotExists_createsNew() {
     when(application.getId()).thenReturn(UUID.randomUUID());
     when(application.getApplicationType()).thenReturn(ApplicationType.CONTINUATION_APPLICATION);
@@ -78,6 +69,42 @@ class ApplicationLetterServiceTest {
     )).thenReturn(newDoc);
 
     var result = applicationLetterService.createDocumentInstance(application);
+    assertThat(result).isEqualTo(newDoc);
+  }
+
+  @Test
+  void getOrCreateDocumentInstance_whenExists_returnsExistingWithoutCreating() {
+    when(application.getId()).thenReturn(UUID.randomUUID());
+    var existingDoc = DocumentInstanceDtoTestUtil.newBuilder().build();
+    when(documentInstanceService.getDocumentInstanceDtosByItemReference(application.getId().toString()))
+        .thenReturn(List.of(existingDoc));
+
+    var result = applicationLetterService.getOrCreateDocumentInstance(application);
+
+    assertThat(result).isEqualTo(existingDoc);
+    verify(documentInstanceService, never()).createDocumentInstance(any(), any(), any(), any(), any());
+  }
+
+  @Test
+  void getOrCreateDocumentInstance_whenNotExists_createsNew() {
+    when(application.getId()).thenReturn(UUID.randomUUID());
+    when(application.getApplicationType()).thenReturn(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+    when(documentInstanceService.getDocumentInstanceDtosByItemReference(application.getId().toString()))
+        .thenReturn(List.of());
+    var template = DocumentTemplateDtoTestUtil.newBuilder().withTitle("Title").withDescription("Desc").build();
+    when(documentTemplateService.getDocumentTemplateDtoByMnemonicOrThrow(
+        "EXTENSION_APPROVAL_LETTER-SCHEDULE_AMENDMENT_APPLICATION")).thenReturn(template);
+    var newDoc = DocumentInstanceDtoTestUtil.newBuilder().build();
+    when(documentInstanceService.createDocumentInstance(
+        application.getId().toString(),
+        "SCHEDULE_AMENDMENT_APPLICATION",
+        template.title(),
+        template.description(),
+        template
+    )).thenReturn(newDoc);
+
+    var result = applicationLetterService.getOrCreateDocumentInstance(application);
+
     assertThat(result).isEqualTo(newDoc);
   }
 

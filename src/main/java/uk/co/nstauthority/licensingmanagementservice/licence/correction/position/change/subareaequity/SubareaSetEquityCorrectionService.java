@@ -105,8 +105,6 @@ public class SubareaSetEquityCorrectionService {
 
     // the subarea may have been created by a live change, so the equity is ordered after the live changes too
     correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
-        licenceCorrection,
-        licencePosition,
         positionStagedPayload,
         SubareaSetEquityOperation.class,
         isForSubarea(subareaOption.key()),

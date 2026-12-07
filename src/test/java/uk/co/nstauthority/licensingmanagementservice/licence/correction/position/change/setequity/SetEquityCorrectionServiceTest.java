@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -10,8 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -58,6 +62,9 @@ class SetEquityCorrectionServiceTest {
 
   @InjectMocks
   private SetEquityCorrectionService setEquityCorrectionService;
+
+  @Captor
+  private ArgumentCaptor<Predicate<SetEquityOperation>> operationToReplaceCaptor;
 
   @Test
   void getCommittedSetEquityOperations_returnsSetEquityOperationsFromThePayload() {
@@ -119,8 +126,13 @@ class SetEquityCorrectionServiceTest {
 
     setEquityCorrectionService.commitSetEquity(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), operations);
 
-    verify(licencePositionStagedPayloadService)
-        .replaceAddChangeFor(positionStagedPayload, SetEquityOperation.class, operations);
+    verify(correctionStagedPayloadService).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(SetEquityOperation.class),
+        operationToReplaceCaptor.capture(),
+        eq(operations));
+    assertThat(operationToReplaceCaptor.getValue())
+        .accepts(setEquityOp(TRANSFER_TO_ID, 10), setEquityOp(1, 40));
   }
 
   @Test

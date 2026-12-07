@@ -529,14 +529,15 @@ public class CorrectionStagedPayloadService {
    */
   @Transactional
   public <T extends LicenceOperation> LicencePositionStagedPayload replaceAddChangeForExecutedPosition(
-      LicenceCorrection licenceCorrection,
-      LicencePosition licencePosition,
       LicencePositionStagedPayload updateStagedPayload,
       Class<T> operationType,
       Predicate<T> operationToReplace,
       List<? extends LicenceOperation> operations
   ) {
-    var liveChanges = getLiveChangesForExecutedPosition(licenceCorrection, licencePosition);
+    var liveChanges = getLiveChangesForExecutedPosition(
+        updateStagedPayload.getLicenceCorrection(),
+        updateStagedPayload.getTargetLicencePosition()
+    );
 
     return licencePositionStagedPayloadService.replaceAddChangeFor(
         updateStagedPayload,
@@ -545,6 +546,10 @@ public class CorrectionStagedPayloadService {
         operations,
         remainingChanges -> nextChangeOrderAfter(PositionChange.foldChanges(liveChanges, remainingChanges))
     );
+  }
+
+  public static <T extends LicenceOperation> Predicate<T> replaceAllOperations() {
+    return operation -> true;
   }
 
   /**

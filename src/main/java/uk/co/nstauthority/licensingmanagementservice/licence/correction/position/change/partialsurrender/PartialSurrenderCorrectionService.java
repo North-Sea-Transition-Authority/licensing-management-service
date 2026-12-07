@@ -706,11 +706,7 @@ public class PartialSurrenderCorrectionService {
       return licencePositionStagedPayloadService.save(licencePositionStagedPayload);
     }
 
-    return licencePositionStagedPayloadService.replaceAddChangeFor(
-        licencePositionStagedPayload,
-        PartialSurrenderOperation.class,
-        List.of(processedOperation)
-    );
+    return replaceStagedSurrender(licencePositionStagedPayload, List.of(processedOperation));
   }
 
   private void restageSurrender(
@@ -738,10 +734,26 @@ public class PartialSurrenderCorrectionService {
       return;
     }
 
-    licencePositionStagedPayloadService.replaceAddChangeFor(
+    replaceStagedSurrender(licencePositionStagedPayload, List.of(retainedSurrender));
+  }
+
+  private LicencePositionStagedPayload replaceStagedSurrender(
+      LicencePositionStagedPayload licencePositionStagedPayload,
+      List<PartialSurrenderOperation> operations
+  ) {
+    if (licencePositionStagedPayload.getTargetLicencePosition() != null) {
+      return correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
+          licencePositionStagedPayload,
+          PartialSurrenderOperation.class,
+          CorrectionStagedPayloadService.replaceAllOperations(),
+          operations
+      );
+    }
+
+    return licencePositionStagedPayloadService.replaceAddChangeFor(
         licencePositionStagedPayload,
         PartialSurrenderOperation.class,
-        List.of(retainedSurrender)
+        operations
     );
   }
 

@@ -36,6 +36,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferE
 import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChangeTestUtil;
@@ -75,6 +77,9 @@ class TransferEquityCorrectionServiceTest {
   @Mock
   private ChronologicalPositionService chronologicalPositionService;
 
+  @Mock
+  private LicencePositionChangeService licencePositionChangeService;
+
   @Captor
   private ArgumentCaptor<LicencePositionStagedPayload> licencePositionStagedPayloadCaptor;
 
@@ -89,7 +94,7 @@ class TransferEquityCorrectionServiceTest {
     var correctionStagedPayloadService = new CorrectionStagedPayloadService(
         licencePositionStagedPayloadRepository,
         licencePositionStagedPayloadService,
-        null,
+        licencePositionChangeService,
         null
     );
     transferEquityCorrectionService = new TransferEquityCorrectionService(
@@ -446,6 +451,31 @@ class TransferEquityCorrectionServiceTest {
     assertThat(op)
         .usingRecursiveComparison()
         .isEqualTo(transferEquityOp(1, 2, BigDecimal.valueOf(100), null));
+  }
+
+  @Test
+  void addTransferEquity_whenExecutedPositionHasLiveChangeOrderedAfterStagedChanges_thenOrdersTransferAfterLiveChange() {
+    var liveChange = LicencePositionChangeTestUtil.newBuilder()
+        .withLicencePosition(LICENCE_POSITION)
+        .withChangeOrder(2)
+        .withOperations(List.of(new SetEquityOperation(1, BigDecimal.valueOf(100))))
+        .build();
+
+    when(licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
+        LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
+        .thenReturn(Optional.empty());
+    when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
+        .thenReturn(List.of(liveChange));
+
+    transferEquityCorrectionService.addTransferEquity(
+        new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), transferForm("1", "2", "100"));
+
+    verify(licencePositionStagedPayloadRepository).save(licencePositionStagedPayloadCaptor.capture());
+    assertThat(licencePositionStagedPayloadCaptor.getValue().getPayload().changes())
+        .singleElement()
+        .usingRecursiveComparison()
+        .ignoringFields("changeId", "operations.operationId")
+        .isEqualTo(AddChange.buildOperationsChange(List.of(transferEquityOp(1, 2, BigDecimal.valueOf(100), null)), 3));
   }
 
   @Test

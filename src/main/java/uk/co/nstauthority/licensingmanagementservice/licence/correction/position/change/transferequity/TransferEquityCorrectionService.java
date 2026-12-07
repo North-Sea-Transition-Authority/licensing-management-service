@@ -245,7 +245,7 @@ public class TransferEquityCorrectionService {
         .orElseGet(() -> correctionStagedPayloadService.newUpdatePositionStagedPayload(licenceCorrection, licencePosition));
     var operations = new ArrayList<>(getCommittedTransferEquityOperations(positionStagedPayload));
     operations.add(toTransferEquityOperation(form));
-    applyTransferEquity(positionStagedPayload, operations);
+    applyTransferEquityForExecutedPosition(positionStagedPayload, operations);
   }
 
   private void setTransferEquityRetentionForExecutedPosition(
@@ -262,7 +262,7 @@ public class TransferEquityCorrectionService {
       return;
     }
     operations.set(index, withRetention(operations.get(index), retainsBeneficialInterest));
-    applyTransferEquity(positionStagedPayload, operations);
+    applyTransferEquityForExecutedPosition(positionStagedPayload, operations);
   }
 
   private void removeTransferEquityForExecutedPosition(
@@ -278,7 +278,7 @@ public class TransferEquityCorrectionService {
       return;
     }
     operations.remove(index);
-    applyTransferEquity(positionStagedPayload, operations);
+    applyTransferEquityForExecutedPosition(positionStagedPayload, operations);
   }
 
   private List<TransferEquityOperation> transferEquityOperations(List<LicencePositionChangeType> changes) {
@@ -357,5 +357,17 @@ public class TransferEquityCorrectionService {
 
     licencePositionStagedPayload.setPayload(LicencePositionPayload.withChanges(payload, changes));
     licencePositionStagedPayloadRepository.save(licencePositionStagedPayload);
+  }
+
+  private void applyTransferEquityForExecutedPosition(
+      LicencePositionStagedPayload positionStagedPayload,
+      List<TransferEquityOperation> operations
+  ) {
+    correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
+        positionStagedPayload,
+        TransferEquityOperation.class,
+        CorrectionStagedPayloadService.replaceAllOperations(),
+        operations
+    );
   }
 }

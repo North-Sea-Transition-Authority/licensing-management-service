@@ -85,8 +85,6 @@ public class SubareaChangeService {
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
     return correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
-        licenceCorrection,
-        licencePosition,
         positionStagedPayload,
         SubareaOperation.class,
         isForBlock(blockFeatureId),

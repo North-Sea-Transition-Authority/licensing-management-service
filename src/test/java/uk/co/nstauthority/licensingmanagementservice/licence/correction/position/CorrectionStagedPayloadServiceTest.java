@@ -1594,8 +1594,6 @@ class CorrectionStagedPayloadServiceTest {
         .thenReturn(List.of(liveChange));
 
     correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
-        LICENCE_CORRECTION,
-        LICENCE_POSITION,
         updateStagedPayload,
         SubareaSetEquityOperation.class,
         operationToReplace,
@@ -1632,8 +1630,6 @@ class CorrectionStagedPayloadServiceTest {
         .thenReturn(List.of(liveChange));
 
     correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
-        LICENCE_CORRECTION,
-        LICENCE_POSITION,
         updateStagedPayload,
         SubareaSetEquityOperation.class,
         operationToReplace,
@@ -1658,8 +1654,6 @@ class CorrectionStagedPayloadServiceTest {
         UUID.randomUUID(), new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"), 1, BigDecimal.valueOf(100)));
 
     correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
-        LICENCE_CORRECTION,
-        LICENCE_POSITION,
         updateStagedPayload,
         SubareaSetEquityOperation.class,
         operationToReplace,

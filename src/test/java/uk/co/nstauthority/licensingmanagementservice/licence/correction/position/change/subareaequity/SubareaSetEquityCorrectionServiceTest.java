@@ -175,8 +175,6 @@ class SubareaSetEquityCorrectionServiceTest {
     subareaSetEquityCorrectionService.commitSubareaSetEquity(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), SUBAREA_A_OPTION, operations);
 
     verify(correctionStagedPayloadService).replaceAddChangeForExecutedPosition(
-        eq(LICENCE_CORRECTION),
-        eq(LICENCE_POSITION),
         eq(positionStagedPayload),
         eq(SubareaSetEquityOperation.class),
         operationToReplaceCaptor.capture(),

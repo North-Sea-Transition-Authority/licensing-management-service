@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -123,6 +124,9 @@ class PartialSurrenderCorrectionServiceTest {
 
   @Captor
   private ArgumentCaptor<List<PartialSurrenderOperation>> partialSurrenderOperationCaptor;
+
+  @Captor
+  private ArgumentCaptor<Predicate<PartialSurrenderOperation>> operationToReplaceCaptor;
 
   @Test
   void getCommittedPartialSurrender_whenNoPartialSurrenderChange_returnsEmpty() {
@@ -315,16 +319,28 @@ class PartialSurrenderCorrectionServiceTest {
 
   @Test
   void commitPartialSurrender_whenExecutedPosition_replacesAddChangeOnTheResolvedPositionStagedPayload() {
-    var positionStagedPayload = positionStagedPayload();
+    var positionStagedPayload = executedPositionStagedPayload();
     var operation = partialSurrender(FIRST_FEATURE_ID);
     when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
-    when(licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, PartialSurrenderOperation.class, List.of(operation)))
+    when(correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        eq(List.of(operation))))
         .thenReturn(positionStagedPayload);
 
-    assertThat(partialSurrenderCorrectionService.commitPartialSurrender(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), operation))
-        .isEqualTo(positionStagedPayload);
+    var result = partialSurrenderCorrectionService.commitPartialSurrender(
+        new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION), operation);
+
+    assertThat(result).isEqualTo(positionStagedPayload);
+    verify(correctionStagedPayloadService).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        operationToReplaceCaptor.capture(),
+        eq(List.of(operation)));
+    assertThat(operationToReplaceCaptor.getValue())
+        .accepts(partialSurrender(FIRST_FEATURE_ID), partialSurrender(SECOND_FEATURE_ID));
   }
 
   @Test
@@ -351,15 +367,16 @@ class PartialSurrenderCorrectionServiceTest {
     when(licencePositionStagedPayloadService.getCommittedChangeOfType(positionStagedPayload, PartialSurrenderOperation.class))
         .thenReturn(Optional.empty());
     givenCommandJourneyCreatedFor(block, FIRST_COMMAND_JOURNEY_ID);
-    when(licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, PartialSurrenderOperation.class, List.of(expectedOperation)))
+    when(correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        eq(List.of(expectedOperation))))
         .thenReturn(committedPositionStagedPayload);
 
     var result = partialSurrenderCorrectionService.stageSingleBlockSurrender(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
 
     assertThat(result).contains(new SingleBlockSurrender(committedPositionStagedPayload, block));
-    verify(licencePositionStagedPayloadService).replaceAddChangeFor(
-        eq(positionStagedPayload), eq(PartialSurrenderOperation.class), anyList());
   }
 
   @Test
@@ -393,8 +410,11 @@ class PartialSurrenderCorrectionServiceTest {
     givenActiveFeaturesOnFirstJourney();
     when(correctionStagedPayloadService.getOrBuildUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
         .thenReturn(positionStagedPayload);
-    when(licencePositionStagedPayloadService.replaceAddChangeFor(
-        positionStagedPayload, PartialSurrenderOperation.class, List.of(expectedOperation)))
+    when(correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        eq(List.of(expectedOperation))))
         .thenReturn(positionStagedPayload);
 
     var result = partialSurrenderCorrectionService.stageSingleBlockSurrender(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
@@ -420,7 +440,8 @@ class PartialSurrenderCorrectionServiceTest {
     var result = partialSurrenderCorrectionService.stageSingleBlockSurrender(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
 
     assertThat(result).isEmpty();
-    verify(licencePositionStagedPayloadService, never()).replaceAddChangeFor(any(), any(), anyList());
+    verify(correctionStagedPayloadService, never())
+        .replaceAddChangeForExecutedPosition(any(), any(), any(), anyList());
     verifyNoInteractions(commandJourneyService);
   }
 
@@ -732,8 +753,11 @@ class PartialSurrenderCorrectionServiceTest {
 
     partialSurrenderCorrectionService.adjustPartialSurrenderBlocks(positionStagedPayload);
 
-    verify(licencePositionStagedPayloadService, never())
-        .replaceAddChangeFor(eq(positionStagedPayload), eq(PartialSurrenderOperation.class), anyList());
+    verify(correctionStagedPayloadService, never()).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        anyList());
   }
 
   @Test
@@ -750,8 +774,11 @@ class PartialSurrenderCorrectionServiceTest {
 
     partialSurrenderCorrectionService.adjustPartialSurrenderBlocks(positionStagedPayload);
 
-    verify(licencePositionStagedPayloadService, never())
-        .replaceAddChangeFor(eq(positionStagedPayload), eq(PartialSurrenderOperation.class), anyList());
+    verify(correctionStagedPayloadService, never()).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        anyList());
   }
 
   @Test
@@ -771,8 +798,12 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderDate(surrender.surrenderDate())
         .withSurrenderedFeatureIds(List.of(FIRST_FEATURE_ID))
         .build();
-    verify(licencePositionStagedPayloadService)
-        .replaceAddChangeFor(positionStagedPayload, PartialSurrenderOperation.class, List.of(expected));
+    verify(correctionStagedPayloadService).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        operationToReplaceCaptor.capture(),
+        eq(List.of(expected)));
+    assertThat(operationToReplaceCaptor.getValue()).accepts(surrender, expected);
   }
 
   @Test
@@ -803,8 +834,11 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderedFeatureIds(List.of(FIRST_FEATURE_ID))
         .withSurrenderDetails(Map.of(FIRST_FEATURE_ID, retainedSurrenderDetails))
         .build();
-    verify(licencePositionStagedPayloadService)
-        .replaceAddChangeFor(positionStagedPayload, PartialSurrenderOperation.class, List.of(expected));
+    verify(correctionStagedPayloadService).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        eq(List.of(expected)));
   }
 
 
@@ -841,8 +875,11 @@ class PartialSurrenderCorrectionServiceTest {
         .withSurrenderDate(surrender.surrenderDate())
         .withSurrenderedFeatureIds(List.of(FIRST_FEATURE_ID))
         .build();
-    verify(licencePositionStagedPayloadService, never())
-        .replaceAddChangeFor(eq(positionStagedPayload), eq(PartialSurrenderOperation.class), anyList());
+    verify(correctionStagedPayloadService, never()).replaceAddChangeForExecutedPosition(
+        eq(positionStagedPayload),
+        eq(PartialSurrenderOperation.class),
+        any(),
+        anyList());
     assertThat(positionStagedPayload.getPayload().changes())
         .containsExactly(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, expected));
   }
@@ -1506,7 +1543,8 @@ class PartialSurrenderCorrectionServiceTest {
     assertThat(positionStagedPayload.getPayload().changes())
         .containsExactly(UpdateChangeOperations.buildUpdateChange(LIVE_CHANGE_ID, expectedOperation));
     verify(licencePositionStagedPayloadService).save(positionStagedPayload);
-    verify(licencePositionStagedPayloadService, never()).replaceAddChangeFor(any(), any(), any());
+    verify(correctionStagedPayloadService, never())
+        .replaceAddChangeForExecutedPosition(any(), any(), any(), any());
   }
 
   @Test

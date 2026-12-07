@@ -105,8 +105,6 @@ class SubareaChangeServiceTest {
         .thenReturn(positionStagedPayload);
     givenCommandJourneyCreatedForSubareas(positionStagedPayload);
     when(correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
-        eq(LICENCE_CORRECTION),
-        eq(licencePosition),
         eq(positionStagedPayload),
         eq(SubareaOperation.class),
         operationToReplaceCaptor.capture(),

@@ -89,6 +89,11 @@ public class SetEquityCorrectionService {
     var positionStagedPayload = correctionStagedPayloadService
         .getOrBuildUpdatePositionStagedPayload(licenceCorrection, licencePosition);
 
-    licencePositionStagedPayloadService.replaceAddChangeFor(positionStagedPayload, SetEquityOperation.class, operations);
+    correctionStagedPayloadService.replaceAddChangeForExecutedPosition(
+        positionStagedPayload,
+        SetEquityOperation.class,
+        CorrectionStagedPayloadService.replaceAllOperations(),
+        operations
+    );
   }
 }

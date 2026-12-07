@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.caseevent;
 import jakarta.annotation.Nullable;
 import jakarta.transaction.Transactional;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -122,6 +123,26 @@ public class CaseEventService {
 
   public DecisionHistory getDecisionHistory(Application application) {
     return decisionHistoryRequestCache.getByApplicationId(application.getId());
+  }
+
+  public DspChanges getDspChangesSince(Application application, Instant since) {
+    var events = caseEventRepository.findByApplicationIdAndEventTypeInAndEventInstantAfter(
+        application.getId(),
+        CaseEventType.DSP_CHANGE_TYPES,
+        since
+    );
+
+    return new DspChanges(
+        countOfType(events, CaseEventType.DSP_CORRECTED),
+        countOfType(events, CaseEventType.DSP_ADDENDUM_UPLOADED),
+        countOfType(events, CaseEventType.DSP_ADDENDUM_CORRECTED)
+    );
+  }
+
+  private static int countOfType(List<CaseEvent> events, CaseEventType eventType) {
+    return (int) events.stream()
+        .filter(event -> event.getEventType() == eventType)
+        .count();
   }
 
   private List<CaseEvent> findCaseEvents(Application application) {

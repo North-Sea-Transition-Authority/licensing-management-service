@@ -1,5 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.caseevent;
 
+import java.util.EnumSet;
+import java.util.Set;
 import uk.co.nstauthority.licensingmanagementservice.util.enumutil.Displayable;
 
 public enum CaseEventType implements Displayable {
@@ -20,6 +22,9 @@ public enum CaseEventType implements Displayable {
   DSP_ADDENDUM_UPLOADED("DSP addendum uploaded"),
   DSP_ADDENDUM_CORRECTED("DSP addendum corrected"),
   STEWARD_ALLOCATED("Steward allocated");
+
+  public static final Set<CaseEventType> DSP_CHANGE_TYPES =
+      Set.copyOf(EnumSet.of(DSP_CORRECTED, DSP_ADDENDUM_UPLOADED, DSP_ADDENDUM_CORRECTED));
 
   private final String displayName;
 

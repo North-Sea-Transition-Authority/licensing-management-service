@@ -66,6 +66,8 @@ public class RecordOfDecisionTaskListController {
         .addObject("applicationContext",
             recordOfDecisionTaskListService.getApplicationContext(scheduleWorkProgrammeApplicationDetail))
         .addObject("viewApplicationUrl", viewApplicationUrl)
+        .addObject("dspChanges",
+            recordOfDecisionTaskListService.getDspChangesSinceDecisionStarted(scheduleWorkProgrammeApplicationDetail))
         .addObject("taskListSections",
             recordOfDecisionTaskListService.getTaskListSections(context, serviceUserDetail));
 

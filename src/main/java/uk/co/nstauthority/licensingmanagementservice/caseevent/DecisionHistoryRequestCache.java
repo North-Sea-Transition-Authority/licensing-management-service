@@ -11,17 +11,18 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.RequestScopedCache;
 public class DecisionHistoryRequestCache extends RequestScopedCache<UUID, DecisionHistory> {
 
   // DECISION_RECORDED plus every event that changes the DSP
-  private static final Set<CaseEventType> EVENT_TYPES = EnumSet.of(
-      CaseEventType.DECISION_RECORDED,
-      CaseEventType.DSP_CORRECTED,
-      CaseEventType.DSP_ADDENDUM_UPLOADED,
-      CaseEventType.DSP_ADDENDUM_CORRECTED
-  );
+  private static final Set<CaseEventType> EVENT_TYPES = eventTypes();
 
   private final CaseEventRepository caseEventRepository;
 
   public DecisionHistoryRequestCache(CaseEventRepository caseEventRepository) {
     this.caseEventRepository = caseEventRepository;
+  }
+
+  private static Set<CaseEventType> eventTypes() {
+    var eventTypes = EnumSet.copyOf(CaseEventType.DSP_CHANGE_TYPES);
+    eventTypes.add(CaseEventType.DECISION_RECORDED);
+    return eventTypes;
   }
 
   public DecisionHistory getByApplicationId(UUID applicationId) {

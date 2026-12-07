@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.DspChanges;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
@@ -38,6 +39,11 @@ public class RecordOfDecisionTaskListService {
 
   static final String SIGNED_DSP_HEADING = "Signed DSP";
   static final String DSP_ADDENDUMS_HEADING = "DSP addendums";
+  static final String DSP_CORRECTED_CHANGE = "The DSP was replaced with a corrected version.";
+  static final String ONE_DSP_ADDENDUM_ADDED_CHANGE = "1 DSP addendum was added.";
+  static final String DSP_ADDENDUMS_ADDED_CHANGE = "%d DSP addendums were added.";
+  static final String ONE_DSP_ADDENDUM_CORRECTED_CHANGE = "1 DSP addendum was corrected.";
+  static final String DSP_ADDENDUMS_CORRECTED_CHANGE = "%d DSP addendums were corrected.";
   static final String SUBMITTED_BY_USER_PURPOSE = "Fetch submitted by user for record of decision task list";
   static final String STEWARD_USER_PURPOSE = "Fetch steward user for record of decision task list";
 
@@ -104,6 +110,35 @@ public class RecordOfDecisionTaskListService {
     scheduleWorkProgrammeApplicationService.decisionRecorded(applicationDetail);
     applicationDecisionDetailService.completeDraftDecision(application);
     caseEventService.recordCaseEvent(CaseEventType.DECISION_RECORDED, application, null);
+  }
+
+  public List<String> getDspChangesSinceDecisionStarted(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+
+    return applicationDecisionDetailService.findDraftDecision(application)
+        .map(draftDecision -> caseEventService.getDspChangesSince(application, draftDecision.getCreatedDatetime()))
+        .map(RecordOfDecisionTaskListService::describeDspChanges)
+        .orElse(List.of());
+  }
+
+  private static List<String> describeDspChanges(DspChanges dspChanges) {
+    var changes = new ArrayList<String>();
+    if (dspChanges.corrections() > 0) {
+      changes.add(DSP_CORRECTED_CHANGE);
+    }
+    addCountedChange(
+        changes, dspChanges.addendumsAdded(), ONE_DSP_ADDENDUM_ADDED_CHANGE, DSP_ADDENDUMS_ADDED_CHANGE);
+    addCountedChange(
+        changes, dspChanges.addendumsCorrected(), ONE_DSP_ADDENDUM_CORRECTED_CHANGE, DSP_ADDENDUMS_CORRECTED_CHANGE);
+    return changes;
+  }
+
+  private static void addCountedChange(List<String> changes, int count, String oneMessage, String manyMessage) {
+    if (count == 1) {
+      changes.add(oneMessage);
+    } else if (count > 1) {
+      changes.add(manyMessage.formatted(count));
+    }
   }
 
   // TODO: placeholder for the signed DSP

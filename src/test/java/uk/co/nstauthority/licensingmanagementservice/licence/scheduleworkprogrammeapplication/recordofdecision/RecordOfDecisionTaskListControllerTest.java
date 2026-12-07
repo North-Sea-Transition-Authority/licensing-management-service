@@ -1,12 +1,15 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -116,18 +119,7 @@ class RecordOfDecisionTaskListControllerTest extends AbstractControllerTest {
     var applicationDetailId = UUID.randomUUID();
     var applicationDetail = buildApplicationDetail(applicationDetailId);
 
-    setupPassingInterceptors(applicationDetail);
-    when(recordOfDecisionTaskListService.getApplicationContext(applicationDetail))
-        .thenReturn(new ScheduleWorkProgrammeApplicationContext(
-            "LMS/EAA/2024/1",
-            "Carbon storage licence - CS1",
-            List.of(SummaryDataView.newBuilder().addStringValue("Submitted by", "John Smith").build())));
-    when(recordOfDecisionTaskListService.getTaskListSections(
-        any(RecordOfDecisionTaskListContext.class), any(ServiceUserDetail.class)))
-        .thenReturn(List.of(new TaskListSection("Record of decision", 10,
-            List.of(new TaskListItem("What is the decision?", TaskListLabel.NOT_COMPLETE, "#")))));
-    when(recordOfDecisionTaskListService.getSignedDspSummaryItem(applicationDetail))
-        .thenReturn(Optional.empty());
+    stubTaskListPage(applicationDetail);
 
     var workAreaUrl = ReverseRouter.route(on(WorkAreaController.class).getWorkArea(null, null));
     var viewApplicationUrl = ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
@@ -144,6 +136,42 @@ class RecordOfDecisionTaskListControllerTest extends AbstractControllerTest {
         .andExpect(model().attribute("breadcrumbs", Map.of(
             workAreaUrl, "Work area",
             viewApplicationUrl, applicationDetail.getScheduleWorkProgrammeApplication().getApplicationReference())));
+  }
+
+  @Test
+  void getTaskList_whenDspChangedSinceDecisionStarted_showsWarningAndEachChange() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId);
+
+    stubTaskListPage(applicationDetail);
+    when(recordOfDecisionTaskListService.getDspChangesSinceDecisionStarted(applicationDetail))
+        .thenReturn(List.of("The DSP was replaced with a corrected version.", "2 DSP addendums were added."));
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(RecordOfDecisionTaskListController.class)
+                .getTaskList(applicationDetailId, null, null)))
+                .with(user(USER)))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("The DSP has changed since you started recording this decision.")))
+        .andExpect(content().string(containsString("The DSP was replaced with a corrected version.")))
+        .andExpect(content().string(containsString("2 DSP addendums were added.")));
+  }
+
+  @Test
+  void getTaskList_whenDspNotChangedSinceDecisionStarted_doesNotShowWarning() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId);
+
+    stubTaskListPage(applicationDetail);
+    when(recordOfDecisionTaskListService.getDspChangesSinceDecisionStarted(applicationDetail))
+        .thenReturn(List.of());
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(RecordOfDecisionTaskListController.class)
+                .getTaskList(applicationDetailId, null, null)))
+                .with(user(USER)))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("The DSP has changed"))));
   }
 
   @Test
@@ -188,6 +216,21 @@ class RecordOfDecisionTaskListControllerTest extends AbstractControllerTest {
     verify(fileControllerHelperService).download(eq(fileId), usageCaptor.capture(), eq(USER));
     assertThat(usageCaptor.getValue().get())
         .isEqualTo(UploadDspFileUsage.addendumFromApplication(applicationDetail.getScheduleWorkProgrammeApplication()));
+  }
+
+  private void stubTaskListPage(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    setupPassingInterceptors(applicationDetail);
+    when(recordOfDecisionTaskListService.getApplicationContext(applicationDetail))
+        .thenReturn(new ScheduleWorkProgrammeApplicationContext(
+            "LMS/EAA/2024/1",
+            "Carbon storage licence - CS1",
+            List.of(SummaryDataView.newBuilder().addStringValue("Submitted by", "John Smith").build())));
+    when(recordOfDecisionTaskListService.getTaskListSections(
+        any(RecordOfDecisionTaskListContext.class), any(ServiceUserDetail.class)))
+        .thenReturn(List.of(new TaskListSection("Record of decision", 10,
+            List.of(new TaskListItem("What is the decision?", TaskListLabel.NOT_COMPLETE, "#")))));
+    when(recordOfDecisionTaskListService.getSignedDspSummaryItem(applicationDetail))
+        .thenReturn(Optional.empty());
   }
 
   private ScheduleWorkProgrammeApplicationDetail buildApplicationDetail(UUID applicationDetailId) {

@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.caseevent;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -15,5 +16,11 @@ public interface CaseEventRepository extends JpaRepository<CaseEvent, UUID>, Not
   List<CaseEvent> findByApplicationIdAndEventTypeInOrderByEventInstantDesc(
       UUID applicationId,
       Collection<CaseEventType> eventTypes
+  );
+
+  List<CaseEvent> findByApplicationIdAndEventTypeInAndEventInstantAfter(
+      UUID applicationId,
+      Collection<CaseEventType> eventTypes,
+      Instant after
   );
 }

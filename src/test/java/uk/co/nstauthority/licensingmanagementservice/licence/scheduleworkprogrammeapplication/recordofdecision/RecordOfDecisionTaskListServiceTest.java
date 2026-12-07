@@ -10,15 +10,20 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.DspChanges;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
@@ -142,6 +147,55 @@ class RecordOfDecisionTaskListServiceTest {
         CaseEventType.DECISION_RECORDED,
         application,
         null
+    );
+  }
+
+  @Test
+  void getDspChangesSinceDecisionStarted_whenNoDraftDecision_returnsEmpty() {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    when(applicationDecisionDetailService.findDraftDecision(application)).thenReturn(Optional.empty());
+
+    var result = recordOfDecisionTaskListService.getDspChangesSinceDecisionStarted(applicationDetail);
+
+    assertThat(result).isEmpty();
+    verifyNoInteractions(caseEventService);
+  }
+
+  @ParameterizedTest
+  @MethodSource("dspChanges")
+  void getDspChangesSinceDecisionStarted_describesChangesSinceDraftWasCreated(
+      DspChanges dspChanges,
+      List<String> expectedChanges
+  ) {
+    var application = applicationDetail.getScheduleWorkProgrammeApplication();
+    var decisionStarted = Instant.parse("2026-11-20T09:30:00Z");
+    var draftDecision = new ApplicationDecisionDetail(UUID.randomUUID());
+    draftDecision.setCreatedDatetime(decisionStarted);
+    when(applicationDecisionDetailService.findDraftDecision(application)).thenReturn(Optional.of(draftDecision));
+    when(caseEventService.getDspChangesSince(application, decisionStarted)).thenReturn(dspChanges);
+
+    var result = recordOfDecisionTaskListService.getDspChangesSinceDecisionStarted(applicationDetail);
+
+    assertThat(result).isEqualTo(expectedChanges);
+  }
+
+  private static Stream<Arguments> dspChanges() {
+    return Stream.of(
+        Arguments.of(new DspChanges(0, 0, 0), List.of()),
+        Arguments.of(new DspChanges(1, 0, 0), List.of("The DSP was replaced with a corrected version.")),
+        Arguments.of(new DspChanges(3, 0, 0), List.of("The DSP was replaced with a corrected version.")),
+        Arguments.of(new DspChanges(0, 1, 0), List.of("1 DSP addendum was added.")),
+        Arguments.of(new DspChanges(0, 2, 0), List.of("2 DSP addendums were added.")),
+        Arguments.of(new DspChanges(0, 0, 1), List.of("1 DSP addendum was corrected.")),
+        Arguments.of(new DspChanges(0, 0, 2), List.of("2 DSP addendums were corrected.")),
+        Arguments.of(
+            new DspChanges(1, 2, 1),
+            List.of(
+                "The DSP was replaced with a corrected version.",
+                "2 DSP addendums were added.",
+                "1 DSP addendum was corrected."
+            )
+        )
     );
   }
 

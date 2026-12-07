@@ -484,6 +484,28 @@ class CaseEventServiceTest {
     assertThat(caseEventService.isFileOnApplicationEvent(fileId, application)).isTrue();
   }
 
+  @Test
+  void getDspChangesSince_countsEachKindOfDspChangeSinceInstant() {
+    var since = NOW.minusSeconds(60);
+    when(caseEventRepository.findByApplicationIdAndEventTypeInAndEventInstantAfter(
+        APPLICATION_ID,
+        CaseEventType.DSP_CHANGE_TYPES,
+        since
+    )).thenReturn(List.of(
+        dspEvent(CaseEventType.DSP_CORRECTED),
+        dspEvent(CaseEventType.DSP_ADDENDUM_UPLOADED),
+        dspEvent(CaseEventType.DSP_CORRECTED),
+        dspEvent(CaseEventType.DSP_ADDENDUM_UPLOADED),
+        dspEvent(CaseEventType.DSP_ADDENDUM_UPLOADED),
+        dspEvent(CaseEventType.DSP_ADDENDUM_CORRECTED),
+        dspEvent(CaseEventType.DSP_ADDENDUM_CORRECTED)
+    ));
+
+    var result = caseEventService.getDspChangesSince(application, since);
+
+    assertThat(result).isEqualTo(new DspChanges(2, 3, 2));
+  }
+
   private void stubCaseManagerUser() {
     var caseManager = EnergyPortalUserTestUtil.newBuilder()
         .withWebUserAccountId(10L)
@@ -495,6 +517,10 @@ class CaseEventServiceTest {
         List.of(WebUserAccountId.from(10L)),
         CaseEventService.CASE_EVENT_USER_PURPOSE))
         .thenReturn(Map.of(WebUserAccountId.from(10L), caseManager));
+  }
+
+  private CaseEvent dspEvent(CaseEventType eventType) {
+    return new CaseEvent(APPLICATION_ID, eventType, NOW, CaseEventUser.system(), null);
   }
 
   private CaseEvent expectedCaseEvent(CaseEventUser user) {

@@ -17,6 +17,7 @@ import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailReci
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.ApplicationWithdrawnPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentItemType;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
@@ -255,6 +256,12 @@ public class LicenceContinuationService {
     );
     licenceContinuationApplicationDetail.setStatus(ApplicationStatus.ISSUE_DECISION);
     licenceContinuationApplicationDetailRepository.save(licenceContinuationApplicationDetail);
+
+    caseEventService.recordCaseEvent(
+        CaseEventType.CONTINUATION_CONFIRMED,
+        licenceContinuationApplicationDetail.getLicenceContinuationApplication(),
+        null
+    );
   }
 
   // The first submission gets a new reference. Resubmitting an update keeps it and only changes the version suffix.
@@ -346,6 +353,12 @@ public class LicenceContinuationService {
     application.setWithdrawnDatetime(Instant.now(clock));
     licenceContinuationApplicationRepository.save(application);
 
+    caseEventService.recordCaseEvent(
+        CaseEventType.APPLICATION_WITHDRAWN,
+        application,
+        new ApplicationWithdrawnPayload(withdrawalReason)
+    );
+
     var orgGroupId = getOrgGroupIdForContinuationApplication(licenceContinuationApplicationDetail);
 
     var submitters = industryTeamService.getSubmitterDetails(orgGroupId);
@@ -371,6 +384,8 @@ public class LicenceContinuationService {
 
     continuationApplicationDetail.setStatus(ApplicationStatus.COMPLETE);
     licenceContinuationApplicationDetailRepository.save(continuationApplicationDetail);
+
+    caseEventService.recordCaseEvent(CaseEventType.CONTINUATION_ISSUED, application, null);
 
     clearDownWorkAreaLogService.clearDownAllViewsFor(
         continuationApplicationDetail.getId(),

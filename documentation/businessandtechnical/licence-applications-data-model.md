@@ -330,6 +330,19 @@ An extension and amendment application therefore terminates at `ISSUE_DECISION` 
 read the absence of `COMPLETE` rows on that side as a data problem, and do not build a
 "completed applications" report that assumes both families reach the same terminal state.
 
+Each continuation status change after submission also records a case event against the
+application, attributed to the user who made it:
+
+| Continuation step | Status set | `case_events.event_type` | Payload |
+|---|---|---|---|
+| Continuation confirmed | `ISSUE_DECISION` | `CONTINUATION_CONFIRMED` | none |
+| Continuation letter issued | `COMPLETE` | `CONTINUATION_ISSUED` | none |
+| Application withdrawn | `WITHDRAWN` | `APPLICATION_WITHDRAWN` | JSON with `type` `application-withdrawn` and `withdrawalReason`, shown on the case event card as "Withdrawal reason" |
+
+A continuation confirmed, issued or withdrawn before these events were added has no event for
+that step, so use `application_details.status` and `applications.withdrawn_datetime`, not the
+case events, to find when it happened.
+
 `DELETED` rows are abandoned drafts that were never submitted. Exclude them from reporting;
 they are dead weight, not history.
 

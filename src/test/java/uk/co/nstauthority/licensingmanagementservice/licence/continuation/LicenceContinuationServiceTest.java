@@ -38,6 +38,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.ApplicationWithdrawnPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
@@ -422,6 +423,11 @@ class LicenceContinuationServiceTest {
     licenceContinuationService.confirmContinuationChangeStatus(licenceContinuationApplicationDetail);
     verify(applicationLetterService).createDocumentInstance(licenceContinuationApplicationDetail.getLicenceContinuationApplication());
     assertThat(licenceContinuationApplicationDetail.getStatus()).isEqualTo(ApplicationStatus.ISSUE_DECISION);
+    verify(caseEventService).recordCaseEvent(
+        CaseEventType.CONTINUATION_CONFIRMED,
+        licenceContinuationApplicationDetail.getLicenceContinuationApplication(),
+        null
+    );
   }
 
   @Test
@@ -473,6 +479,12 @@ class LicenceContinuationServiceTest {
     verify(licenceContinuationApplicationRepository).save(continuationApplication);
     assertThat(continuationApplication.getWithdrawalReason()).isEqualTo(reason);
     assertThat(continuationApplication.getWithdrawnDatetime()).isEqualTo(FIXED_INSTANT);
+
+    verify(caseEventService).recordCaseEvent(
+        CaseEventType.APPLICATION_WITHDRAWN,
+        continuationApplication,
+        new ApplicationWithdrawnPayload(reason)
+    );
 
     verify(applicationWithdrawService).sendApplicationWithdrawnEmails(
         reason,
@@ -529,7 +541,7 @@ class LicenceContinuationServiceTest {
   }
 
   @Test
-  void issueContinuationLetter_updatesStatusSavesAndSendsEmails() {
+  void issueContinuationLetter_updatesStatusSavesRecordsCaseEventAndSendsEmails() {
     UUID appId = UUID.randomUUID();
     when(application.getId()).thenReturn(appId);
 
@@ -554,6 +566,7 @@ class LicenceContinuationServiceTest {
         licenceContinuationApplicationDetail.getId(),
         WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION
     );
+    verify(caseEventService).recordCaseEvent(CaseEventType.CONTINUATION_ISSUED, application, null);
     verify(organisationUnitQueryService).findOrganisationGroupIdByUnitId(orgUnitId);
     verify(industryTeamService).getSubmitterDetails(orgGroupId);
   }

@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteForm;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteService;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.ApplicationWithdrawnPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseAllocationPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseEventPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseNotePayload;
@@ -219,6 +220,7 @@ class CaseEventIntegrationTest {
         Arguments.of(CaseEventType.STEWARD_ALLOCATED, new CaseAllocationPayload(123L)),
         Arguments.of(CaseEventType.APPLICATION_UPDATE_REQUESTED, new CaseUpdateRequestPayload(LocalDate.of(2026, Month.DECEMBER, 1), "Further information is needed")),
         Arguments.of(CaseEventType.FURTHER_INFORMATION_REQUESTED, new FurtherInformationRequestedPayload(LocalDate.of(2026, Month.DECEMBER, 1), "More detail is needed")),
+        Arguments.of(CaseEventType.APPLICATION_WITHDRAWN, new ApplicationWithdrawnPayload("No longer needed")),
         Arguments.of(CaseEventType.APPLICATION_UPDATE_SUBMITTED, new CaseUpdateSubmittedPayload(2)),
         Arguments.of(CaseEventType.DSP_UPLOADED, new DspUploadedPayload(List.of(UUID.randomUUID(), UUID.randomUUID()))),
         Arguments.of(CaseEventType.DSP_CORRECTED, new DspCorrectedPayload(List.of(UUID.randomUUID()), List.of(UUID.randomUUID()))),

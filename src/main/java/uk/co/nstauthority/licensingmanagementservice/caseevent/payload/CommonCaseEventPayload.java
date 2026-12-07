@@ -7,12 +7,14 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
     @JsonSubTypes.Type(value = CaseAllocationPayload.class, name = "case-allocation"),
     @JsonSubTypes.Type(value = CaseUpdateRequestPayload.class, name = "case-update-request"),
     @JsonSubTypes.Type(value = CaseUpdateSubmittedPayload.class, name = "case-update-submitted"),
-    @JsonSubTypes.Type(value = FurtherInformationRequestedPayload.class, name = "further-information-requested")
+    @JsonSubTypes.Type(value = FurtherInformationRequestedPayload.class, name = "further-information-requested"),
+    @JsonSubTypes.Type(value = ApplicationWithdrawnPayload.class, name = "application-withdrawn")
 })
 public sealed interface CommonCaseEventPayload extends CaseEventPayload permits
     CaseNotePayload,
     CaseAllocationPayload,
     CaseUpdateRequestPayload,
     CaseUpdateSubmittedPayload,
-    FurtherInformationRequestedPayload {
+    FurtherInformationRequestedPayload,
+    ApplicationWithdrawnPayload {
 }

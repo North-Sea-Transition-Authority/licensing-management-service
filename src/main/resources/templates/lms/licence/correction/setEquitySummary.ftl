@@ -5,6 +5,7 @@
   pageHeading=pageTitle
   caption=pageCaption
   backLinkUrl=springUrl(backLinkUrl)
+  pageSize=PageSize.FULL_COLUMN
 >
     <#if setEquityViews?size == 0>
         <@fdsSummaryList.summaryListCard headingText="Organisations" summaryListId="set-organisations">
@@ -14,10 +15,10 @@
     <#else>
         <#list setEquityViews as view>
             <@fdsSummaryList.summaryListCard headingText=view.organisationName() summaryListId="set-organisations-${view?index}">
-              <table class="govuk-table govuk-!-margin-bottom-0">
+              <table class="govuk-table lms-table--fixed govuk-!-margin-bottom-0">
                 <thead class="govuk-table__head">
                 <tr class="govuk-table__row">
-                  <th scope="col" class="govuk-table__header">Organisation</th>
+                  <th scope="col" class="govuk-table__header govuk-!-width-one-half">Organisation</th>
                   <th scope="col" class="govuk-table__header govuk-table__header--numeric">Equity</th>
                   <th scope="col" class="govuk-table__header"><span class="govuk-visually-hidden">Actions</span></th>
                 </tr>

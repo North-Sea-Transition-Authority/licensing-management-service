@@ -1,0 +1,4 @@
+// Sizes columns from the header widths rather than the content, so tables in separate summary cards line up
+.lms-table--fixed {
+  table-layout: fixed;
+}

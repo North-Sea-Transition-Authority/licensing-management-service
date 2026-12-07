@@ -17,11 +17,11 @@
             <#assign withdrawingContext = "whether ${view.transferFromOrganisationName()} is withdrawing for the equity transfer to ${view.transferToOrganisationName()}"/>
             <#assign transferContext = "the equity transfer from ${view.transferFromOrganisationName()} to ${view.transferToOrganisationName()}"/>
             <@fdsSummaryList.summaryListCard headingText="Transfer ${view?index + 1}" summaryListId="transfer-${view?index}">
-              <table class="govuk-table govuk-!-margin-bottom-0">
+              <table class="govuk-table lms-table--fixed govuk-!-margin-bottom-0">
                 <thead class="govuk-table__head">
                 <tr class="govuk-table__row">
-                  <th scope="col" class="govuk-table__header">From</th>
-                  <th scope="col" class="govuk-table__header">To</th>
+                  <th scope="col" class="govuk-table__header govuk-!-width-one-quarter">From</th>
+                  <th scope="col" class="govuk-table__header govuk-!-width-one-quarter">To</th>
                   <th scope="col" class="govuk-table__header govuk-table__header--numeric">Equity</th>
                   <th scope="col" class="govuk-table__header">Withdrawing?</th>
                   <th scope="col" class="govuk-table__header"><span class="govuk-visually-hidden">Actions</span></th>

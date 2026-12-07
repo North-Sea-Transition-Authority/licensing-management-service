@@ -121,6 +121,29 @@ class OrganisationUnitQueryServiceTest {
   }
 
   @Test
+  void searchOrganisationUnitsWithRegisteredNumber() {
+    var organisationUnit = new OrganisationUnit();
+    organisationUnit.setOrganisationUnitId(1);
+    organisationUnit.setName("org name");
+
+    var duplicateOrganisationUnit = new OrganisationUnit();
+    duplicateOrganisationUnit.setOrganisationUnitId(2);
+    duplicateOrganisationUnit.setName("org name duplicate");
+    duplicateOrganisationUnit.setIsDuplicate(true);
+
+    when(organisationApi.searchOrganisationUnits(
+        null,
+        "00305943",
+        ORGANISATION_UNITS_PROJECTION_ROOT,
+        new RequestPurpose("Search organisation units by registered number")
+    )).thenReturn(List.of(organisationUnit, duplicateOrganisationUnit));
+
+    var result = organisationUnitQueryService.searchOrganisationUnitsWithRegisteredNumber("00305943");
+
+    assertThat(result).containsExactly(new OrganisationUnitJson(1, "org name"));
+  }
+
+  @Test
   void searchOrganisationUnitsWithNameCompareToList_includeFromList() {
     var organisationUnit = new OrganisationUnit();
     organisationUnit.setOrganisationUnitId(1);

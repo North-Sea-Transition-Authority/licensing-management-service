@@ -88,6 +88,8 @@ dependencies {
 	// Reads the PEARS licence operation history, which arrives as one XML document per licence.
 	// Kept off the HTTP message converters by WebMvcConfiguration.extendMessageConverters.
 	implementation 'tools.jackson.dataformat:jackson-dataformat-xml'
+	// Reads the interim carbon storage spreadsheet exports uploaded to the CS licence import.
+	implementation 'org.apache.commons:commons-csv:1.14.1'
 	implementation 'org.apache.commons:commons-collections4:4.4'
 	implementation 'org.apache.commons:commons-lang3:3.18.0'
 	implementation 'org.apache.commons:commons-text:1.13.0'

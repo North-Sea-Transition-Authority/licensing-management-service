@@ -24,7 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.correlationid.CorrelationId
 public class OrganisationUnitQueryService {
 
   public static final OrganisationUnitsProjectionRoot ORGANISATION_UNITS_PROJECTION_ROOT
-      = new OrganisationUnitsProjectionRoot().organisationUnitId().name().registeredNumber();
+      = new OrganisationUnitsProjectionRoot().organisationUnitId().name().registeredNumber().isDuplicate();
 
   public static final OrganisationUnitProjectionRoot ORGANISATION_UNIT_GROUPS_PROJECTION_ROOT
       = new OrganisationUnitProjectionRoot().isDuplicate().organisationUnitId().organisationGroups().organisationGroupId().root();
@@ -209,6 +209,23 @@ public class OrganisationUnitQueryService {
         .filter(unit -> !BooleanUtils.isTrue(unit.getIsDuplicate()))
         .map(OrganisationUnitJson::from)
         .sorted(Comparator.comparing(OrganisationUnitJson::name))
+        .toList();
+  }
+
+  /**
+   * The organisation units registered under a Companies House number, leaving out any the Energy Portal has marked as
+   * a duplicate of another.
+   */
+  public List<OrganisationUnitJson> searchOrganisationUnitsWithRegisteredNumber(String registeredNumber) {
+    return organisationApi.searchOrganisationUnits(
+        null,
+        registeredNumber,
+        ORGANISATION_UNITS_PROJECTION_ROOT,
+        new RequestPurpose("Search organisation units by registered number")
+    )
+        .stream()
+        .filter(unit -> !BooleanUtils.isTrue(unit.getIsDuplicate()))
+        .map(OrganisationUnitJson::from)
         .toList();
   }
 

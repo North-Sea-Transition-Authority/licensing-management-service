@@ -38,6 +38,10 @@ public class LicenceService {
     return licenceRepository.findByLicenceReference(licenceReference);
   }
 
+  public List<Licence> getLicencesByReference(Collection<String> licenceReferences) {
+    return licenceRepository.findAllByLicenceReferenceIn(licenceReferences);
+  }
+
   public Licence findByLicenceReferenceOrThrow(String licenceReference) {
     return findLicenceByReference(licenceReference)
         .orElseThrow(() -> new LmsEntityNotFoundException("Could not find licence with ref: %s".formatted(licenceReference)));
@@ -67,6 +71,7 @@ public class LicenceService {
         .map(Licence::getLicenceReference)
         .collect(Collectors.toSet());
   }
+
   // Generate the next licence id. If there are none, start at 10000 to leave a buffer for pears managed licence ids.
   // We are manually generating ids because @GeneratedValue prevents saving fixed ids which we need to do to when
   // pulling licence data from pears to preserve pears licence ids.

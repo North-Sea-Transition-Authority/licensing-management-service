@@ -56,3 +56,5 @@ node_modules
 
 application-local.properties
 /.mcp.json
+
+.migration-source

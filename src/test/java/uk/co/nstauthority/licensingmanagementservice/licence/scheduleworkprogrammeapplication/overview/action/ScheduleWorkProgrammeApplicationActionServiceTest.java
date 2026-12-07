@@ -986,6 +986,32 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
     return applicationDetail;
   }
 
+  @Test
+  void getAvailableUserActionItems_sendBackToIssueDecision_availableWhenDecisionRecordedAndDspUnchanged() {
+    var applicationDetail = dspUploadedApplicationForCaseManager(new DecisionHistory(true, false));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.SEND_BACK_TO_ISSUE_DECISION.toActionItemView(applicationDetail, false));
+  }
+
+  @Test
+  void getAvailableUserActionItems_sendBackToIssueDecision_notAvailableWhenNoDecisionWasRecorded() {
+    var applicationDetail = dspUploadedApplicationForCaseManager(new DecisionHistory(false, false));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.SEND_BACK_TO_ISSUE_DECISION.getDisplayName());
+  }
+
+  @Test
+  void getAvailableUserActionItems_sendBackToIssueDecision_notAvailableWhenDspChangedSinceDecision() {
+    var applicationDetail = dspUploadedApplicationForCaseManager(new DecisionHistory(true, true));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .extracting(ActionItemView::displayName)
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.SEND_BACK_TO_ISSUE_DECISION.getDisplayName());
+  }
+
   private TeamRole stewardTeamRole() {
     return TeamRoleTestUtil.newBuilder()
         .withRole(Role.STEWARD_OFFSHORE)

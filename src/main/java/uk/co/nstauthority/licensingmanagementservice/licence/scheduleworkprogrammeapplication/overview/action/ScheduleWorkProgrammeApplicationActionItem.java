@@ -13,7 +13,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.casenot
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.sendback.SendBackToRecordDecisionController;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.sendback.SendBackDecisionController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.steward.AllocateStewardController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.uploaddsp.UploadDspController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.CorrectRecordOfDecisionController;
@@ -33,7 +33,8 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
   SEND_BACK_TO_RECORD_DECISION(
       "Send back to record decision",
       20,
-          detail -> ReverseRouter.route(on(SendBackToRecordDecisionController.class).render(detail.getId(), null))
+          detail -> ReverseRouter.route(on(SendBackDecisionController.class)
+              .renderSendBackToRecordDecision(detail.getId(), null))
   ),
   ALLOCATE_STEWARD(
       "Allocate steward",
@@ -76,6 +77,12 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
           detail -> ReverseRouter.route(on(AddCaseNoteController.class)
               .render(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, detail.getId())),
       CommonApplicationAction.ADD_CASE_NOTE
+  ),
+  SEND_BACK_TO_ISSUE_DECISION(
+      "Send back to issue decision",
+      45,
+          detail -> ReverseRouter.route(on(SendBackDecisionController.class)
+              .renderSendBackToIssueDecision(detail.getId(), null))
   );
 
   private final String displayName;

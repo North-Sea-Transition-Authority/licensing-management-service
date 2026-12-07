@@ -15,7 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 
 @ExtendWith(MockitoExtension.class)
-class SendBackServiceTest {
+class SendBackDecisionServiceTest {
 
   @Mock
   private ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
@@ -24,7 +24,7 @@ class SendBackServiceTest {
   private CaseEventService caseEventService;
 
   @InjectMocks
-  private SendBackService sendBackService;
+  private SendBackDecisionService sendBackDecisionService;
 
   @Test
   void sendBackToRecordDecision() {
@@ -32,12 +32,29 @@ class SendBackServiceTest {
         .withStatus(ApplicationStatus.ISSUE_DECISION)
         .build();
 
-    sendBackService.sendBackToRecordDecision(applicationDetail);
+    sendBackDecisionService.sendBackToRecordDecision(applicationDetail);
 
     assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.DSP_UPLOADED);
     verify(detailRepository).save(applicationDetail);
     verify(caseEventService).recordCaseEvent(
         CaseEventType.DECISION_SENT_BACK_TO_RECORD,
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        null
+    );
+  }
+
+  @Test
+  void sendBackToIssueDecision() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withStatus(ApplicationStatus.DSP_UPLOADED)
+        .build();
+
+    sendBackDecisionService.sendBackToIssueDecision(applicationDetail);
+
+    assertThat(applicationDetail.getStatus()).isEqualTo(ApplicationStatus.ISSUE_DECISION);
+    verify(detailRepository).save(applicationDetail);
+    verify(caseEventService).recordCaseEvent(
+        CaseEventType.DECISION_SENT_BACK_TO_ISSUE,
         applicationDetail.getScheduleWorkProgrammeApplication(),
         null
     );

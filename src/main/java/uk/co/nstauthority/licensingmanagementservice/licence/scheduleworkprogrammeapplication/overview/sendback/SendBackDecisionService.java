@@ -9,12 +9,12 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 
 @Service
-public class SendBackService {
+public class SendBackDecisionService {
 
   private final ScheduleWorkProgrammeApplicationDetailRepository detailRepository;
   private final CaseEventService caseEventService;
 
-  public SendBackService(
+  public SendBackDecisionService(
       ScheduleWorkProgrammeApplicationDetailRepository detailRepository,
       CaseEventService caseEventService
   ) {
@@ -24,12 +24,21 @@ public class SendBackService {
 
   @Transactional
   public void sendBackToRecordDecision(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
-    applicationDetail.setStatus(ApplicationStatus.DSP_UPLOADED);
+    changeStatus(applicationDetail, ApplicationStatus.DSP_UPLOADED, CaseEventType.DECISION_SENT_BACK_TO_RECORD);
+  }
+
+  @Transactional
+  public void sendBackToIssueDecision(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    changeStatus(applicationDetail, ApplicationStatus.ISSUE_DECISION, CaseEventType.DECISION_SENT_BACK_TO_ISSUE);
+  }
+
+  private void changeStatus(
+      ScheduleWorkProgrammeApplicationDetail applicationDetail,
+      ApplicationStatus newStatus,
+      CaseEventType eventType
+  ) {
+    applicationDetail.setStatus(newStatus);
     detailRepository.save(applicationDetail);
-    caseEventService.recordCaseEvent(
-        CaseEventType.DECISION_SENT_BACK_TO_RECORD,
-        applicationDetail.getScheduleWorkProgrammeApplication(),
-        null
-    );
+    caseEventService.recordCaseEvent(eventType, applicationDetail.getScheduleWorkProgrammeApplication(), null);
   }
 }

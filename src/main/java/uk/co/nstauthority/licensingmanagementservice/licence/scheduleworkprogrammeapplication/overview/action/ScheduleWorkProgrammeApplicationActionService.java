@@ -83,6 +83,12 @@ public class ScheduleWorkProgrammeApplicationActionService {
           .requiresAnyRoleFrom(detail -> StreamUtil.toSet(decisionIssuerRole(detail)))
           .isPrimaryButton(false)
           .allowWhenDraftUpdateOpen(false)
+        .registerAction(ScheduleWorkProgrammeApplicationActionItem.SEND_BACK_TO_ISSUE_DECISION)
+          .requiresAnyStatusFrom(ApplicationStatus.DSP_UPLOADED)
+          .requiresAnyRoleFrom(detail -> StreamUtil.toSet(caseManagerRole(detail)))
+          .onlyWhen(this::decisionRecordedAndDspUnchanged)
+          .isPrimaryButton(false)
+          .allowWhenDraftUpdateOpen(false)
         .registerAction(ScheduleWorkProgrammeApplicationActionItem.ALLOCATE_STEWARD)
           .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
           .requiresAnyRoleFrom(detail -> StreamUtil.toSet(stewardRole(detail), caseManagerRole(detail)))
@@ -198,6 +204,11 @@ public class ScheduleWorkProgrammeApplicationActionService {
             || !hasOpenFurtherInformationRequest.get())
         .filter(action -> actionsToAvailabilityPredicates.getOrDefault(action, detail -> true).test(applicationDetail))
         .collect(Collectors.toCollection(() -> EnumSet.noneOf(ScheduleWorkProgrammeApplicationActionItem.class)));
+  }
+
+  // Correcting starts DRAFT_DECISION, so DSP_UPLOADED with a recorded decision means the issuer sent it back
+  private boolean decisionRecordedAndDspUnchanged(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    return decisionWasRecorded(applicationDetail) && !decisionHistory(applicationDetail).dspChangedSinceDecisionRecorded();
   }
 
   // After a send back the case manager corrects the recorded decision instead of recording a new one

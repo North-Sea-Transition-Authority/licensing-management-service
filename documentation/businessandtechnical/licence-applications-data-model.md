@@ -258,6 +258,7 @@ types:
                   │ submit the recorded decision
                   ▼
             ISSUE_DECISION ──── send back to record decision ────► DSP_UPLOADED
+                  │         ◄─── send back to issue decision ─────
                   │               (extension and amendment only)
                   │ issue letter
                   ▼
@@ -268,7 +269,11 @@ types:
 can be sent back by the decision issuer, which moves the same row to `DSP_UPLOADED` so the case
 manager can record the decision again. A "Decision sent back to record decision" case event
 (`case_events.event_type = 'DECISION_SENT_BACK_TO_RECORD'`) is recorded against the application,
-attributed to the decision issuer, with no payload. The move does not change `decision_date`, the
+attributed to the decision issuer, with no payload. If that was a mistake, the case manager can send the
+application back the other way while it is still in that state: from `DSP_UPLOADED` to `ISSUE_DECISION`,
+which records a "Decision sent back to issue decision" case event
+(`case_events.event_type = 'DECISION_SENT_BACK_TO_ISSUE'`), attributed to the case manager, with no payload. It is
+only available while a decision is recorded and the DSP has not changed since. Neither move changes `decision_date`, the
 DSP files or any `application_decision_details` row. The case manager then corrects the recorded
 decision rather than recording a new one, which moves the same row to `DRAFT_DECISION` and
 writes the next decision version (see `application-decisions-data-model.md`); the recorded
@@ -316,7 +321,7 @@ it replaced, so a corrected addendum keeps its number.
 | `SUBMITTED` | yes | yes |
 | `DSP_UPLOADED` | yes — set when the signed DSP is uploaded, and again when the decision issuer sends the application back | **never set** |
 | `DRAFT_DECISION` | yes — set on the latest non-`DELETED` application version when a regulator starts recording the decision | **never set** |
-| `ISSUE_DECISION` | yes — set when the recorded decision is submitted | yes — set when the decision is confirmed, straight from `SUBMITTED` |
+| `ISSUE_DECISION` | yes — set when the recorded decision is submitted, and again when the case manager sends a sent-back application back to the decision issuer | yes — set when the decision is confirmed, straight from `SUBMITTED` |
 | `COMPLETE` | **never set** | yes — set when the continuation letter is issued |
 | `WITHDRAWN` | **never set** | yes |
 | `DELETED` | yes | yes |

@@ -96,8 +96,7 @@ public class FeatureService {
 
   @Transactional
   public void deleteAll() {
-    featureRepository.deleteAllByParentFeatureIsNotNull();
-    featureRepository.deleteAll();
+    featureRepository.deleteAllInBulk();
   }
 
   /**

@@ -270,6 +270,7 @@ class LineServiceTest {
   @Test
   void deleteAll() {
     lineService.deleteAll();
-    verify(lineRepository).deleteAll();
+
+    verify(lineRepository).deleteAllInBulk();
   }
 }

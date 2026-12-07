@@ -54,25 +54,30 @@ public class MigrationValidationService {
         })
         .collect(Collectors.groupingBy(Feature::getParentFeature));
 
-    Map<UUID, EntityBackedFeature> entityBackedParentsById = featureService.getEntityBackedFeatures(
-            parentToChildFeatures.keySet()
-        )
-        .stream()
-        .collect(Collectors.toMap(parent -> parent.feature().getId(), Function.identity()));
+    var parentBatches = MigrationBatchUtil.partition(
+        List.copyOf(parentToChildFeatures.keySet()),
+        MigrationBatchUtil.BATCH_SIZE
+    );
 
-    for (var entry : parentToChildFeatures.entrySet()) {
-      var parentFeature = entityBackedParentsById.get(entry.getKey().getId());
+    for (var parentBatch : parentBatches) {
+      Map<UUID, EntityBackedFeature> entityBackedParentsById = featureService.getEntityBackedFeatures(parentBatch)
+          .stream()
+          .collect(Collectors.toMap(parent -> parent.feature().getId(), Function.identity()));
 
-      for (var childFeature : featureService.getEntityBackedFeatures(entry.getValue())) {
-        var response = grpcClientService.validateBlockAndSubarea(childFeature, parentFeature);
-        if (!response.getIsValid()) {
-          LOGGER.error("Validation error: {} Child Feature: {} Parent Feature: {}",
-              response.getMessage(),
-              childFeature.feature().getLegacyId(),
-              entry.getKey().getLegacyId()
-          );
-        } else {
-          LOGGER.info("Child {} passed validation checks", childFeature.feature().getLegacyId());
+      for (var parent : parentBatch) {
+        var parentFeature = entityBackedParentsById.get(parent.getId());
+
+        for (var childFeature : featureService.getEntityBackedFeatures(parentToChildFeatures.get(parent))) {
+          var response = grpcClientService.validateBlockAndSubarea(childFeature, parentFeature);
+          if (!response.getIsValid()) {
+            LOGGER.error("Validation error: {} Child Feature: {} Parent Feature: {}",
+                response.getMessage(),
+                childFeature.feature().getLegacyId(),
+                parent.getLegacyId()
+            );
+          } else {
+            LOGGER.info("Child {} passed validation checks", childFeature.feature().getLegacyId());
+          }
         }
       }
     }
@@ -83,9 +88,18 @@ public class MigrationValidationService {
    * retention area's geodesic lines overlap it's linked licence block geodesic lines.
    */
   public void validateRetentionArea() {
-    var retentionAreas = featureService.getEntityBackedFeatures(
-        featureService.findAllByAttribute(LAYER_ATTRIBUTE, Layer.RETENTION_AREAS.name())
+    var retentionAreaBatches = MigrationBatchUtil.partition(
+        featureService.findAllByAttribute(LAYER_ATTRIBUTE, Layer.RETENTION_AREAS.name()),
+        MigrationBatchUtil.BATCH_SIZE
     );
+
+    for (var retentionAreaBatch : retentionAreaBatches) {
+      validateRetentionAreas(retentionAreaBatch);
+    }
+  }
+
+  private void validateRetentionAreas(List<Feature> retentionAreaFeatures) {
+    var retentionAreas = featureService.getEntityBackedFeatures(retentionAreaFeatures);
 
     Map<Integer, EntityBackedFeature> retentionAreasByLegacyId = retentionAreas.stream()
         .collect(Collectors.toMap(entityBackedFeature -> entityBackedFeature.feature().getLegacyId(), Function.identity()));
@@ -143,37 +157,40 @@ public class MigrationValidationService {
         .filter(subarea -> subarea.getParentFeature() != null)
         .collect(Collectors.groupingBy(subarea -> subarea.getParentFeature().getId()));
 
-    var entityBackedBlocks = featureService.getEntityBackedFeatures(
-        featureService.findAllByAttribute(LAYER_ATTRIBUTE, Layer.BLOCKS.name())
+    var blockBatches = MigrationBatchUtil.partition(
+        featureService.findAllByAttribute(LAYER_ATTRIBUTE, Layer.BLOCKS.name()),
+        MigrationBatchUtil.BATCH_SIZE
     );
 
-    for (var entityBackedBlock : entityBackedBlocks) {
-      var subareas = featureService.getEntityBackedFeatures(
-          subareasByParentId.getOrDefault(entityBackedBlock.feature().getId(), List.of())
-      );
-
-      if (subareas.isEmpty()) {
-        LOGGER.warn("Parent {} has no subareas", entityBackedBlock.feature().getLegacyId());
-        continue;
-      }
-
-      var childPolygonLines = subareas
-          .stream()
-          .flatMap(subarea -> subarea.polygonToLines().values().stream())
-          .map(lines -> lines.stream().map(Line::getEsriJson).toList())
-          .toList();
-      var response = grpcClientService.validateTopologicallyEqual(
-          childPolygonLines,
-          entityBackedBlock
-      );
-
-      if (!response.getIsValid()) {
-        LOGGER.error("Validation error: {} Parent Feature: {}",
-            response.getMessage(),
-            entityBackedBlock.feature().getLegacyId()
+    for (var blockBatch : blockBatches) {
+      for (var entityBackedBlock : featureService.getEntityBackedFeatures(blockBatch)) {
+        var subareas = featureService.getEntityBackedFeatures(
+            subareasByParentId.getOrDefault(entityBackedBlock.feature().getId(), List.of())
         );
-      } else {
-        LOGGER.info("Parent {} is topologically equal to all of its children", entityBackedBlock.feature().getLegacyId());
+
+        if (subareas.isEmpty()) {
+          LOGGER.warn("Parent {} has no subareas", entityBackedBlock.feature().getLegacyId());
+          continue;
+        }
+
+        var childPolygonLines = subareas
+            .stream()
+            .flatMap(subarea -> subarea.polygonToLines().values().stream())
+            .map(lines -> lines.stream().map(Line::getEsriJson).toList())
+            .toList();
+        var response = grpcClientService.validateTopologicallyEqual(
+            childPolygonLines,
+            entityBackedBlock
+        );
+
+        if (!response.getIsValid()) {
+          LOGGER.error("Validation error: {} Parent Feature: {}",
+              response.getMessage(),
+              entityBackedBlock.feature().getLegacyId()
+          );
+        } else {
+          LOGGER.info("Parent {} is topologically equal to all of its children", entityBackedBlock.feature().getLegacyId());
+        }
       }
     }
   }
@@ -185,34 +202,37 @@ public class MigrationValidationService {
   public void validateReferenceBlocks() {
     var licenseBlocks = featureService.findAllByAttribute(LAYER_ATTRIBUTE, Layer.BLOCKS.name());
     var refBlockLayers = REFERENCE_BLOCK_LAYERS.stream().map(Layer::name).toList();
-    var entityBackedRefBlocks = featureService.getEntityBackedFeatures(
-        featureService.findAllByAttributeValueIn(LAYER_ATTRIBUTE, refBlockLayers)
+    var refBlockBatches = MigrationBatchUtil.partition(
+        featureService.findAllByAttributeValueIn(LAYER_ATTRIBUTE, refBlockLayers),
+        MigrationBatchUtil.BATCH_SIZE
     );
 
-    for (var entityBackedRefBlock : entityBackedRefBlocks) {
-      var refblock = entityBackedRefBlock.feature();
+    for (var refBlockBatch : refBlockBatches) {
+      for (var entityBackedRefBlock : featureService.getEntityBackedFeatures(refBlockBatch)) {
+        var refblock = entityBackedRefBlock.feature();
 
-      var filteredLicenseBlocks = featureService.findLicenseBlocksForRefBlock(refblock, licenseBlocks)
-          .stream()
-          .filter(f -> f.getEndDate() == null)
-          .toList();
+        var filteredLicenseBlocks = featureService.findLicenseBlocksForRefBlock(refblock, licenseBlocks)
+            .stream()
+            .filter(f -> f.getEndDate() == null)
+            .toList();
 
-      if (filteredLicenseBlocks.isEmpty()) {
-        continue;
-      }
+        if (filteredLicenseBlocks.isEmpty()) {
+          continue;
+        }
 
-      var response = grpcClientService.validateReferenceBlock(
-          entityBackedRefBlock,
-          featureService.getEntityBackedFeatures(filteredLicenseBlocks)
-      );
-
-      if (!response.getIsValid()) {
-        LOGGER.error("Validation error: {} Reference Block: {}",
-            response.getMessage(),
-            entityBackedRefBlock.feature().getLegacyId()
+        var response = grpcClientService.validateReferenceBlock(
+            entityBackedRefBlock,
+            featureService.getEntityBackedFeatures(filteredLicenseBlocks)
         );
-      } else {
-        LOGGER.info("All license blocks are contained by ref block {}", entityBackedRefBlock.feature().getLegacyId());
+
+        if (!response.getIsValid()) {
+          LOGGER.error("Validation error: {} Reference Block: {}",
+              response.getMessage(),
+              entityBackedRefBlock.feature().getLegacyId()
+          );
+        } else {
+          LOGGER.info("All license blocks are contained by ref block {}", entityBackedRefBlock.feature().getLegacyId());
+        }
       }
     }
   }

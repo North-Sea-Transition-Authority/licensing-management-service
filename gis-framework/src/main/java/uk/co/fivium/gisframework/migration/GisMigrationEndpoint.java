@@ -1,5 +1,6 @@
 package uk.co.fivium.gisframework.migration;
 
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.endpoint.annotation.DeleteOperation;
@@ -51,16 +52,16 @@ public class GisMigrationEndpoint {
     LOGGER.info("GIS migration started");
 
     LOGGER.info("Root block migration starting");
-    migrationService.migrateBlocksAndSubarea(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(10));
+    migrateBlocksAndSubareasForOrderNumber(10);
 
     LOGGER.info("Redefinition point migration starting");
-    migrationService.migrateBlocksAndSubarea(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(15));
+    migrateBlocksAndSubareasForOrderNumber(15);
 
     LOGGER.info("Block change migration starting");
-    migrationService.migrateBlocksAndSubarea(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(20));
+    migrateBlocksAndSubareasForOrderNumber(20);
 
     LOGGER.info("Subarea migration starting");
-    migrationService.migrateBlocksAndSubarea(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(30));
+    migrateBlocksAndSubareasForOrderNumber(30);
 
     LOGGER.info("Block and subarea validation starting");
     migrationValidationService.childAndParentValidation(Layer.BLOCKS);
@@ -68,18 +69,33 @@ public class GisMigrationEndpoint {
     migrationValidationService.verifySubareasTopologicallyEqualToBlock();
 
     LOGGER.info("Retention area migration starting");
-    migrationService.migrateBlocksAndSubarea(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(40));
+    migrateBlocksAndSubareasForOrderNumber(40);
 
     LOGGER.info("Retention area validation starting");
     migrationValidationService.validateRetentionArea();
 
     LOGGER.info("Reference block migration starting");
-    referenceBlockMigrationService.migrate(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(50));
+    for (var batch : getShapeSiIdBatches(50)) {
+      referenceBlockMigrationService.migrate(oracleService.getEntityBackedOracleShapesByIdsIn(batch));
+    }
 
     LOGGER.info("Reference block validation starting");
     migrationValidationService.validateReferenceBlocks();
 
     LOGGER.info("GIS migration finished");
+  }
+
+  private void migrateBlocksAndSubareasForOrderNumber(int orderNumber) {
+    for (var batch : getShapeSiIdBatches(orderNumber)) {
+      migrationService.migrateBlocksAndSubarea(oracleService.getEntityBackedOracleShapesByIdsIn(batch));
+    }
+  }
+
+  private List<List<Integer>> getShapeSiIdBatches(int orderNumber) {
+    return MigrationBatchUtil.partition(
+        oracleService.getShapeSiIdsForMigrationOrderNumber(orderNumber),
+        MigrationBatchUtil.BATCH_SIZE
+    );
   }
 
   @DeleteOperation

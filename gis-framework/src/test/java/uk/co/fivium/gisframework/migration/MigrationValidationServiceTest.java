@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -82,7 +81,7 @@ class MigrationValidationServiceTest {
 
     when(featureService.findAllChildFeatures())
         .thenReturn(List.of(blockChildFeature, subareaChildFeature));
-    when(featureService.getEntityBackedFeatures(Set.of(parentFeature))).thenReturn(List.of(parentEntityBacked));
+    when(featureService.getEntityBackedFeatures(List.of(parentFeature))).thenReturn(List.of(parentEntityBacked));
     when(featureService.getEntityBackedFeatures(List.of(blockChildFeature)))
         .thenReturn(List.of(blockChildEntityBacked));
 
@@ -132,7 +131,7 @@ class MigrationValidationServiceTest {
 
     when(featureService.findAllChildFeatures())
         .thenReturn(List.of(retentionAreaChildFeature, blockChildFeature));
-    when(featureService.getEntityBackedFeatures(Set.of(parentFeature))).thenReturn(List.of(parentEntityBacked));
+    when(featureService.getEntityBackedFeatures(List.of(parentFeature))).thenReturn(List.of(parentEntityBacked));
     when(featureService.getEntityBackedFeatures(List.of(retentionAreaChildFeature)))
         .thenReturn(List.of(retentionAreaChildEntityBacked));
 

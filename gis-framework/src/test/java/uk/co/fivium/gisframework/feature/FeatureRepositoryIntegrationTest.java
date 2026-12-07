@@ -11,6 +11,7 @@ import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
@@ -22,6 +23,9 @@ class FeatureRepositoryIntegrationTest {
 
   @Autowired
   private FeatureRepository featureRepository;
+
+  @Autowired
+  private TestEntityManager testEntityManager;
 
   private Feature feature1;
   private Feature feature2;
@@ -94,6 +98,22 @@ class FeatureRepositoryIntegrationTest {
         .usingRecursiveComparison()
         .ignoringCollectionOrder()
         .isEqualTo(expectedResult);
+  }
+
+  @Test
+  void deleteAllInBulk_whenFeaturesHaveChildren_thenDeletesAllFeatures() {
+    var childFeature = FeatureTestUtil.newBuilder()
+        .withId(null)
+        .withFeatureName("child")
+        .withLegacyId(4)
+        .withParentFeature(feature1)
+        .build();
+    featureRepository.save(childFeature);
+    testEntityManager.flush();
+
+    featureRepository.deleteAllInBulk();
+
+    assertThat(featureRepository.findAll()).isEmpty();
   }
 
   @SpringBootConfiguration

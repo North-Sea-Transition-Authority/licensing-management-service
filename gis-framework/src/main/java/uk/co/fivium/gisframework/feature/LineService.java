@@ -169,6 +169,6 @@ public class LineService {
 
   @Transactional
   public void deleteAll() {
-    lineRepository.deleteAll();
+    lineRepository.deleteAllInBulk();
   }
 }

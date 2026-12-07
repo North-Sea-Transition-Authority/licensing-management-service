@@ -98,7 +98,7 @@ public class PolygonService {
 
   @Transactional
   public void deleteAll() {
-    polygonRepository.deleteAll();
+    polygonRepository.deleteAllInBulk();
   }
 
   /**

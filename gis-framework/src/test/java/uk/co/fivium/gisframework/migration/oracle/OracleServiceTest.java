@@ -90,29 +90,32 @@ class OracleServiceTest {
   }
 
   @Test
-  void getEntityBackedOracleShapesForMigrationOrderNumber_fullHierarchy_mapsCorrectly() {
+  void getShapeSiIdsForMigrationOrderNumber() {
     var orderNumber = 20;
-    var tracker = OracleMigrationTrackerTestUtil.newBuilder()
-        .withShapeSiId(SHAPE_1_SI_ID)
-        .withOrderNumber(orderNumber)
+    var laterShape = OracleShapeTestUtil.newBuilder()
+        .withShapeSiId(1)
+        .withShapeStartDate(LocalDate.of(2021, 1, 1))
         .build();
+    var earlierShape = OracleShapeTestUtil.newBuilder()
+        .withShapeSiId(2)
+        .withShapeStartDate(LocalDate.of(2020, 1, 1))
+        .build();
+    var shapeWithNullDate = OracleShapeTestUtil.newBuilder()
+        .withShapeSiId(3)
+        .withShapeStartDate(null)
+        .build();
+    var trackers = List.of(
+        OracleMigrationTrackerTestUtil.newBuilder().withShapeSiId(3).withOrderNumber(orderNumber).build(),
+        OracleMigrationTrackerTestUtil.newBuilder().withShapeSiId(1).withOrderNumber(orderNumber).build(),
+        OracleMigrationTrackerTestUtil.newBuilder().withShapeSiId(2).withOrderNumber(orderNumber).build()
+    );
 
-    when(trackerRepository.findAllByOrderNumber(orderNumber)).thenReturn(List.of(tracker));
-    when(shapeRepository.findAllById(List.of(SHAPE_1_SI_ID))).thenReturn(List.of(SHAPE_1));
-    when(polygonRepository.findAllByOracleShapeIdIn(List.of(SHAPE_1_SI_ID))).thenReturn(List.of(POLYGON_1));
-    when(boundaryRepository.findAllByOracleShapePolygonIdIn(List.of(POLYGON_1_SID.intValue())))
-        .thenReturn(List.of(BOUNDARY_1));
-    when(lineRepository.findAllByOraclePolygonBoundaryIdIn(List.of(BOUNDARY_1_SID.intValue())))
-        .thenReturn(List.of(LINE_ORDER_2, LINE_ORDER_1));
+    when(trackerRepository.findAllByOrderNumber(orderNumber)).thenReturn(trackers);
+    when(shapeRepository.findAllById(List.of(3, 1, 2))).thenReturn(List.of(shapeWithNullDate, laterShape, earlierShape));
 
-    var result = oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(orderNumber);
+    var result = oracleService.getShapeSiIdsForMigrationOrderNumber(orderNumber);
 
-    var expected = List.of(new EntityBackedOracleShape(
-        SHAPE_1,
-        Map.of(POLYGON_1, List.of(BOUNDARY_1)),
-        Map.of(BOUNDARY_1, List.of(LINE_ORDER_1, LINE_ORDER_2))
-    ));
-    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+    assertThat(result).containsExactly(2, 1, 3);
   }
 
   @Test

@@ -248,6 +248,7 @@ class PolygonServiceTest {
   @Test
   void deleteAll() {
     polygonService.deleteAll();
-    verify(polygonRepository).deleteAll();
+
+    verify(polygonRepository).deleteAllInBulk();
   }
 }

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -48,19 +49,12 @@ class GisMigrationEndpointTest {
 
   @Test
   void migrate() {
-    var rootBlocks = List.of(entityBackedOracleShapeWithShapeSiId(1));
-    var redefinitionPoints = List.of(entityBackedOracleShapeWithShapeSiId(1));
-    var blockChanges = List.of(entityBackedOracleShapeWithShapeSiId(3));
-    var subAreas = List.of(entityBackedOracleShapeWithShapeSiId(4));
-    var retentionAreas = List.of(entityBackedOracleShapeWithShapeSiId(5));
-    var referenceBlocks = List.of(entityBackedOracleShapeWithShapeSiId(6));
-
-    when(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(10)).thenReturn(rootBlocks);
-    when(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(15)).thenReturn(redefinitionPoints);
-    when(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(20)).thenReturn(blockChanges);
-    when(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(30)).thenReturn(subAreas);
-    when(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(40)).thenReturn(retentionAreas);
-    when(oracleService.getEntityBackedOracleShapesForMigrationOrderNumber(50)).thenReturn(referenceBlocks);
+    var rootBlocks = stubShapesForOrderNumber(10, 1);
+    var redefinitionPoints = stubShapesForOrderNumber(15, 2);
+    var blockChanges = stubShapesForOrderNumber(20, 3);
+    var subAreas = stubShapesForOrderNumber(30, 4);
+    final var retentionAreas = stubShapesForOrderNumber(40, 5);
+    final var referenceBlocks = stubShapesForOrderNumber(50, 6);
 
     gisMigrationEndpoint.migrate();
 
@@ -80,6 +74,26 @@ class GisMigrationEndpointTest {
   }
 
   @Test
+  void migrate_whenOrderNumberHasMoreShapesThanBatchSize_thenMigratesShapesInBatches() {
+    var shapeSiIds = IntStream.rangeClosed(1, MigrationBatchUtil.BATCH_SIZE + 1).boxed().toList();
+    var firstBatchIds = shapeSiIds.subList(0, MigrationBatchUtil.BATCH_SIZE);
+    var secondBatchIds = List.of(MigrationBatchUtil.BATCH_SIZE + 1);
+    var firstBatchShapes = firstBatchIds.stream().map(this::entityBackedOracleShapeWithShapeSiId).toList();
+    var secondBatchShapes = List.of(entityBackedOracleShapeWithShapeSiId(MigrationBatchUtil.BATCH_SIZE + 1));
+
+    when(oracleService.getShapeSiIdsForMigrationOrderNumber(10)).thenReturn(shapeSiIds);
+    when(oracleService.getEntityBackedOracleShapesByIdsIn(firstBatchIds)).thenReturn(firstBatchShapes);
+    when(oracleService.getEntityBackedOracleShapesByIdsIn(secondBatchIds)).thenReturn(secondBatchShapes);
+
+    gisMigrationEndpoint.migrate();
+
+    var inOrder = inOrder(migrationService);
+    inOrder.verify(migrationService).migrateBlocksAndSubarea(firstBatchShapes);
+    inOrder.verify(migrationService).migrateBlocksAndSubarea(secondBatchShapes);
+    inOrder.verifyNoMoreInteractions();
+  }
+
+  @Test
   void clearDown() {
     gisMigrationEndpoint.clearDown();
 
@@ -89,6 +103,13 @@ class GisMigrationEndpointTest {
     inOrder.verify(featureService).deleteAll();
     inOrder.verifyNoMoreInteractions();
     verifyNoInteractions(oracleService, migrationService, referenceBlockMigrationService, migrationValidationService);
+  }
+
+  private List<EntityBackedOracleShape> stubShapesForOrderNumber(int orderNumber, Integer shapeSiId) {
+    var shapes = List.of(entityBackedOracleShapeWithShapeSiId(shapeSiId));
+    when(oracleService.getShapeSiIdsForMigrationOrderNumber(orderNumber)).thenReturn(List.of(shapeSiId));
+    when(oracleService.getEntityBackedOracleShapesByIdsIn(List.of(shapeSiId))).thenReturn(shapes);
+    return shapes;
   }
 
   private EntityBackedOracleShape entityBackedOracleShapeWithShapeSiId(Integer shapeSiId) {

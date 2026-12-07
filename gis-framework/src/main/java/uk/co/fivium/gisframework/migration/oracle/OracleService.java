@@ -12,6 +12,12 @@ import org.springframework.stereotype.Service;
 @Profile("gis-migration")
 @Service
 public class OracleService {
+
+  private static final Comparator<OracleShape> SHAPE_START_DATE_ORDER = Comparator.comparing(
+      OracleShape::getShapeStartDate,
+      Comparator.nullsLast(Comparator.naturalOrder())
+  );
+
   private final OracleShapeRepository shapeRepository;
   private final OracleShapeLinkRepository shapeLinkRepository;
   private final OracleMigrationTrackerRepository trackerRepository;
@@ -48,13 +54,17 @@ public class OracleService {
     return getEntityBackedOracleShapes(shapeRepository.findAllById(ids));
   }
 
-  public List<EntityBackedOracleShape> getEntityBackedOracleShapesForMigrationOrderNumber(Integer orderNumber) {
+  public List<Integer> getShapeSiIdsForMigrationOrderNumber(Integer orderNumber) {
     var oracleShapeSiIds = trackerRepository.findAllByOrderNumber(orderNumber)
         .stream()
         .map(OracleMigrationTracker::getShapeSiId)
         .toList();
 
-    return getEntityBackedOracleShapes(shapeRepository.findAllById(oracleShapeSiIds));
+    return shapeRepository.findAllById(oracleShapeSiIds)
+        .stream()
+        .sorted(SHAPE_START_DATE_ORDER)
+        .map(OracleShape::getShapeSiId)
+        .toList();
   }
 
   private List<EntityBackedOracleShape> getEntityBackedOracleShapes(Collection<OracleShape> oracleShapes) {
@@ -94,10 +104,7 @@ public class OracleService {
             boundariesByPolygonId,
             linesByBoundaryId
         ))
-        .sorted(Comparator.comparing(
-            entityBackedOracleShape -> entityBackedOracleShape.shape().getShapeStartDate(),
-            Comparator.nullsLast(Comparator.naturalOrder())
-        ))
+        .sorted(Comparator.comparing(EntityBackedOracleShape::shape, SHAPE_START_DATE_ORDER))
         .toList();
   }
 

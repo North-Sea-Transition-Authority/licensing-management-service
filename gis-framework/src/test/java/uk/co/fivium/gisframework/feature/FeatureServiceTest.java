@@ -174,9 +174,8 @@ class FeatureServiceTest {
   @Test
   void deleteAll() {
     featureService.deleteAll();
-    var inOrder = Mockito.inOrder(featureRepository);
-    inOrder.verify(featureRepository).deleteAllByParentFeatureIsNotNull();
-    inOrder.verify(featureRepository).deleteAll();
+
+    verify(featureRepository).deleteAllInBulk();
   }
 
   @Test

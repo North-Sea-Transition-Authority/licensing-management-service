@@ -484,8 +484,7 @@ public class UploadDspMockupController {
     var taskListSections = List.of(
         new TaskListSection("Record of decision", 10, List.of(
             new TaskListItem("What is the decision?", "/mockups/decision-journey/record-decision"),
-            new TaskListItem("Extension decision details", "/mockups/licence-extension/extension-only"),
-            new TaskListItem("Corresponding reduction details", "/mockups/licence-extension/reduction-only"),
+            new TaskListItem("Term and phase durations", "/mockups/duration-changes"),
             new TaskListItem("Work programme amendment details", "/mockups/work-programme-amendment"),
             decisionDetailsTaskListItem(journey)
         )),

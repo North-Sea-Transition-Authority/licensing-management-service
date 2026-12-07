@@ -6,28 +6,28 @@ import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFi
 
 public class WorkProgrammeImpactMockupForm {
 
-  private String action;
-  private Boolean extendDuration;
+  private String decision;
+  private Boolean amendDuration;
   private Boolean amendText;
-  private ThreeFieldDurationInput duration = new ThreeFieldDurationInput("duration", "duration");
+  private ThreeFieldDurationInput amendedDuration = new ThreeFieldDurationInput("amendedDuration", "amended duration");
   private String amendedText;
-  private List<String> targetLicences = new ArrayList<>();
-  private String transferSelector;
+  private List<String> targetLicenceIds = new ArrayList<>();
+  private String targetLicenceSelector;
 
-  public String getAction() {
-    return action;
+  public String getDecision() {
+    return decision;
   }
 
-  public void setAction(String action) {
-    this.action = action;
+  public void setDecision(String decision) {
+    this.decision = decision;
   }
 
-  public Boolean getExtendDuration() {
-    return extendDuration;
+  public Boolean getAmendDuration() {
+    return amendDuration;
   }
 
-  public void setExtendDuration(Boolean extendDuration) {
-    this.extendDuration = extendDuration;
+  public void setAmendDuration(Boolean amendDuration) {
+    this.amendDuration = amendDuration;
   }
 
   public Boolean getAmendText() {
@@ -38,12 +38,12 @@ public class WorkProgrammeImpactMockupForm {
     this.amendText = amendText;
   }
 
-  public ThreeFieldDurationInput getDuration() {
-    return duration;
+  public ThreeFieldDurationInput getAmendedDuration() {
+    return amendedDuration;
   }
 
-  public void setDuration(ThreeFieldDurationInput duration) {
-    this.duration = duration;
+  public void setAmendedDuration(ThreeFieldDurationInput amendedDuration) {
+    this.amendedDuration = amendedDuration;
   }
 
   public String getAmendedText() {
@@ -54,19 +54,19 @@ public class WorkProgrammeImpactMockupForm {
     this.amendedText = amendedText;
   }
 
-  public List<String> getTargetLicences() {
-    return targetLicences;
+  public List<String> getTargetLicenceIds() {
+    return targetLicenceIds;
   }
 
-  public void setTargetLicences(List<String> targetLicences) {
-    this.targetLicences = targetLicences;
+  public void setTargetLicenceIds(List<String> targetLicenceIds) {
+    this.targetLicenceIds = targetLicenceIds;
   }
 
-  public String getTransferSelector() {
-    return transferSelector;
+  public String getTargetLicenceSelector() {
+    return targetLicenceSelector;
   }
 
-  public void setTransferSelector(String transferSelector) {
-    this.transferSelector = transferSelector;
+  public void setTargetLicenceSelector(String targetLicenceSelector) {
+    this.targetLicenceSelector = targetLicenceSelector;
   }
 }

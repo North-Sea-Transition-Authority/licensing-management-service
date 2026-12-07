@@ -2,13 +2,13 @@ package uk.co.nstauthority.licensingmanagementservice.mockups.decisionjourney.wo
 
 public class WorkProgrammeSummaryMockupForm {
 
-  private String addAnotherOption;
+  private String recordWorkProgrammeAmendmentSummaryOptions;
 
-  public String getAddAnotherOption() {
-    return addAnotherOption;
+  public String getRecordWorkProgrammeAmendmentSummaryOptions() {
+    return recordWorkProgrammeAmendmentSummaryOptions;
   }
 
-  public void setAddAnotherOption(String addAnotherOption) {
-    this.addAnotherOption = addAnotherOption;
+  public void setRecordWorkProgrammeAmendmentSummaryOptions(String recordWorkProgrammeAmendmentSummaryOptions) {
+    this.recordWorkProgrammeAmendmentSummaryOptions = recordWorkProgrammeAmendmentSummaryOptions;
   }
 }

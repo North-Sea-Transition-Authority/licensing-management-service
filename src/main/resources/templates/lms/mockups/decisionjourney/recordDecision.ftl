@@ -8,18 +8,11 @@
             labelText="Is there a change to a phase/term duration?"
             fieldsetHeadingSize="h2"
             fieldsetHeadingClass="govuk-fieldset__legend--m">
-            <@fdsRadio.radioItem
-                path="form.extensionDecision"
-                itemMap={"GRANTED": "Yes"}
-                isFirstItem=true
-            />
-            <@fdsRadio.radioItem
-                path="form.extensionDecision"
-                itemMap={"REJECTED": "No - not approved"} />
-
-            <@fdsRadio.radioItem
-                path="form.extensionDecision"
-                itemMap={"NOT_REQUESTED": "No - not requested"} />
+            <#assign firstExtensionItem=true/>
+            <#list decisionOptions as key, value>
+                <@fdsRadio.radioItem path="form.extensionDecision" itemMap={key : value} isFirstItem=firstExtensionItem/>
+                <#assign firstExtensionItem=false/>
+            </#list>
         </@fdsRadio.radioGroup>
 
         <@fdsRadio.radioGroup
@@ -27,21 +20,18 @@
             labelText="Is there a change to a work programme activity?"
             fieldsetHeadingSize="h2"
             fieldsetHeadingClass="govuk-fieldset__legend--m">
-            <@fdsRadio.radioItem
-                path="form.workProgrammeDecision"
-                itemMap={"GRANTED": "Yes"}
-                isFirstItem=true
-            />
-            <@fdsRadio.radioItem
-                path="form.workProgrammeDecision"
-                itemMap={"REJECTED": "No - not approved"} />
-
-            <@fdsRadio.radioItem
-                path="form.workProgrammeDecision"
-                itemMap={"NOT_REQUESTED": "No - not requested"} />
+            <#assign firstWorkProgrammeItem=true/>
+            <#list decisionOptions as key, value>
+                <@fdsRadio.radioItem path="form.workProgrammeDecision" itemMap={key : value} isFirstItem=firstWorkProgrammeItem/>
+                <#assign firstWorkProgrammeItem=false/>
+            </#list>
         </@fdsRadio.radioGroup>
 
-        <@fdsAction.submitButtons primaryButtonText="Save and continue" secondaryLinkText="Cancel" linkSecondaryAction=true linkSecondaryActionUrl=springUrl("/mockups/decision-journey")/>
+        <@fdsAction.submitButtons
+            primaryButtonText="Save and continue"
+            secondaryLinkText="Cancel"
+            linkSecondaryAction=true
+            linkSecondaryActionUrl=springUrl("/mockups/decision-journey")/>
 
     </@fdsForm.htmlForm>
 </@defaultPage>

@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence;
 import jakarta.transaction.Transactional;
 import java.util.Collections;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
@@ -59,6 +60,7 @@ public class LicenceFormService {
     }
 
     var orgUnitIds = organisationUnitIds.stream()
+        .filter(StringUtils::isNotBlank)
         .map(Integer::valueOf)
         .toList();
 

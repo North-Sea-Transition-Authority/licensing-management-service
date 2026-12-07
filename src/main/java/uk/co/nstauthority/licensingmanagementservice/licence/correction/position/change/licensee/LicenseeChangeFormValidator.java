@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitJson;
@@ -38,6 +39,7 @@ public class LicenseeChangeFormValidator {
     try {
       joiningLicenseeIds = form.getJoiningOrganisationIds()
           .stream()
+          .filter(StringUtils::isNotBlank)
           .map(Integer::parseInt)
           .toList();
     } catch (NumberFormatException e) {
@@ -52,6 +54,7 @@ public class LicenseeChangeFormValidator {
     try {
       withdrawingLicenseeIds = form.getWithdrawingOrganisationIds()
           .stream()
+          .filter(StringUtils::isNotBlank)
           .map(Integer::parseInt)
           .toList();
     } catch (NumberFormatException e) {
@@ -59,6 +62,13 @@ public class LicenseeChangeFormValidator {
           WITHDRAWING_SELECTOR_FIELD,
           "withdrawingOrganisationSelector.invalid",
           VALID_LICENSEE_TEXT);
+      return true;
+    }
+
+    if (joiningLicenseeIds.isEmpty() && withdrawingLicenseeIds.isEmpty()) {
+      errors.rejectValue(JOINING_SELECTOR_FIELD, "joiningOrganisationSelector.required",
+          "Select licensees to join or withdraw");
+      errors.rejectValue(WITHDRAWING_SELECTOR_FIELD, "withdrawingOrganisationSelector.required", "");
       return true;
     }
 

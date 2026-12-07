@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,25 @@ class LicenseeChangeFormValidatorTest {
     var form = new LicenseeChangeForm()
         .setJoiningOrganisationIds(List.of())
         .setWithdrawingOrganisationIds(List.of());
+    var errors = new BeanPropertyBindingResult(form, "form");
+    errors.rejectValue(
+        JOINING_SELECTOR_FIELD,
+        "joiningOrganisationSelector.required",
+        "Select licensees to join or withdraw");
+    errors.rejectValue(
+        WITHDRAWING_SELECTOR_FIELD,
+        "withdrawingOrganisationSelector.required",
+        "");
+    var inputErrors = new BeanPropertyBindingResult(form, "form");
+    assertThat(licenseeChangeFormValidator.hasErrors(form, inputErrors, List.of())).isTrue();
+    assertThat(inputErrors).usingRecursiveComparison().isEqualTo(errors);
+  }
+
+  @Test
+  void hasErrors_emptyForm_whenEmptyBecomesListOfNull() {
+    var form = new LicenseeChangeForm()
+        .setJoiningOrganisationIds(Collections.singletonList(null))
+        .setWithdrawingOrganisationIds(Collections.singletonList(null));
     var errors = new BeanPropertyBindingResult(form, "form");
     errors.rejectValue(
         JOINING_SELECTOR_FIELD,

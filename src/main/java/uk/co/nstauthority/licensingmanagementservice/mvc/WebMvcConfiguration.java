@@ -22,6 +22,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTypeArgument
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPositionArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOptionArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailArgumentResolver;
@@ -48,6 +49,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
   private final ApplicationTypeArgumentResolver applicationTypeArgumentResolver;
   private final LicenceTypeArgumentResolver licenceTypeArgumentResolver;
   private final CorrectionPositionArgumentResolver correctionPositionArgumentResolver;
+  private final SubareaOptionArgumentResolver subareaOptionArgumentResolver;
   private final List<HandlerMethodEntityResolver<?>> handlerMethodEntityResolvers;
 
   public WebMvcConfiguration(
@@ -65,6 +67,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
       ApplicationTypeArgumentResolver applicationTypeArgumentResolver,
       LicenceTypeArgumentResolver licenceTypeArgumentResolver,
       CorrectionPositionArgumentResolver correctionPositionArgumentResolver,
+      SubareaOptionArgumentResolver subareaOptionArgumentResolver,
       List<HandlerMethodEntityResolver<?>> handlerMethodEntityResolvers
   ) {
     this.serviceUserDetailArgumentResolver = serviceUserDetailArgumentResolver;
@@ -81,6 +84,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     this.applicationTypeArgumentResolver = applicationTypeArgumentResolver;
     this.licenceTypeArgumentResolver = licenceTypeArgumentResolver;
     this.correctionPositionArgumentResolver = correctionPositionArgumentResolver;
+    this.subareaOptionArgumentResolver = subareaOptionArgumentResolver;
     this.handlerMethodEntityResolvers = handlerMethodEntityResolvers;
   }
 
@@ -136,6 +140,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     resolvers.add(applicationTypeArgumentResolver);
     resolvers.add(licenceTypeArgumentResolver);
     resolvers.add(correctionPositionArgumentResolver);
+    resolvers.add(subareaOptionArgumentResolver);
     resolvers.addAll(handlerMethodEntityResolvers);
   }
 }

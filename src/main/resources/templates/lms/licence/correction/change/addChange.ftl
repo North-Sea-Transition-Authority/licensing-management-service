@@ -26,6 +26,14 @@
               labelClass="govuk-label--s"
               nestingPath="form.changeType"
             />
+          <#elseif changeType == subareaTransferEquityChangeType>
+            <@fdsSearchSelector.searchSelectorEnhanced
+              path="form.transferEquitySubarea"
+              options=subareaOptions
+              labelText="Which subarea do you want to transfer equity for?"
+              labelClass="govuk-label--s"
+              nestingPath="form.changeType"
+            />
           </#if>
         </@fdsRadio.radioItem>
       </#list>

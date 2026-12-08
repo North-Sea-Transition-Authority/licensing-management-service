@@ -22,7 +22,7 @@ public class SubareaEquityOptionsService {
     return SubareaOption.toOptionMap(getOptions(correctionPosition.correction(), correctionPosition.positionId()));
   }
 
-  SubareaOption getSubareaOptionOrThrow(CorrectionPosition correctionPosition, String subareaKey) {
+  public SubareaOption getSubareaOptionOrThrow(CorrectionPosition correctionPosition, String subareaKey) {
     return SubareaOption.findOrThrow(getOptions(correctionPosition.correction(), correctionPosition.positionId()), subareaKey);
   }
 

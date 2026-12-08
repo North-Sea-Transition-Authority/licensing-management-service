@@ -44,7 +44,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.LicencePositionSubareaEndController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.LicencePositionSubareaSetEquityController;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaEquityOptionsService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareatransferequity.LicencePositionSubareaTransferEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
@@ -62,9 +62,6 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   private PartialSurrenderCorrectionService partialSurrenderCorrectionService;
-
-  @MockitoBean
-  private SubareaEquityOptionsService subareaEquityOptionsService;
 
   @MockitoBean
   private SubareaEndCorrectionService subareaEndCorrectionService;
@@ -210,8 +207,10 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
                 "PARTIAL_SURRENDER", "Partial surrender",
                 "SUBAREA", "Subarea change",
                 "LICENSEE", "Licensee",
-                "SUBAREA_SET_EQUITY", "Subarea set equity change")),
+                "SUBAREA_SET_EQUITY", "Subarea set equity change",
+                "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity change")),
             model().attribute("subareaSetEquityChangeType", AddPositionChangeType.SUBAREA_SET_EQUITY.name()),
+            model().attribute("subareaTransferEquityChangeType", AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name()),
             model().attribute("subareaOptions", SUBAREA_OPTIONS));
   }
 
@@ -687,6 +686,41 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
   }
 
   @Test
+  void submitForPosition_whenSubareaTransferEquity_redirectsToSubareaTransferEquityForm() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = givenExecutedPosition(correction);
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
+    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
+    when(correctionStagedPayloadService.getOrBuildPositionStagedPayload(correctionPosition))
+        .thenReturn(positionStagedPayload);
+    when(subareaEquityOptionsService.getSubareaOptions(correctionPosition)).thenReturn(SUBAREA_OPTIONS);
+
+    var form = new AddPositionChangeForm();
+    form.setChangeType(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name());
+    form.setTransferEquitySubarea(SUBAREA_KEY);
+    when(addPositionChangeFormValidator.hasErrors(
+        eq(form),
+        any(BindingResult.class),
+        eq(correction),
+        eq(positionStagedPayload),
+        eq(SUBAREA_OPTIONS.keySet()),
+        eq(false)
+    ))
+        .thenReturn(false);
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionAddChangeController.class)
+            .submitForPosition(correctionPosition, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(
+            on(LicencePositionSubareaTransferEquityController.class).renderForPosition(correctionPosition, null),
+            Map.of(SubareaOptionArgumentResolver.SUBAREA_KEY, SUBAREA_KEY)
+        )));
+  }
+
+  @Test
   void renderForPosition_whenProductionWithRelinquishedSubareas_thenOffersSubareaEnd() throws Exception {
     var correction = givenCorrectionAllocatedToUser();
     var licencePosition = givenExecutedPosition(correction);
@@ -707,6 +741,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
                     "SUBAREA", "Subarea change",
                     "LICENSEE", "Licensee",
                     "SUBAREA_SET_EQUITY", "Subarea set equity change",
+                    "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity change",
                     "SUBAREA_END", "Subarea end change"
                 )
             )
@@ -782,6 +817,7 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
                     "SUBAREA", "Subarea change",
                     "LICENSEE", "Licensee",
                     "SUBAREA_SET_EQUITY", "Subarea set equity change",
+                    "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity change",
                     "SUBAREA_END", "Subarea end change"
                 )
             )

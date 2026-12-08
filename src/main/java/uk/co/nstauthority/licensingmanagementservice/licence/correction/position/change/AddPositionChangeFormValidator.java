@@ -61,6 +61,11 @@ public class AddPositionChangeFormValidator {
     } else if (AddPositionChangeType.SUBAREA_SET_EQUITY == selected
         && (StringUtils.isBlank(form.getSubarea()) || !subareaKeys.contains(form.getSubarea()))) {
       errors.rejectValue(SUBAREA_FIELD, "subarea.invalid", "Select the subarea to set equity for");
+    } else if (AddPositionChangeType.SUBAREA_TRANSFER_EQUITY == selected
+        && (StringUtils.isBlank(form.getTransferEquitySubarea())
+        || !subareaKeys.contains(form.getTransferEquitySubarea()))) {
+      errors.rejectValue("transferEquitySubarea", "transferEquitySubarea.invalid",
+          "Select the subarea to transfer equity for");
     }
 
     return errors.hasErrors();
@@ -86,8 +91,8 @@ public class AddPositionChangeFormValidator {
       case PARTIAL_SURRENDER ->
           licencePositionChangeService.changeExists(livePositionId, PartialSurrenderOperation.class)
               || partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload);
-      case SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_END, SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST, FIELD_OPERATOR,
-           FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA, PRODUCING_AND_PRE_PRODUCING_AREA -> false;
+      case SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_TRANSFER_EQUITY, SUBAREA_END, SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST,
+           FIELD_OPERATOR, FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA, PRODUCING_AND_PRE_PRODUCING_AREA -> false;
       case STORAGE_OPERATOR -> licencePositionChangeService.changeExists(livePositionId, StorageOperatorOperation.class);
       case EXPLORATION_OPERATOR -> licencePositionChangeService.changeExists(livePositionId, ExplorationOperatorOperation.class);
       case LICENSEE -> licencePositionChangeService.changeExists(livePositionId, LicenseeOperation.class);

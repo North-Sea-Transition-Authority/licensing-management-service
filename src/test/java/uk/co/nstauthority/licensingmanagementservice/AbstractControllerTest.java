@@ -78,6 +78,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadViewService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOptionArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaEquityOptionsService;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceSummaryCardService;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.LicenceActionService;
@@ -163,6 +165,7 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
     LicencePositionArgumentResolver.class,
     LicencePositionStagedPayloadArgumentResolver.class,
     CorrectionPositionArgumentResolver.class,
+    SubareaOptionArgumentResolver.class,
     LicencePositionChangeArgumentResolver.class,
     LicencePositionBelongsToLicenceRule.class,
     LicencePositionBelongsToCorrectionLicenceRule.class,
@@ -273,6 +276,9 @@ public abstract class AbstractControllerTest {
 
   @MockitoBean
   protected CorrectionPositionService correctionPositionService;
+
+  @MockitoBean
+  protected SubareaEquityOptionsService subareaEquityOptionsService;
 
   @MockitoBean
   protected LicencePositionService licencePositionService;

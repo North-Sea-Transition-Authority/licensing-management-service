@@ -6,6 +6,8 @@ public class AddPositionChangeForm {
 
   private String subarea;
 
+  private String transferEquitySubarea;
+
   public String getChangeType() {
     return changeType;
   }
@@ -20,5 +22,13 @@ public class AddPositionChangeForm {
 
   public void setSubarea(String subarea) {
     this.subarea = subarea;
+  }
+
+  public String getTransferEquitySubarea() {
+    return transferEquitySubarea;
+  }
+
+  public void setTransferEquitySubarea(String transferEquitySubarea) {
+    this.transferEquitySubarea = transferEquitySubarea;
   }
 }

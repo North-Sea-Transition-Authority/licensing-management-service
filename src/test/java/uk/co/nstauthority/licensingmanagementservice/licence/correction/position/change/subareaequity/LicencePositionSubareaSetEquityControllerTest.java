@@ -98,9 +98,6 @@ class LicencePositionSubareaSetEquityControllerTest extends AbstractControllerTe
   private SetEquityCorrectionService setEquityCorrectionService;
 
   @MockitoBean
-  private SubareaEquityOptionsService subareaEquityOptionsService;
-
-  @MockitoBean
   private OrganisationUnitQueryService organisationUnitQueryService;
 
   @Test

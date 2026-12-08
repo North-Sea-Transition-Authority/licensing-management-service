@@ -30,6 +30,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaend.SubareaEndCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.LicencePositionSubareaSetEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareaequity.SubareaEquityOptionsService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareatransferequity.LicencePositionSubareaTransferEquityController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.util.enumutil.DisplayableEnumOptionUtil;
@@ -122,6 +123,10 @@ public class LicencePositionAddChangeController {
           .renderForPosition(correctionPosition));
       case SUBAREA_SET_EQUITY -> ReverseRouter.redirect(on(LicencePositionSubareaSetEquityController.class)
           .renderForPosition(correctionPosition, form.getSubarea()));
+      case SUBAREA_TRANSFER_EQUITY -> ReverseRouter.redirect(
+          on(LicencePositionSubareaTransferEquityController.class).renderForPosition(correctionPosition, null),
+          Map.of(SubareaOptionArgumentResolver.SUBAREA_KEY, form.getTransferEquitySubarea())
+      );
       case SUBAREA_END -> ReverseRouter.redirect(on(LicencePositionSubareaEndController.class)
           .renderForPosition(correctionPosition));
       case SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST, FIELD_OPERATOR, FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA,
@@ -143,6 +148,7 @@ public class LicencePositionAddChangeController {
         .addObject("form", form)
         .addObject("changeTypeOptions", availableChangeTypeOptions(correction, hasRelinquishedSubareas))
         .addObject("subareaSetEquityChangeType", AddPositionChangeType.SUBAREA_SET_EQUITY.name())
+        .addObject("subareaTransferEquityChangeType", AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name())
         .addObject("subareaOptions", subareaOptions)
         .addObject("backLinkUrl", backLinkUrl);
   }

@@ -20,6 +20,13 @@ public class RequestUtil {
         .map(UUID::fromString);
   }
 
+  @SuppressWarnings("unchecked")
+  public static Optional<String> getPathVariable(HttpServletRequest request, String pathVariableName) {
+    return Optional.ofNullable(request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE))
+        .map(o -> (Map<String, String>) o)
+        .map(map -> map.get(pathVariableName));
+  }
+
   public static Optional<Integer> getIntegerId(HttpServletRequest request, String pathVariableName) {
     return Optional.ofNullable(request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE))
         .map(o -> (Map<String, String>) o)

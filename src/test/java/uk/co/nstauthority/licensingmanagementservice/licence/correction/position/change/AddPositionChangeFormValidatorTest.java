@@ -613,4 +613,63 @@ class AddPositionChangeFormValidatorTest {
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("subarea", Collections.singletonList("Select the subarea to set equity for")));
   }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION" }, mode = EnumSource.Mode.EXCLUDE)
+  void hasErrors_whenSubareaTransferEquityAndLicenceNotProduction_thenErrorWithMessage(LicenceType licenceType) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name());
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("changeType", Collections.singletonList(SELECT_A_CHANGE_TYPE)));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION" })
+  void hasErrors_whenSubareaTransferEquityWithSubareaGoingIntoChange_thenNoErrors(LicenceType licenceType) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name());
+    form.setTransferEquitySubarea(SUBAREA_KEY);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(SUBAREA_KEY),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isFalse();
+    assertThat(errors.hasErrors()).isFalse();
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {" ", "not-a-subarea-going-into-change"})
+  void hasErrors_whenSubareaTransferEquityWithoutSubareaGoingIntoChange_thenErrorWithMessage(String subarea) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name());
+    form.setTransferEquitySubarea(subarea);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        positionStagedPayload,
+        Set.of(SUBAREA_KEY),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("transferEquitySubarea", Collections.singletonList("Select the subarea to transfer equity for")));
+  }
 }

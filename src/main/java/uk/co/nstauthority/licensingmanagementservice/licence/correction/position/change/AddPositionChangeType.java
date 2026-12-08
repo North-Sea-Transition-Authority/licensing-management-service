@@ -16,6 +16,7 @@ public enum AddPositionChangeType implements Displayable {
   STORAGE_OPERATOR(70, "Storage operator"),
   EXPLORATION_OPERATOR(80, "Exploration operator"),
   SUBAREA_SET_EQUITY(90, "Subarea set equity change"),
+  SUBAREA_TRANSFER_EQUITY(95, "Subarea transfer equity change"),
   SUBAREA_END(100, "Subarea end change"),
   SUBAREA_OPERATOR(110, "Subarea operator"),
   SUBAREA_BENEFICIAL_INTEREST(120, "Subarea beneficial interest"),
@@ -45,7 +46,7 @@ public enum AddPositionChangeType implements Displayable {
 
   public boolean isAvailableForCorrection(LicenceType licenceType) {
     return switch (this) {
-      case ADMINISTRATOR, SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_END -> licenceType.isProduction();
+      case ADMINISTRATOR, SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_TRANSFER_EQUITY, SUBAREA_END -> licenceType.isProduction();
       case PARTIAL_SURRENDER, LICENSEE -> licenceType.isProduction() || LicenceType.CARBON_STORAGE == licenceType;
       case SET_EQUITY, TRANSFER_EQUITY, STORAGE_OPERATOR, EXPLORATION_OPERATOR -> LicenceType.CARBON_STORAGE.equals(licenceType);
       case SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST, FIELD_OPERATOR, FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA,
@@ -60,7 +61,8 @@ public enum AddPositionChangeType implements Displayable {
       case LICENSEE -> licenceType.isProduction() || LicenceType.CARBON_STORAGE == licenceType;
       case STORAGE_OPERATOR, EXPLORATION_OPERATOR -> LicenceType.CARBON_STORAGE == licenceType;
       case PRODUCING_AND_PRE_PRODUCING_AREA -> LicenceType.SEAWARD_PRODUCTION == licenceType;
-      case SET_EQUITY, TRANSFER_EQUITY, PARTIAL_SURRENDER, SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_END -> false;
+      case SET_EQUITY, TRANSFER_EQUITY, PARTIAL_SURRENDER, SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_TRANSFER_EQUITY,
+           SUBAREA_END -> false;
     };
   }
 

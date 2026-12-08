@@ -6,13 +6,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import uk.co.fivium.gisframework.feature.Feature;
+import uk.co.nstauthority.licensingmanagementservice.endpointvalidation.PathVariableSource;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 
 public record SubareaOption(
     Feature feature,
     SubareaDetails subarea
-) {
+) implements PathVariableSource {
+
+  @Override
+  public Map<String, Object> getPathVariables() {
+    return Map.of(SubareaOptionArgumentResolver.SUBAREA_KEY, key());
+  }
 
   public String key() {
     return subarea.keyForBlockFeatureId(feature.getId());

@@ -6,17 +6,16 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import uk.co.fivium.digitalnotificationlibrary.core.notification.DomainReference;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationEmailDomainReference;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.LmsAbsoluteUrlUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
-import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
 @Service
 public class StewardAssignedNotificationService {
@@ -66,7 +65,7 @@ public class StewardAssignedNotificationService {
       emailService.sendEmail(
           mergedTemplate,
           EmailRecipient.directEmailAddress(steward.get().emailAddress()),
-          DomainReference.from(application.getId().toString(), WorkAreaDataItemType.SCHEDULE_WORK_PROGRAMME_APPLICATION.name())
+          ApplicationEmailDomainReference.from(application)
       );
     } catch (Exception e) {
       LOGGER.error("Failed to send case assignment email to {} for Application ID: {}",

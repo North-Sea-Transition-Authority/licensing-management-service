@@ -265,18 +265,6 @@ public class LicenceContactService {
     return new LicenceContactFormView(licensee.getLicence().getLicenceReference(), currentEmail);
   }
 
-  @Transactional
-  public void saveContact(ServiceUserDetail user, Integer licenceId, Integer organisationId, String contactEmail) {
-    getLicenseeNameOrThrow(user, organisationId);
-    var licensee = licenceResponsibleOrganisationService
-        .getByLicenceIdAndResponsibleOrganisationIdOrThrow(licenceId, organisationId);
-
-    var contact = licenceContactRepository.findByLicensee(licensee).orElseGet(LicenceContact::new);
-    contact.setLicensee(licensee);
-    contact.setContactEmail(contactEmail);
-    licenceContactRepository.save(contact);
-  }
-
   public List<BulkContactCandidate> getOtherLicencesHeldByLicensee(
       ServiceUserDetail user,
       Integer currentLicenceId,

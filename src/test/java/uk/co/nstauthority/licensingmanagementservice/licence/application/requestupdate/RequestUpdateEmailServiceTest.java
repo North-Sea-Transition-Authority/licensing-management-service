@@ -34,6 +34,7 @@ import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationEmailDomainReference;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContactService;
@@ -106,7 +107,7 @@ class RequestUpdateEmailServiceTest {
         .containsExactlyInAnyOrder("submitter@example.com", "contact@example.com");
     assertThat(domainReferenceCaptor.getAllValues())
         .extracting(DomainReference::getDomainId, DomainReference::getDomainType)
-        .containsOnly(tuple(applicationId.toString(), "LicenceApplication"));
+        .containsOnly(tuple(applicationId.toString(), ApplicationEmailDomainReference.DOMAIN_TYPE));
     verify(mergedTemplateBuilder).withMailMergeField("APPLICATION_TYPE", "licence continuation application");
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_DEADLINE", DateFormatUtil.convertToDisplayText(DEADLINE));
     verify(mergedTemplateBuilder).withMailMergeField("REQUEST_REASON", "Further information is needed");

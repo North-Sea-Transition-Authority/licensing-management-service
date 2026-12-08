@@ -12,7 +12,7 @@ import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 @Service
 public class LicenceContactEmailService {
 
-  static final String DOMAIN_REFERENCE_TYPE = "LICENCE_CONTACT";
+  static final String DOMAIN_REFERENCE_TYPE = "RESPONSIBLE_ORGANISATION";
 
   private static final Logger LOGGER = LoggerFactory.getLogger(LicenceContactEmailService.class);
 

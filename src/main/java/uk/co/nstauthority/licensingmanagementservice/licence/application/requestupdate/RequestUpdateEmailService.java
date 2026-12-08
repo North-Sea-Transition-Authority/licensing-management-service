@@ -7,13 +7,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import uk.co.fivium.digitalnotificationlibrary.core.notification.DomainReference;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationEmailDomainReference;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContactService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryTeamService;
@@ -21,8 +21,6 @@ import uk.co.nstauthority.licensingmanagementservice.teams.management.view.TeamM
 
 @Service
 public class RequestUpdateEmailService {
-
-  static final String DOMAIN_REFERENCE_TYPE = "LicenceApplication";
 
   private static final Logger LOGGER = LoggerFactory.getLogger(RequestUpdateEmailService.class);
 
@@ -94,7 +92,7 @@ public class RequestUpdateEmailService {
         emailService.sendEmail(
             mergedTemplate,
             EmailRecipient.directEmailAddress(email),
-            DomainReference.from(application.getId().toString(), DOMAIN_REFERENCE_TYPE)
+            ApplicationEmailDomainReference.from(application)
         );
       } catch (Exception e) {
         LOGGER.error("Failed to send {} email to {} for Application ID: {}",

@@ -4,12 +4,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import uk.co.fivium.digitalnotificationlibrary.core.notification.DomainReference;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.MergedTemplate;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationEmailDomainReference;
 import uk.co.nstauthority.licensingmanagementservice.teams.management.view.TeamMemberView;
 
 @Service
@@ -26,7 +26,6 @@ public class ApplicationWithdrawService {
   public void sendApplicationWithdrawnEmails(
       String withdrawalReason,
       List<TeamMemberView> submitters,
-      String domainReferenceType,
       Application application
   ) {
     if (submitters == null || submitters.isEmpty()) {
@@ -47,7 +46,7 @@ public class ApplicationWithdrawService {
         emailService.sendEmail(
             mergedTemplate,
             EmailRecipient.directEmailAddress(submitter.email()),
-            DomainReference.from(application.getId().toString(), domainReferenceType)
+            ApplicationEmailDomainReference.from(application)
         );
       } catch (Exception e) {
         LOGGER.error("Failed to send {} withdrawn email to {} for Application ID: {}",

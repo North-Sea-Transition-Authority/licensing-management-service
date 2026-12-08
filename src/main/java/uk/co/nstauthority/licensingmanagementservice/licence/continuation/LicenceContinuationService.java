@@ -11,7 +11,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import uk.co.fivium.digitalnotificationlibrary.core.notification.DomainReference;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.MergedTemplate;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
@@ -19,13 +18,13 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.ApplicationWithdrawnPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
-import uk.co.nstauthority.licensingmanagementservice.document.DocumentItemType;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationEmailDomainReference;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationReferenceUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
@@ -327,7 +326,7 @@ public class LicenceContinuationService {
         emailService.sendEmail(
             mergedTemplate,
             EmailRecipient.directEmailAddress(submitter.email()),
-            DomainReference.from(application.getId().toString(), DocumentItemType.CONTINUATION_LETTER.name())
+            ApplicationEmailDomainReference.from(application)
         );
       } catch (Exception e) {
         LOGGER.error("Failed to send Continuation issuance email to {} for Application ID: {}",
@@ -366,7 +365,6 @@ public class LicenceContinuationService {
     applicationWithdrawService.sendApplicationWithdrawnEmails(
         application.getWithdrawalReason(),
         submitters,
-        "CONTINUATION_WITHDRAWAL",
         application
     );
 

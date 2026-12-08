@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import uk.co.fivium.digitalnotificationlibrary.core.notification.DomainReference;
 import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailRecipient;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
@@ -22,7 +21,6 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.LmsAbsoluteUrlUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
-import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
 @Service
 public class ApplicationSubmissionEmailService {
@@ -101,8 +99,6 @@ public class ApplicationSubmissionEmailService {
         .withMailMergeField("LICENCE_REFERENCE", licence.getLicenceReference())
         .withMailMergeField("APPLICATION_LINK", getApplicationUrl(applicationDetail));
 
-    var domainType = getDomainType(applicationType);
-
     for (var recipient : recipients) {
       var mergedTemplate = template.withMailMergeField("USER_NAME", recipient.displayName()).merge();
 
@@ -110,7 +106,7 @@ public class ApplicationSubmissionEmailService {
         emailService.sendEmail(
             mergedTemplate,
             EmailRecipient.directEmailAddress(recipient.emailAddress()),
-            DomainReference.from(application.getId().toString(), domainType.name())
+            ApplicationEmailDomainReference.from(application)
         );
       } catch (Exception e) {
         LOGGER.error("Failed to send {} to WUA ID {} for Application ID: {}",
@@ -137,14 +133,5 @@ public class ApplicationSubmissionEmailService {
           throw new IllegalStateException("Licence assignment applications cannot be submitted yet");
     };
     return LmsAbsoluteUrlUtil.getAbsoluteUrl(overviewUrl);
-  }
-
-  private WorkAreaDataItemType getDomainType(ApplicationType applicationType) {
-    return switch (applicationType) {
-      case SCHEDULE_AMENDMENT_APPLICATION -> WorkAreaDataItemType.SCHEDULE_WORK_PROGRAMME_APPLICATION;
-      case CONTINUATION_APPLICATION -> WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION;
-      case LICENCE_ASSIGNMENT_APPLICATION ->
-          throw new IllegalStateException("Licence assignment applications are not in the work area yet");
-    };
   }
 }

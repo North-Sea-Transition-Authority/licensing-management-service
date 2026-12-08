@@ -49,7 +49,6 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRoleTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
 @ExtendWith(MockitoExtension.class)
 class ApplicationSubmissionEmailServiceTest {
@@ -128,7 +127,7 @@ class ApplicationSubmissionEmailServiceTest {
         .extracting(DomainReference::getDomainId, DomainReference::getDomainType)
         .containsExactly(
             detail.getScheduleWorkProgrammeApplication().getId().toString(),
-            WorkAreaDataItemType.SCHEDULE_WORK_PROGRAMME_APPLICATION.name()
+            ApplicationEmailDomainReference.DOMAIN_TYPE
         );
   }
 
@@ -160,7 +159,7 @@ class ApplicationSubmissionEmailServiceTest {
         .extracting(DomainReference::getDomainId, DomainReference::getDomainType)
         .containsExactly(
             detail.getLicenceContinuationApplication().getId().toString(),
-            WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION.name()
+            ApplicationEmailDomainReference.DOMAIN_TYPE
         );
   }
 

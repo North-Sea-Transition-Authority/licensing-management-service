@@ -489,7 +489,6 @@ class LicenceContinuationServiceTest {
     verify(applicationWithdrawService).sendApplicationWithdrawnEmails(
         reason,
         teamMemberViews,
-        "CONTINUATION_WITHDRAWAL",
         licenceContinuationApplicationDetail.getLicenceContinuationApplication()
     );
   }

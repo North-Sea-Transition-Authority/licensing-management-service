@@ -668,7 +668,7 @@ class LicenceContactServiceTest {
   }
 
   @Test
-  void saveContact_whenExistingContact_updatesEmail() {
+  void applyContactToLicences_whenExistingContact_updatesEmail() {
     var licensee = licensee();
     var existing = contact(licensee, "old@example.com");
     when(licenceOrganisationService.getScopedOrgUnitNameOrThrow(user, ORG_ID)).thenReturn(SHELL_U_K_LIMITED);
@@ -676,21 +676,22 @@ class LicenceContactServiceTest {
         .thenReturn(licensee);
     when(licenceContactRepository.findByLicensee(licensee)).thenReturn(Optional.of(existing));
 
-    licenceContactService.saveContact(user, LICENCE_ID, ORG_ID, "new@example.com");
+    licenceContactService.applyContactToLicences(user, ORG_ID, "new@example.com", List.of(LICENCE_ID));
 
     verify(licenceContactRepository).save(existing);
     assertThat(existing.getContactEmail()).isEqualTo("new@example.com");
   }
 
   @Test
-  void saveContact_whenOrganisationNotInUsersGroups_throwsForbiddenAndDoesNotSave() {
+  void applyContactToLicences_whenOrganisationNotInUsersGroups_throwsForbiddenAndDoesNotSave() {
     when(licenceOrganisationService.getScopedOrgUnitNameOrThrow(user, 999))
         .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
+    var licenceIds = List.of(LICENCE_ID);
 
-    assertThatThrownBy(() -> licenceContactService.saveContact(user, LICENCE_ID, 999, "x@example.com"))
+    assertThatThrownBy(() -> licenceContactService.applyContactToLicences(user, 999, "x@example.com", licenceIds))
         .isInstanceOf(ResponseStatusException.class);
 
-    verifyNoInteractions(licenceResponsibleOrganisationService, licenceContactRepository);
+    verifyNoInteractions(licenceResponsibleOrganisationService, licenceContactRepository, licenceContactEmailService);
   }
 
   @Test

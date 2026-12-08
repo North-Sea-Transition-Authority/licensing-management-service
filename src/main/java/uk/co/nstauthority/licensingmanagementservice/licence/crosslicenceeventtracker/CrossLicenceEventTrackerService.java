@@ -342,6 +342,7 @@ public class CrossLicenceEventTrackerService {
             entry -> entry.getKey().getId(),
             entry -> entry.getValue().stream()
                 .map(OrganisationUnit::organisationUnitName)
+                .sorted(Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
                 .toList()
         ));
   }

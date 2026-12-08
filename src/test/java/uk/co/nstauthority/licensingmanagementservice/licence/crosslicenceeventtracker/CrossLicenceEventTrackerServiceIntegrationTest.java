@@ -27,6 +27,7 @@ import uk.co.fivium.energyportalapi.generated.types.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFieldDuration;
+import uk.co.nstauthority.licensingmanagementservice.fds.table.SortableTableValue;
 import uk.co.nstauthority.licensingmanagementservice.fds.tag.Tag;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
@@ -489,6 +490,29 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
   }
 
   @Test
+  void getEventTrackerTable_whenLicenceHasMultipleLicensees_thenLicenseesAreInAlphabeticalOrder() {
+    var licence = persistLicenceWithResponsibleOrganisation(9030, "970", "P 970", 700);
+    persistResponsibleOrganisation(licence, 800);
+    persistResponsibleOrganisation(licence, 900);
+    persistEventCache(licence, LocalDate.of(2044, Month.JANUARY, 1));
+
+    entityManager.flush();
+
+    when(organisationApi.getOrganisationUnitsByIds(any(), any(), any(), any()))
+        .thenReturn(List.of(
+            organisationUnit(700, "Zeta Ltd"),
+            organisationUnit(800, "alpha Ltd"),
+            organisationUnit(900, "Beta Ltd")
+        ));
+
+    var result = crossLicenceEventTrackerService.getEventTrackerTable(new EventTrackerForm(), regulatorUser());
+
+    assertThat(result.tableRows()).hasSize(2);
+    assertThat(result.tableRows().get(1).rowValues().get(5))
+        .isEqualTo(new SortableTableValue("alpha Ltd, Beta Ltd, Zeta Ltd"));
+  }
+
+  @Test
   void getEventTrackerTable_whenLicenseeGroupFilterAppliedByRegulator_thenOnlyMatchingLicenseeReturned() {
     var matchingLicence = persistLicenceWithResponsibleOrganisation(9014, "985", "P 985", 700);
     var otherLicence = persistLicenceWithResponsibleOrganisation(9015, "984", "P 984", 800);
@@ -691,13 +715,17 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
         .build();
     entityManager.persist(licence);
 
+    persistResponsibleOrganisation(licence, organisationUnitId);
+
+    return licence;
+  }
+
+  private void persistResponsibleOrganisation(Licence licence, int organisationUnitId) {
     var responsibleOrganisation = new LicenceResponsibleOrganisation();
     responsibleOrganisation.setLicence(licence);
     responsibleOrganisation.setResponsibleOrganisationId(organisationUnitId);
     responsibleOrganisation.setManagedByLms(true);
     entityManager.persist(responsibleOrganisation);
-
-    return licence;
   }
 
   private void persistEventCache(Licence licence, LocalDate eventDate) {

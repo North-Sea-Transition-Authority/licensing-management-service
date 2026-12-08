@@ -8,7 +8,9 @@ public class DeedCheckForm {
 
   private String outcome;
   private String reason;
+  private String hardcopies;
   private List<UploadedFileForm> postedHardcopy = new ArrayList<>();
+  private List<UploadedFileForm> clericalErrorEvidence = new ArrayList<>();
 
   public String getOutcome() {
     return outcome;
@@ -26,11 +28,27 @@ public class DeedCheckForm {
     this.reason = reason;
   }
 
+  public String getHardcopies() {
+    return hardcopies;
+  }
+
+  public void setHardcopies(String hardcopies) {
+    this.hardcopies = hardcopies;
+  }
+
   public List<UploadedFileForm> getPostedHardcopy() {
     return postedHardcopy;
   }
 
   public void setPostedHardcopy(List<UploadedFileForm> postedHardcopy) {
     this.postedHardcopy = postedHardcopy;
+  }
+
+  public List<UploadedFileForm> getClericalErrorEvidence() {
+    return clericalErrorEvidence;
+  }
+
+  public void setClericalErrorEvidence(List<UploadedFileForm> clericalErrorEvidence) {
+    this.clericalErrorEvidence = clericalErrorEvidence;
   }
 }

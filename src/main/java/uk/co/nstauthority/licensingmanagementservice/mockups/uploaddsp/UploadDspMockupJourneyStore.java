@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 class UploadDspMockupJourneyStore {
 
   // Bump the suffix after an incompatible change to the journey: an unreadable saved value can't be removed or replaced
-  private static final String JOURNEY = "uploadDspMockupJourney.v5";
+  private static final String JOURNEY = "uploadDspMockupJourney.v6";
 
   private final HttpSession session;
 

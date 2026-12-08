@@ -51,7 +51,7 @@ class UploadDspMockupJourney implements Serializable {
     SIGNED
   }
 
-  // Each licensee moves on their own: once their scan is accepted they post the hardcopies, without waiting for the others
+  // Licensees upload a scan and post hardcopies together. Moves on once every scan is accepted and every hardcopy arrived
   enum DeedStatus {
     NOT_STARTED,
     LICENSEE_SIGNING,
@@ -70,10 +70,12 @@ class UploadDspMockupJourney implements Serializable {
   private DeedStatus deedStatus = DeedStatus.NOT_STARTED;
   private LocalDate decisionDate;
   private LocalDate signingDeadline;
+  private boolean deedReplaced;
   private final Map<Integer, ScanStatus> scanStatuses = new HashMap<>();
   private final Map<Integer, String> sendBackReasons = new HashMap<>();
   private final Set<Integer> hardcopiesReceived = new HashSet<>();
   private final Set<Integer> hardcopiesNotRequired = new HashSet<>();
+  private final Set<Integer> clericalErrors = new HashSet<>();
   private String signatoryName;
   private String signatureFeedback;
   private SignatureStatus signatureStatus = SignatureStatus.NOT_REQUESTED;
@@ -202,7 +204,15 @@ class UploadDspMockupJourney implements Serializable {
     return signingDeadline;
   }
 
+  boolean isDeedReplaced() {
+    return deedReplaced;
+  }
+
+  // The executor re-uploads the deed, for example after a licensee reports a clerical error, so signing starts again
   void sendDeedToLicensees(LocalDate signingDeadline) {
+    if (deedStatus() != DeedStatus.NOT_STARTED) {
+      restartDeed();
+    }
     this.signingDeadline = signingDeadline;
     deedStatus = DeedStatus.LICENSEE_SIGNING;
     for (var i = 0; i < LICENSEES.size(); i++) {
@@ -210,6 +220,17 @@ class UploadDspMockupJourney implements Serializable {
     }
     addEvent(DEED_SENT, "Signing deadline",
         DateFormatUtil.convertToDisplayText(signingDeadline), DECISION_EXECUTOR);
+  }
+
+  private void restartDeed() {
+    scanStatuses.clear();
+    sendBackReasons.clear();
+    hardcopiesReceived.clear();
+    hardcopiesNotRequired.clear();
+    clericalErrors.clear();
+    deedReplaced = true;
+    addEvent("Deed of variation re-uploaded", "Signing", "Restarted, earlier signed deeds and hardcopies discarded",
+        DECISION_EXECUTOR);
   }
 
   void issueDecisionLetter() {
@@ -275,11 +296,9 @@ class UploadDspMockupJourney implements Serializable {
         .toList();
   }
 
-  // Accepted, so the licensee has been asked to post their hardcopies and they haven't arrived yet
+  // Posted alongside the scan, so a hardcopy can arrive before or after its scan is accepted
   boolean isAwaitingHardcopy(int licensee) {
-    return deedStatus() == DeedStatus.LICENSEE_SIGNING
-        && scanStatus(licensee) == ScanStatus.ACCEPTED
-        && !hardcopiesReceived.contains(licensee);
+    return deedStatus() == DeedStatus.LICENSEE_SIGNING && !hardcopiesReceived.contains(licensee);
   }
 
   // The licensee uploads their own scan. BP has no contact in the mockup, so they are named instead
@@ -290,7 +309,7 @@ class UploadDspMockupJourney implements Serializable {
         signer.contact() == null ? signer.name() : signer.contact());
   }
 
-  // A hardcopy posted at the soft copy stage, scanned and uploaded by the executor
+  // A hardcopy posted without a scan, scanned and uploaded by the executor
   void receivePostedHardcopy(int licensee) {
     markScanReceived(licensee);
     addEvent("Posted hardcopy uploaded on behalf of licensee", "Licensee", LICENSEES.get(licensee).name(),
@@ -302,39 +321,46 @@ class UploadDspMockupJourney implements Serializable {
     sendBackReasons.remove(licensee);
   }
 
-  // An accepted posted hardcopy ticks the hardcopy stage as well, so the licensee has nothing to post later
-  void acceptSignedDeed(int licensee, boolean postedHardcopy) {
+  void acceptSignedDeed(int licensee) {
     scanStatuses.put(licensee, ScanStatus.ACCEPTED);
-    if (postedHardcopy) {
-      hardcopiesReceived.add(licensee);
-    }
-    var name = LICENSEES.get(licensee).name();
-    addEvent("Signed deed of variation accepted", "Licensee", name, DECISION_EXECUTOR);
-    if (!postedHardcopy) {
-      addEvent("Licensee asked to post hardcopies", "Licensee", name, "LMS");
-    }
-    moveOnWhenAllHardcopiesReceived();
+    addEvent("Signed deed of variation accepted", "Licensee", LICENSEES.get(licensee).name(), DECISION_EXECUTOR);
+    moveOnWhenAllCopiesReceived();
   }
 
-  private void moveOnWhenAllHardcopiesReceived() {
-    if (hardcopiesReceived.size() == LICENSEES.size()) {
+  // Small errors, such as a missing date, that are accepted anyway so the process can move on
+  void acceptSignedDeedWithClericalErrors(int licensee) {
+    scanStatuses.put(licensee, ScanStatus.ACCEPTED);
+    clericalErrors.add(licensee);
+    addEvent("Signed deed of variation accepted with clerical errors", "Licensee", LICENSEES.get(licensee).name(),
+        DECISION_EXECUTOR);
+    moveOnWhenAllCopiesReceived();
+  }
+
+  boolean isAcceptedWithClericalErrors(int licensee) {
+    return clericalErrors.contains(licensee);
+  }
+
+  private void moveOnWhenAllCopiesReceived() {
+    var allReceived = IntStream.range(0, LICENSEES.size())
+        .allMatch(i -> scanStatus(i) == ScanStatus.ACCEPTED && hardcopiesReceived.contains(i));
+    if (allReceived) {
       deedStatus = DeedStatus.NSTA_SIGNING;
     }
   }
 
   // The scan is enough, for example when hardcopies could not be sent, so nothing is asked of the licensee
-  void acceptWithoutHardcopy(int licensee) {
-    scanStatuses.put(licensee, ScanStatus.ACCEPTED);
+  void markHardcopyNotRequired(int licensee) {
     hardcopiesReceived.add(licensee);
     hardcopiesNotRequired.add(licensee);
-    var name = LICENSEES.get(licensee).name();
-    addEvent("Signed deed of variation accepted", "Licensee", name, DECISION_EXECUTOR);
-    addEvent("Hardcopies not required", "Licensee", name, DECISION_EXECUTOR);
-    moveOnWhenAllHardcopiesReceived();
+    addEvent("Hardcopies not required", "Licensee", LICENSEES.get(licensee).name(), DECISION_EXECUTOR);
+    moveOnWhenAllCopiesReceived();
   }
 
+  // Hardcopies posted with a rejected scan are replaced when the licensee signs again, so they are awaited afresh
   void sendBackSignedDeed(int licensee, String reason) {
     scanStatuses.put(licensee, ScanStatus.SENT_BACK);
+    hardcopiesReceived.remove(licensee);
+    hardcopiesNotRequired.remove(licensee);
     sendBackReasons.put(licensee, reason);
     addEvent("Signed deed of variation sent back to " + LICENSEES.get(licensee).name(), "Reason", reason,
         DECISION_EXECUTOR);
@@ -343,7 +369,7 @@ class UploadDspMockupJourney implements Serializable {
   void receiveHardcopy(int licensee) {
     hardcopiesReceived.add(licensee);
     addEvent("Hardcopies received", "From", LICENSEES.get(licensee).name(), DECISION_EXECUTOR);
-    moveOnWhenAllHardcopiesReceived();
+    moveOnWhenAllCopiesReceived();
   }
 
   // With no hardcopies to post back, the deed is complete once the conformed copy has been emailed

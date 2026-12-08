@@ -14,37 +14,24 @@
     <@fdsSummaryList.summaryListRowNoAction keyText="Licensee">
       ${licenseeName}
     </@fdsSummaryList.summaryListRowNoAction>
-    <#if !onBehalf>
-      <@fdsSummaryList.summaryListRowNoAction keyText="Signed deed">
-        <a class="govuk-link" href="#">signed-deed.pdf</a>
-      </@fdsSummaryList.summaryListRowNoAction>
-    </#if>
+    <@fdsSummaryList.summaryListRowNoAction keyText="Signed deed">
+      <a class="govuk-link" href="#">signed-deed.pdf</a>
+    </@fdsSummaryList.summaryListRowNoAction>
   </@fdsSummaryList.summaryList>
 
   <@fdsForm.htmlForm>
-    <#if onBehalf>
-      <p class="govuk-body">Use this when a licensee has posted a hardcopy before their signed deed was accepted, which they are told not to do. Scan it and upload it here. If you accept it, the licensee does not need to post a hardcopy later.</p>
-      <@dspFileUpload attributes=hardcopyUpload legend="Upload the scan of the posted hardcopy"/>
-    </#if>
-
     <@fdsRadio.radioGroup
       path="form.outcome"
       labelText="Is the signed deed correct?"
       hiddenContent=true
       fieldsetHeadingSize="h2"
       fieldsetHeadingClass="govuk-fieldset__legend--m">
-      <#if onBehalf>
-        <@fdsRadio.radioItem path="form.outcome" itemMap={"ACCEPT": "Yes, accept it"} isFirstItem=true />
-      <#else>
-        <@fdsRadio.radioItem
-          path="form.outcome"
-          itemMap={"ACCEPT": "Yes, accept it and ask the licensee to post the hardcopies"}
-          isFirstItem=true />
-        <@fdsRadio.radioItem
-          path="form.outcome"
-          itemMap={"ACCEPT_WITHOUT_HARDCOPY": "Yes, accept it. No hardcopies are needed"}
-          itemHintText="Use this when the scanned deed is enough, for example when the licensee cannot post hardcopies." />
-      </#if>
+      <@fdsRadio.radioItem path="form.outcome" itemMap={"ACCEPT": "Yes, accept it"} isFirstItem=true />
+      <@fdsRadio.radioItem path="form.outcome" itemMap={"ACCEPT_WITH_ERRORS": "There are clerical errors, but accept it"}>
+        <p class="govuk-hint">Use this when time is short and the error is small, such as a missing date. Provide proof of the errors and of the agreement to accept it.</p>
+        <@dspFileUpload attributes=evidenceUpload legend="Upload the evidence" nestingPath="form.outcome"/>
+        <p class="govuk-hint">For example screenshots or email threads showing the discussion with the licensee.</p>
+      </@fdsRadio.radioItem>
       <@fdsRadio.radioItem path="form.outcome" itemMap={"SEND_BACK": "No, send it back to the licensee"}>
         <@fdsTextarea.textarea
           path="form.reason"

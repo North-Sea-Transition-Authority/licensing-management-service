@@ -302,14 +302,18 @@ public class UploadDspMockupController {
         name, e.eventBy(), DateFormatUtil.convertToDisplayTextWithTime(e.at()), fileName)));
   }
 
-  // A licensee is asked to post their hardcopies as soon as their own signed deed is accepted
+  // The hardcopies are posted at the same time as the scan is uploaded
   private Optional<String> getLicenseeNotice(int licensee) {
     var journey = journey();
     if (journey.canUploadSignedDeed(licensee) && journey.sendBackReason(licensee) != null) {
       return Optional.of("The NSTA sent your signed deed back: " + journey.sendBackReason(licensee));
     }
-    if (journey.isAwaitingHardcopy(licensee)) {
-      return Optional.of("Your signed deed has been accepted. Post the 2 signed hardcopies to the NSTA.");
+    if (journey.canUploadSignedDeed(licensee) && journey.isDeedReplaced()) {
+      return Optional.of("The NSTA has issued a corrected deed of variation. Sign and upload the new deed and post new " +
+          "hardcopies. Anything you sent before is no longer valid.");
+    }
+    if (!journey.canUploadSignedDeed(licensee) && journey.isAwaitingHardcopy(licensee)) {
+      return Optional.of("The NSTA has not received your 2 signed hardcopies yet. Post them if you have not already.");
     }
     return Optional.empty();
   }
@@ -376,14 +380,17 @@ public class UploadDspMockupController {
     };
   }
 
+  // Re-uploading the deed restarts signing, and is open until the deed is complete
   private List<ActionItemView> getDeedActions(UploadDspMockupJourney.DeedStatus deedStatus) {
+    var reuploadDeed = new ActionItemView("Re-upload deed of variation", 20, false,
+        ReverseRouter.route(on(DeedOfVariationMockupController.class).renderDeed()), null);
     return switch (deedStatus) {
       case LICENSEE_SIGNING -> List.of(new ActionItemView("Signed deeds and hardcopies", 10, true,
-          ReverseRouter.route(on(DeedOfVariationMockupController.class).renderSignedCopies()), null));
+          ReverseRouter.route(on(DeedOfVariationMockupController.class).renderSignedCopies()), null), reuploadDeed);
       case NSTA_SIGNING -> List.of(new ActionItemView("Send conformed deed", 10, true,
-          ReverseRouter.route(on(DeedOfVariationMockupController.class).renderComplete()), null));
+          ReverseRouter.route(on(DeedOfVariationMockupController.class).renderComplete()), null), reuploadDeed);
       case POSTING_BACK -> List.of(new ActionItemView("Record hardcopies posted", 10, true,
-          ReverseRouter.route(on(DeedOfVariationMockupController.class).renderPosted()), null));
+          ReverseRouter.route(on(DeedOfVariationMockupController.class).renderPosted()), null), reuploadDeed);
       case NOT_STARTED, COMPLETE -> List.of();
     };
   }
@@ -414,7 +421,9 @@ public class UploadDspMockupController {
         yield List.of(
             new ActionItemView("Prepare direction letter", 10, !deedRecorded, directionLetterUrl, null),
             new ActionItemView("Prepare deed of variation", 20, deedRecorded,
-                ReverseRouter.route(on(DeedOfVariationMockupController.class).renderDeed()), null)
+                ReverseRouter.route(on(DeedOfVariationMockupController.class).renderDeed()), null),
+            new ActionItemView("Send back to recommendation", 30, false,
+                ReverseRouter.route(on(this.getClass()).sendBackToRecommendation()), null)
         );
       }
     };
@@ -603,7 +612,8 @@ public class UploadDspMockupController {
     return ReverseRouter.redirect(on(this.getClass()).renderOverviewDecisionIssued(null));
   }
 
-  // Goes further back than the issuer's send back, to the Upload DSP stage
+  // Goes further back than the issuer's send back, to the Upload DSP stage.
+  // Also offered to the executor before a letter or deed is prepared
   @GetMapping("/send-back-to-recommendation")
   ModelAndView sendBackToRecommendation() {
     updateJourney(journey -> {

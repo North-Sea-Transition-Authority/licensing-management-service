@@ -45,10 +45,11 @@ public class DeedOfVariationMockupController {
 
   @GetMapping
   ModelAndView renderDeed() {
-    if (journeyStore.journey().deedStatus() != UploadDspMockupJourney.DeedStatus.NOT_STARTED) {
+    var deedStatus = journeyStore.journey().deedStatus();
+    if (deedStatus == UploadDspMockupJourney.DeedStatus.COMPLETE) {
       return ReverseRouter.redirect(on(UploadDspMockupController.class).renderOverviewExecution(null));
     }
-    return getDeedModelAndView(new DeedOfVariationForm());
+    return getDeedModelAndView(new DeedOfVariationForm(), deedStatus != UploadDspMockupJourney.DeedStatus.NOT_STARTED);
   }
 
   // Not blocked on a missing licensee contact, so the mockup journey can continue
@@ -58,9 +59,12 @@ public class DeedOfVariationMockupController {
       RedirectAttributes redirectAttributes
   ) {
     var signingDeadline = form.getSigningDeadline().getAsLocalDate().orElse(LocalDate.now().plusDays(28));
+    var restart = journeyStore.journey().deedStatus() != UploadDspMockupJourney.DeedStatus.NOT_STARTED;
     journeyStore.update(journey -> journey.sendDeedToLicensees(signingDeadline));
     NotificationBanner.newSuccessBanner()
-        .withHeadingContent("Deed of variation sent to the licensees for signature")
+        .withHeadingContent(restart
+            ? "Deed of variation re-uploaded and sent to the licensees for signature"
+            : "Deed of variation sent to the licensees for signature")
         .applyTo(redirectAttributes);
     return ReverseRouter.redirect(on(UploadDspMockupController.class).renderOverviewExecution(null));
   }
@@ -83,10 +87,16 @@ public class DeedOfVariationMockupController {
     return ReverseRouter.redirect(on(UploadDspMockupController.class).renderOverviewIndustry(licensee, null));
   }
 
-  public record ScanRow(String licensee, String status, String actionText, String actionUrl) {
+  public record ScanRow(
+      String licensee,
+      String scanStatus,
+      String scanActionUrl,
+      String hardcopyStatus,
+      String hardcopyActionUrl
+  ) {
   }
 
-  // The executor's soft copy check: each licensee's scan is checked on its own and the loop repeats until all pass
+  // The scan and the hardcopies are tracked separately: the executor checks the scan and records the hardcopies
   @GetMapping("/signed-copies")
   ModelAndView renderSignedCopies() {
     var journey = journeyStore.journey();
@@ -95,21 +105,23 @@ public class DeedOfVariationMockupController {
     }
     var rows = new ArrayList<ScanRow>();
     for (var i = 0; i < UploadDspMockupJourney.LICENSEES.size(); i++) {
-      var name = UploadDspMockupJourney.LICENSEES.get(i).name();
-      rows.add(switch (journey.scanStatus(i)) {
-        case AWAITING_SCAN -> new ScanRow(name, "Awaiting the signed deed", "Upload a posted hardcopy",
-            ReverseRouter.route(on(DeedOfVariationMockupController.class).renderUploadOnBehalf(i)));
-        case SCAN_RECEIVED -> new ScanRow(name, "Signed deed received", "Check the signed deed",
-            ReverseRouter.route(on(DeedOfVariationMockupController.class).renderCheck(i)));
-        case SENT_BACK -> new ScanRow(name, "Sent back: " + journey.sendBackReason(i), "Upload a posted hardcopy",
-            ReverseRouter.route(on(DeedOfVariationMockupController.class).renderUploadOnBehalf(i)));
-        case ACCEPTED -> journey.isAwaitingHardcopy(i)
-            ? new ScanRow(name, "Accepted, awaiting the hardcopies", "Record hardcopies received",
-            ReverseRouter.route(on(DeedOfVariationMockupController.class).renderHardcopy(i)))
-            : new ScanRow(name, journey.isHardcopyNotRequired(i)
-            ? "Accepted, hardcopies not required"
-            : "Accepted, hardcopies received", null, null);
-      });
+      var scanStatus = switch (journey.scanStatus(i)) {
+        case AWAITING_SCAN -> "Awaiting the signed deed";
+        case SCAN_RECEIVED -> "Signed deed received";
+        case SENT_BACK -> "Sent back: " + journey.sendBackReason(i);
+        case ACCEPTED -> journey.isAcceptedWithClericalErrors(i) ? "Accepted with clerical errors" : "Accepted";
+      };
+      var hardcopyStatus = journey.isHardcopyNotRequired(i)
+          ? "Not required"
+          : journey.isAwaitingHardcopy(i) ? "Awaiting the hardcopies" : "Received";
+      var scanActionUrl = journey.scanStatus(i) == UploadDspMockupJourney.ScanStatus.SCAN_RECEIVED
+          ? ReverseRouter.route(on(this.getClass()).renderCheck(i))
+          : null;
+      var hardcopyActionUrl = journey.isAwaitingHardcopy(i)
+          ? ReverseRouter.route(on(this.getClass()).renderHardcopy(i))
+          : null;
+      rows.add(new ScanRow(UploadDspMockupJourney.LICENSEES.get(i).name(), scanStatus, scanActionUrl,
+          hardcopyStatus, hardcopyActionUrl));
     }
     var modelAndView = new ModelAndView("lms/mockups/uploaddsp/signedCopies")
         .addObject("pageTitle", "Signed deeds and hardcopies")
@@ -124,61 +136,99 @@ public class DeedOfVariationMockupController {
     if (journeyStore.journey().scanStatus(licensee) != UploadDspMockupJourney.ScanStatus.SCAN_RECEIVED) {
       return ReverseRouter.redirect(on(this.getClass()).renderSignedCopies());
     }
-    return getCheckModelAndView(new DeedCheckForm(), licensee, false);
+    var form = new DeedCheckForm();
+    var modelAndView = new ModelAndView("lms/mockups/uploaddsp/checkDeed")
+        .addObject("pageTitle", "Check the signed deed")
+        .addObject("caption", UploadDspMockupController.CAPTION)
+        .addObject("form", form)
+        .addObject("evidenceUpload", fileUploadAttributes(form.getClericalErrorEvidence(), "form.clericalErrorEvidence"))
+        .addObject("licenseeName", UploadDspMockupJourney.LICENSEES.get(licensee).name())
+        .addObject("backUrl", signedCopiesUrl());
+    return withBreadcrumbs(modelAndView, "Check the signed deed", signedCopiesUrl());
   }
 
+  // Nothing is validated: an outcome other than send back or clerical errors is treated as a pass
   @PostMapping("/signed-copies/{licensee}")
   ModelAndView submitCheck(
       @PathVariable("licensee") int licensee,
       @ModelAttribute("form") DeedCheckForm form,
       RedirectAttributes redirectAttributes
   ) {
-    journeyStore.update(journey -> applyOutcome(journey, licensee, form, false));
-    return redirectAfterCheck(licensee, redirectAttributes);
+    var name = UploadDspMockupJourney.LICENSEES.get(licensee).name();
+    var sendBack = "SEND_BACK".equals(form.getOutcome());
+    var clerical = "ACCEPT_WITH_ERRORS".equals(form.getOutcome());
+    journeyStore.update(journey -> {
+      if (sendBack) {
+        journey.sendBackSignedDeed(licensee, StringUtils.defaultIfBlank(form.getReason(), DEFAULT_SEND_BACK_REASON));
+      } else if (clerical) {
+        journey.acceptSignedDeedWithClericalErrors(licensee);
+      } else {
+        journey.acceptSignedDeed(licensee);
+      }
+    });
+    var message = sendBack ? "Signed deed of variation sent back to " + name
+        : clerical ? "Signed deed of variation accepted with clerical errors for " + name
+        : "Signed deed of variation accepted for " + name;
+    NotificationBanner.newSuccessBanner().withHeadingContent(message).applyTo(redirectAttributes);
+    return redirectToSignedCopiesOrOverview();
   }
 
-  // The licensee posted a hardcopy instead of a scan, so the executor scans it, uploads it and passes or fails it
-  @GetMapping("/signed-copies/{licensee}/upload")
-  ModelAndView renderUploadOnBehalf(@PathVariable("licensee") int licensee) {
-    if (!journeyStore.journey().canUploadSignedDeed(licensee)) {
+  // Also where the executor scans and checks a hardcopy for a licensee who has not uploaded a scan, so nothing waits on them
+  @GetMapping("/signed-copies/{licensee}/hardcopy")
+  ModelAndView renderHardcopy(@PathVariable("licensee") int licensee) {
+    if (!journeyStore.journey().isAwaitingHardcopy(licensee)) {
       return ReverseRouter.redirect(on(this.getClass()).renderSignedCopies());
     }
-    return getCheckModelAndView(new DeedCheckForm(), licensee, true);
+    var form = new DeedCheckForm();
+    var scanMissing = journeyStore.journey().canUploadSignedDeed(licensee);
+    var modelAndView = new ModelAndView("lms/mockups/uploaddsp/hardcopies")
+        .addObject("pageTitle", "Record hardcopies")
+        .addObject("caption", UploadDspMockupController.CAPTION)
+        .addObject("form", form)
+        .addObject("licenseeName", UploadDspMockupJourney.LICENSEES.get(licensee).name())
+        .addObject("scanMissing", scanMissing)
+        .addObject("hardcopyUpload", fileUploadAttributes(form.getPostedHardcopy(), "form.postedHardcopy"))
+        .addObject("evidenceUpload", fileUploadAttributes(form.getClericalErrorEvidence(), "form.clericalErrorEvidence"))
+        .addObject("backUrl", signedCopiesUrl());
+    return withBreadcrumbs(modelAndView, "Record hardcopies", signedCopiesUrl());
   }
 
-  @PostMapping("/signed-copies/{licensee}/upload")
-  ModelAndView submitUploadOnBehalf(
+  @PostMapping("/signed-copies/{licensee}/hardcopy")
+  ModelAndView recordHardcopy(
       @PathVariable("licensee") int licensee,
       @ModelAttribute("form") DeedCheckForm form,
       RedirectAttributes redirectAttributes
   ) {
-    journeyStore.update(journey -> {
-      journey.receivePostedHardcopy(licensee);
-      applyOutcome(journey, licensee, form, true);
-    });
-    return redirectAfterCheck(licensee, redirectAttributes);
-  }
-
-  // Nothing is validated: an outcome other than send back is treated as a pass
-  private void applyOutcome(UploadDspMockupJourney journey, int licensee, DeedCheckForm form, boolean postedHardcopy) {
-    if ("SEND_BACK".equals(form.getOutcome())) {
-      journey.sendBackSignedDeed(licensee, StringUtils.defaultIfBlank(form.getReason(), DEFAULT_SEND_BACK_REASON));
-    } else if ("ACCEPT_WITHOUT_HARDCOPY".equals(form.getOutcome())) {
-      journey.acceptWithoutHardcopy(licensee);
-    } else {
-      journey.acceptSignedDeed(licensee, postedHardcopy);
-    }
-  }
-
-  private ModelAndView redirectAfterCheck(int licensee, RedirectAttributes redirectAttributes) {
-    var journey = journeyStore.journey();
     var name = UploadDspMockupJourney.LICENSEES.get(licensee).name();
-    var accepted = journey.scanStatus(licensee) == UploadDspMockupJourney.ScanStatus.ACCEPTED;
-    NotificationBanner.newSuccessBanner()
-        .withHeadingContent(accepted
-            ? "Signed deed of variation accepted for " + name
-            : "Signed deed of variation sent back to " + name)
-        .applyTo(redirectAttributes);
+    var notRequired = "NOT_REQUIRED".equals(form.getHardcopies());
+    var sendBack = "SEND_BACK".equals(form.getOutcome());
+    var clerical = "ACCEPT_WITH_ERRORS".equals(form.getOutcome());
+    var checkedHere = !notRequired && journeyStore.journey().canUploadSignedDeed(licensee)
+        && (!form.getPostedHardcopy().isEmpty() || form.getOutcome() != null);
+    journeyStore.update(journey -> {
+      if (notRequired) {
+        journey.markHardcopyNotRequired(licensee);
+      } else if (checkedHere && sendBack) {
+        journey.receivePostedHardcopy(licensee);
+        journey.sendBackSignedDeed(licensee, StringUtils.defaultIfBlank(form.getReason(), DEFAULT_SEND_BACK_REASON));
+      } else if (checkedHere) {
+        journey.receivePostedHardcopy(licensee);
+        if (clerical) {
+          journey.acceptSignedDeedWithClericalErrors(licensee);
+        } else {
+          journey.acceptSignedDeed(licensee);
+        }
+        journey.receiveHardcopy(licensee);
+      } else {
+        journey.receiveHardcopy(licensee);
+      }
+    });
+    var message = notRequired ? "Hardcopies recorded as not required for " + name
+        : checkedHere && sendBack ? "Hardcopies received and signed deed sent back to " + name
+        : checkedHere ? "Hardcopies received and signed deed accepted" + (clerical ? " with clerical errors" : "") +
+        " for " + name
+        : "Hardcopies recorded as received from " + name;
+    NotificationBanner.newSuccessBanner().withHeadingContent(message).applyTo(redirectAttributes);
     return redirectToSignedCopiesOrOverview();
   }
 
@@ -187,29 +237,6 @@ public class DeedOfVariationMockupController {
     return journeyStore.journey().deedStatus() == UploadDspMockupJourney.DeedStatus.LICENSEE_SIGNING
         ? ReverseRouter.redirect(on(this.getClass()).renderSignedCopies())
         : ReverseRouter.redirect(on(UploadDspMockupController.class).renderOverviewExecution(null));
-  }
-
-  // A licensee posts their hardcopies as soon as their own signed deed is accepted, without waiting for the others
-  @GetMapping("/signed-copies/{licensee}/hardcopy")
-  ModelAndView renderHardcopy(@PathVariable("licensee") int licensee) {
-    if (!journeyStore.journey().isAwaitingHardcopy(licensee)) {
-      return ReverseRouter.redirect(on(this.getClass()).renderSignedCopies());
-    }
-    var modelAndView = new ModelAndView("lms/mockups/uploaddsp/hardcopies")
-        .addObject("pageTitle", "Record hardcopies received")
-        .addObject("caption", UploadDspMockupController.CAPTION)
-        .addObject("licenseeName", UploadDspMockupJourney.LICENSEES.get(licensee).name())
-        .addObject("backUrl", signedCopiesUrl());
-    return withBreadcrumbs(modelAndView, "Record hardcopies received", signedCopiesUrl());
-  }
-
-  @PostMapping("/signed-copies/{licensee}/hardcopy")
-  ModelAndView recordHardcopy(@PathVariable("licensee") int licensee, RedirectAttributes redirectAttributes) {
-    journeyStore.update(journey -> journey.receiveHardcopy(licensee));
-    NotificationBanner.newSuccessBanner()
-        .withHeadingContent("Hardcopies recorded as received from " + UploadDspMockupJourney.LICENSEES.get(licensee).name())
-        .applyTo(redirectAttributes);
-    return redirectToSignedCopiesOrOverview();
   }
 
   // The NSTA has signed the hardcopies, so the executor emails the scanned conformed copy to the licensees
@@ -252,34 +279,23 @@ public class DeedOfVariationMockupController {
     return ReverseRouter.redirect(on(UploadDspMockupController.class).renderOverviewExecution(null));
   }
 
-  private ModelAndView getCheckModelAndView(DeedCheckForm form, int licensee, boolean onBehalf) {
-    var title = onBehalf ? "Upload a posted hardcopy" : "Check the signed deed";
-    var modelAndView = new ModelAndView("lms/mockups/uploaddsp/checkDeed")
-        .addObject("pageTitle", title)
-        .addObject("caption", UploadDspMockupController.CAPTION)
-        .addObject("form", form)
-        .addObject("onBehalf", onBehalf)
-        .addObject("licenseeName", UploadDspMockupJourney.LICENSEES.get(licensee).name())
-        .addObject("hardcopyUpload", fileUploadAttributes(form.getPostedHardcopy(), "form.postedHardcopy"))
-        .addObject("backUrl", signedCopiesUrl());
-    return withBreadcrumbs(modelAndView, title, signedCopiesUrl());
-  }
-
   private String signedCopiesUrl() {
     return ReverseRouter.route(on(this.getClass()).renderSignedCopies());
   }
 
-  private ModelAndView getDeedModelAndView(DeedOfVariationForm form) {
+  private ModelAndView getDeedModelAndView(DeedOfVariationForm form, boolean restart) {
+    var title = restart ? "Re-upload the deed of variation" : "Deed of variation";
     var modelAndView = new ModelAndView("lms/mockups/uploaddsp/deedOfVariation")
-        .addObject("pageTitle", "Deed of variation")
+        .addObject("pageTitle", title)
+        .addObject("restart", restart)
         .addObject("caption", UploadDspMockupController.CAPTION)
         .addObject("form", form)
         .addObject("deedUpload", fileUploadAttributes(form.getDeedOfVariation(), "form.deedOfVariation"))
         .addObject("licensees", UploadDspMockupJourney.LICENSEES)
         .addObject("hasLicenseeWithoutContact",
-            UploadDspMockupJourney.LICENSEES.stream().anyMatch(licensee -> licensee.contact() == null))
+            !restart && UploadDspMockupJourney.LICENSEES.stream().anyMatch(licensee -> licensee.contact() == null))
         .addObject("backUrl", UploadDspMockupController.executionUrl());
-    return withBreadcrumbs(modelAndView, "Deed of variation", UploadDspMockupController.executionUrl());
+    return withBreadcrumbs(modelAndView, title, UploadDspMockupController.executionUrl());
   }
 
   private ModelAndView getSignedDeedModelAndView(SignedDeedForm form, int licensee) {

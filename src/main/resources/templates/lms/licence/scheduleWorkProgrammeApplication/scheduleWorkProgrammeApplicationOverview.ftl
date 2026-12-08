@@ -8,7 +8,6 @@
 <#import '../../component/inline/applicationVersionSelect.ftl' as applicationVersionSelect>
 
 <#macro overviewContent>
-  <@actionItems.actionItems actionItems=applicationActions screenReaderText=applicationContext.reference()/>
   <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId/>
   <@scheduleApplicationSummary.scheduleApplicationSummary accordionId=accordionId summarySections=summarySections/>
 </#macro>
@@ -24,6 +23,8 @@ extendContainerWidth=true
   </#if>
 
   <@applicationContextInfo.applicationContextInfo applicationContext=applicationContext/>
+
+  <@actionItems.actionItems actionItems=applicationActions screenReaderText=applicationContext.reference()/>
 
   <#if availableTabs?size gt 1>
     <@caseProccessingTabs.caseProcessingTabsWithContent

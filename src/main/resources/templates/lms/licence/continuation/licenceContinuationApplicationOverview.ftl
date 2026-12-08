@@ -20,12 +20,13 @@ extendContainerWidth=true
 
     <@applicationContextInfo.applicationContextInfo applicationContext=applicationContext/>
 
+    <@actionItems.actionItems actionItems=applicationActions screenReaderText=applicationContext.reference()/>
+
     <@caseProccessingTabs.caseProcessingTabsWithContent
     tabs=availableTabs
     selectedTab={"value": selectedTab.value()} <#--TODO: Passing inline hash to avoid changing the shared macro. Fix change macro to use unified field or method instead of both -->
     controllerUrl=controllerUrl>
         <#if selectedTab.value() == "overview">
-            <@actionItems.actionItems actionItems=applicationActions screenReaderText=applicationContext.reference()/>
             <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId/>
             <@continuationApplicationSummary.continuationApplicationSummary accordionId=accordionId summarySections=summarySections workProgrammeActivities=workProgrammeActivities![] isReviewer=isReviewer/>
         </#if>

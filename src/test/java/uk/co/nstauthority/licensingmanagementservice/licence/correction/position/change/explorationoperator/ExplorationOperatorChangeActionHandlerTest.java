@@ -42,6 +42,11 @@ class ExplorationOperatorChangeActionHandlerTest {
       .withTargetLicencePosition(POSITION)
       .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder().build())
       .build();
+  private static final LicencePositionStagedPayload POSITION_STAGED_PAYLOAD = LicencePositionStagedPayloadTestUtil.newBuilder()
+      .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
+      .withTargetLicencePosition(POSITION)
+      .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder().build())
+      .build();
   private static final AdministratorChangeContext CONTEXT =
       new AdministratorChangeContext(2, 1, "Joining exploration operator", "Withdrawing exploration operator");
 
@@ -60,7 +65,10 @@ class ExplorationOperatorChangeActionHandlerTest {
   }
 
   @Test
-  void stagedChangeConfirmation() {
+  void stagedChangeConfirmation_whenUndoing_thenTheJoiningOperatorIsTheOneCorrected() {
+    when(organisationChangeService.getOrganisationChangeContext(CORRECTION, POSITION.getId(), ExplorationOperatorOperation.class))
+        .thenReturn(CONTEXT);
+
     var result = explorationOperatorChangeActionHandler.stagedChangeConfirmation(
         CORRECTION,
         POSITION_CORRECTION,
@@ -68,7 +76,24 @@ class ExplorationOperatorChangeActionHandlerTest {
         ChangeAction.UNDO
     );
 
-    assertThat(result).isNull();
+    assertThat(result).usingRecursiveComparison().isEqualTo(expectedConfirmation("Joining exploration operator"));
+  }
+
+  @Test
+  void stagedChangeSummary_whenReinstating_thenJoiningOperatorIsTheOneBeingReinstated() {
+    when(organisationChangeService.getOrganisationChangeContext(CORRECTION, POSITION.getId(), ExplorationOperatorOperation.class))
+        .thenReturn(CONTEXT);
+    when(organisationChangeService.getJoiningOrganisationForReinstating(CORRECTION, POSITION_STAGED_PAYLOAD, ExplorationOperatorOperation.class))
+        .thenReturn("Reinstated exploration operator");
+
+    var result = explorationOperatorChangeActionHandler.stagedChangeConfirmation(
+        CORRECTION,
+        POSITION_STAGED_PAYLOAD,
+        CHANGE_ID,
+        ChangeAction.REINSTATE
+    );
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(expectedConfirmation("Reinstated exploration operator"));
   }
 
   private static ModelAndView expectedConfirmation(String joiningExplorationOperatorName) {

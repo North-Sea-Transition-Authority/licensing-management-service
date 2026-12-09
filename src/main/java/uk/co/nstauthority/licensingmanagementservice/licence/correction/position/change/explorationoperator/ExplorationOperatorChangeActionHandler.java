@@ -38,9 +38,26 @@ public class ExplorationOperatorChangeActionHandler implements ChangeActionHandl
   @Override
   public ModelAndView stagedChangeConfirmation(
       LicenceCorrection licenceCorrection,
-      LicencePositionStagedPayload stagedPayload, String changeId,
+      LicencePositionStagedPayload stagedPayload,
+      String changeId,
       ChangeAction action
   ) {
-    return null;
+    var explorationOperatorChangeContext = organisationChangeService.getOrganisationChangeContext(
+        licenceCorrection,
+        stagedPayload.getPositionId(),
+        ExplorationOperatorOperation.class
+    );
+
+    var joiningExplorationOperatorName = action == ChangeAction.REINSTATE
+        ? organisationChangeService.getJoiningOrganisationForReinstating(
+            licenceCorrection,
+            stagedPayload,
+            ExplorationOperatorOperation.class
+        )
+        : explorationOperatorChangeContext.currentName();
+
+    return new ModelAndView(TEMPLATE_NAME)
+        .addObject("withdrawingExplorationOperatorName", explorationOperatorChangeContext.previousName())
+        .addObject("joiningExplorationOperatorName", joiningExplorationOperatorName);
   }
 }

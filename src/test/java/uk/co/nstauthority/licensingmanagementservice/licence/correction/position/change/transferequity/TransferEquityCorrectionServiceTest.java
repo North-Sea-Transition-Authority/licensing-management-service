@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil.NOT_AVAILABLE;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -313,7 +314,7 @@ class TransferEquityCorrectionServiceTest {
   }
 
   @Test
-  void getTransferEquityViews_whenNamesUnknown_usesEmptyStrings() {
+  void getTransferEquityViews_whenNamesUnknown_usesNotAvailable() {
     when(organisationUnitQueryService.getOrganisationUnitNamesByIds(List.of(1, 2))).thenReturn(Map.of());
 
     var views = transferEquityCorrectionService.getTransferEquityViews(
@@ -322,7 +323,7 @@ class TransferEquityCorrectionServiceTest {
     assertThat(views)
         .singleElement()
         .usingRecursiveComparison()
-        .isEqualTo(new TransferEquityHoldingView("", "", BigDecimal.valueOf(100), true));
+        .isEqualTo(new TransferEquityHoldingView(NOT_AVAILABLE, NOT_AVAILABLE, BigDecimal.valueOf(100), true));
   }
 
   @Test

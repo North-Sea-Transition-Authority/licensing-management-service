@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,30 @@ public class LicencePositionTransferEquityFormValidator {
       LicencePositionTransferEquityForm form,
       Errors errors,
       Map<Integer, BigDecimal> equityHoldings
+  ) {
+    var licenseeEquity = getLicenseeEquityByOrganisationId(equityHoldings);
+    validateTransfer(form, errors, licenseeEquity);
+    validateTransferToIsLicensee(form, errors, licenseeEquity);
+
+    return errors.hasErrors();
+  }
+
+  public boolean hasErrors(
+      LicencePositionTransferEquityForm form,
+      Errors errors,
+      Map<Integer, BigDecimal> equityHoldings,
+      Set<Integer> licenseeIds
+  ) {
+    validateTransfer(form, errors, getLicenseeEquityByOrganisationId(equityHoldings));
+    validateTransferToIsInvolved(form, errors, equityHoldings, licenseeIds);
+
+    return errors.hasErrors();
+  }
+
+  private void validateTransfer(
+      LicencePositionTransferEquityForm form,
+      Errors errors,
+      Map<String, BigDecimal> licenseeEquity
   ) {
     ValidationUtils.rejectIfEmptyOrWhitespace(errors, TRANSFER_FROM, "transferFrom.required",
         "Select the organisation equity is being transferred from");
@@ -43,11 +68,7 @@ public class LicencePositionTransferEquityFormValidator {
         .mustHaveNoMoreThanDecimalPlacesErrorMessage("Equity amount must have 10 decimal places or fewer")
         .validate(form.getEquity(), errors);
 
-    var licenseeEquity = getLicenseeEquityByOrganisationId(equityHoldings);
     validateTransferorHoldsEnoughEquity(form, errors, licenseeEquity);
-    validateTransferToIsLicensee(form, errors, licenseeEquity);
-
-    return errors.hasErrors();
   }
 
   private void validateTransferorHoldsEnoughEquity(
@@ -75,6 +96,27 @@ public class LicencePositionTransferEquityFormValidator {
     if (!errors.hasFieldErrors(TRANSFER_TO) && !licenseeEquity.containsKey(form.getTransferTo())) {
       errors.rejectValue(TRANSFER_TO, "transferTo.notLicensee",
           "This organisation is not an equity holder on this licence");
+    }
+  }
+
+  private void validateTransferToIsInvolved(
+      LicencePositionTransferEquityForm form,
+      Errors errors,
+      Map<Integer, BigDecimal> equityHoldings,
+      Set<Integer> licenseeIds
+  ) {
+    if (!errors.hasFieldErrors(TRANSFER_TO) && !isInvolved(form.getTransferTo(), equityHoldings, licenseeIds)) {
+      errors.rejectValue(TRANSFER_TO, "transferTo.notInvolved",
+          "This organisation is not involved in this licence");
+    }
+  }
+
+  private boolean isInvolved(String transferTo, Map<Integer, BigDecimal> equityHoldings, Set<Integer> licenseeIds) {
+    try {
+      var organisationId = Integer.parseInt(transferTo);
+      return equityHoldings.containsKey(organisationId) || licenseeIds.contains(organisationId);
+    } catch (NumberFormatException e) {
+      return false;
     }
   }
 

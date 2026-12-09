@@ -22,6 +22,7 @@ public class AddPositionChangeFormValidator {
 
   private static final String CHANGE_TYPE_FIELD = "changeType";
   private static final String SUBAREA_FIELD = "subarea";
+  private static final String TRANSFER_EQUITY_SUBAREA_FIELD = "transferEquitySubarea";
 
   private final LicencePositionChangeService licencePositionChangeService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
@@ -64,7 +65,7 @@ public class AddPositionChangeFormValidator {
     } else if (AddPositionChangeType.SUBAREA_TRANSFER_EQUITY == selected
         && (StringUtils.isBlank(form.getTransferEquitySubarea())
         || !subareaKeys.contains(form.getTransferEquitySubarea()))) {
-      errors.rejectValue("transferEquitySubarea", "transferEquitySubarea.invalid",
+      errors.rejectValue(TRANSFER_EQUITY_SUBAREA_FIELD, "transferEquitySubarea.invalid",
           "Select the subarea to transfer equity for");
     }
 

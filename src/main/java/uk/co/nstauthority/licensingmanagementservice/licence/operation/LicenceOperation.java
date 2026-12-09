@@ -68,6 +68,10 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
     @JsonSubTypes.Type(
         value = SubareaSetEquityOperation.class,
         name = LicenceOperation.SUBAREA_SET_EQUITY
+    ),
+    @JsonSubTypes.Type(
+        value = SubareaTransferEquityOperation.class,
+        name = LicenceOperation.SUBAREA_TRANSFER_EQUITY
     )
 })
 public sealed interface LicenceOperation permits HiddenLicenceOperation, VisibleLicenceOperation {
@@ -86,6 +90,7 @@ public sealed interface LicenceOperation permits HiddenLicenceOperation, Visible
   String STORAGE_OPERATOR = "storage-operator";
   String EXPLORATION_OPERATOR = "exploration-operator";
   String SUBAREA_SET_EQUITY = "subarea-set-equity";
+  String SUBAREA_TRANSFER_EQUITY = "subarea-transfer-equity";
 
   String type();
 
@@ -156,5 +161,9 @@ public sealed interface LicenceOperation permits HiddenLicenceOperation, Visible
 
   static SubareaSetEquityOperation.Builder newSubareaSetEquityOperation() {
     return new SubareaSetEquityOperation.Builder();
+  }
+
+  static SubareaTransferEquityOperation.Builder newSubareaTransferEquityOperation() {
+    return new SubareaTransferEquityOperation.Builder();
   }
 }

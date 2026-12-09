@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.EquityTransferrerOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
@@ -139,7 +140,7 @@ public class TransferEquityCorrectionService {
     applyTransferEquity(licencePositionStagedPayload, operations);
   }
 
-  public List<TransferEquityHoldingView> getTransferEquityViews(List<TransferEquityOperation> operations) {
+  public List<TransferEquityHoldingView> getTransferEquityViews(List<? extends EquityTransferrerOperation> operations) {
     var organisationIds = operations.stream()
         .flatMap(operation -> Stream.of(operation.transferFrom(), operation.transferTo()))
         .distinct()
@@ -149,8 +150,8 @@ public class TransferEquityCorrectionService {
 
     return operations.stream()
         .map(operation -> new TransferEquityHoldingView(
-            organisationNames.getOrDefault(operation.transferFrom(), ""),
-            organisationNames.getOrDefault(operation.transferTo(), ""),
+            organisationNames.getOrDefault(operation.transferFrom(), NOT_AVAILABLE),
+            organisationNames.getOrDefault(operation.transferTo(), NOT_AVAILABLE),
             operation.equity(),
             operation.retainBeneficialInterest()
         ))

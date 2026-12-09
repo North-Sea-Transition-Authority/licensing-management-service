@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.position.change.util;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -71,6 +72,11 @@ public final class LicencePositionChangeUtil {
   ) {
     var stagedOnPositionId = updatedChangePositionIds.get(changeId);
     return stagedOnPositionId != null && !stagedOnPositionId.equals(licencePositionId);
+  }
+
+  public static BigDecimal withoutTrailingZeros(BigDecimal equity) {
+    // via the plain string, as stripTrailingZeros alone turns 100 into 1E+2
+    return new BigDecimal(equity.stripTrailingZeros().toPlainString());
   }
 
 }

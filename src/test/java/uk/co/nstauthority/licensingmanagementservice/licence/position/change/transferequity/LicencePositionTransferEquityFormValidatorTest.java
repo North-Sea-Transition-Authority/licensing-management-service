@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class LicencePositionTransferEquityFormValidatorTest {
 
   private static final int TRANSFER_FROM = 123;
   private static final int TRANSFER_TO = 456;
+  private static final int LICENSEE_WITHOUT_EQUITY = 789;
   private static final BigDecimal TRANSFER_TO_EQUITY = new BigDecimal("10");
   private static final Map<Integer, BigDecimal> SUFFICIENT_HOLDINGS = Map.of(
       TRANSFER_FROM, new BigDecimal("100"),
@@ -213,6 +215,33 @@ class LicencePositionTransferEquityFormValidatorTest {
         .extracting(FieldError::getCode, FieldError::getDefaultMessage)
         .containsExactly(
             tuple("transferFrom.insufficientEquity", "This organisation does not hold enough equity to transfer"));
+    assertThat(hasErrors).isTrue();
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {TRANSFER_TO, LICENSEE_WITHOUT_EQUITY})
+  void hasErrors_withLicenseeIds_whenTransferToIsAHolderOrLicensee_returnsFalse(int transferTo) {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferTo(String.valueOf(transferTo));
+    form.getEquity().setInputValue("40");
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS, Set.of(LICENSEE_WITHOUT_EQUITY));
+
+    assertThat(hasErrors).isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"999", "NOT_A_NUMBER"})
+  void hasErrors_withLicenseeIds_whenTransferToIsNotInvolved_rejectsTransferTo(String transferTo) {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferTo(transferTo);
+    form.getEquity().setInputValue("40");
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS, Set.of(LICENSEE_WITHOUT_EQUITY));
+
+    assertThat(bindingResult.getFieldErrors("transferTo"))
+        .extracting(FieldError::getCode, FieldError::getDefaultMessage)
+        .containsExactly(tuple("transferTo.notInvolved", "This organisation is not involved in this licence"));
     assertThat(hasErrors).isTrue();
   }
 

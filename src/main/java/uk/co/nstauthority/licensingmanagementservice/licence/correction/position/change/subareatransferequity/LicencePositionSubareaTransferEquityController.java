@@ -2,21 +2,37 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Map;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatus;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionLicenceIsType;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrection;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionIsNotRemovedInCorrection;
+import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityCorrectionService;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
@@ -29,13 +45,19 @@ public class LicencePositionSubareaTransferEquityController {
 
   private final LicencePositionSpatialService licencePositionSpatialService;
   private final TransferEquityCorrectionService transferEquityCorrectionService;
+  private final SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService;
+  private final LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator;
 
   LicencePositionSubareaTransferEquityController(
       LicencePositionSpatialService licencePositionSpatialService,
-      TransferEquityCorrectionService transferEquityCorrectionService
+      TransferEquityCorrectionService transferEquityCorrectionService,
+      SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService,
+      LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator
   ) {
     this.licencePositionSpatialService = licencePositionSpatialService;
     this.transferEquityCorrectionService = transferEquityCorrectionService;
+    this.subareaTransferEquityCorrectionService = subareaTransferEquityCorrectionService;
+    this.licencePositionTransferEquityFormValidator = licencePositionTransferEquityFormValidator;
   }
 
   @GetMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}")
@@ -44,26 +66,151 @@ public class LicencePositionSubareaTransferEquityController {
       CorrectionPosition correctionPosition,
       SubareaOption subareaOption
   ) {
-    var correction = correctionPosition.correction();
-    var positionState = licencePositionSpatialService.getStateGoingIntoChange(
-        correction,
-        correctionPosition.positionId(),
-        null
+    return transferEquityModelAndView(
+        correctionPosition,
+        subareaOption,
+        new LicencePositionTransferEquityForm(),
+        getPositionState(correctionPosition)
     );
-    var equityHoldings = positionState.subareaEquityOf(subareaOption.feature().getId(), subareaOption.subarea());
+  }
+
+  @PostMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}")
+  @LicencePositionIsNotRemovedInCorrection
+  ModelAndView submitForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      @ModelAttribute("form") LicencePositionTransferEquityForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    var positionState = getPositionState(correctionPosition);
+    var equityHoldings = subareaEquityOf(positionState, subareaOption);
+
+    if (licencePositionTransferEquityFormValidator.hasErrors(
+        form,
+        bindingResult,
+        equityHoldings,
+        positionState.licenseeIds()
+    )) {
+      return transferEquityModelAndView(correctionPosition, subareaOption, form, positionState);
+    }
+
+    var operations = new ArrayList<>(
+        subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption)
+    );
+    operations.add(toOperation(subareaOption, form));
+    subareaTransferEquityCorrectionService.commitSubareaTransferEquity(correctionPosition, subareaOption, operations);
+
+    NotificationBanner.newSuccessBannerWithHeader("Equity transfer updated", redirectAttributes);
+    return ReverseRouter.redirect(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption));
+  }
+
+  @GetMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/summary")
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView renderSummaryForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption
+  ) {
+    var operations = subareaTransferEquityCorrectionService
+        .getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption);
+
+    var removeUrls = IntStream.range(0, operations.size())
+        .mapToObj(index -> ReverseRouter.route(
+            on(this.getClass()).removeForPosition(correctionPosition, subareaOption, index, null)
+        ))
+        .toList();
+    var positionUrl = LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition);
+
+    return new ModelAndView("lms/licence/correction/transferEquitySummary")
+        .addObject("pageTitle", "Transfer equity")
+        .addObject("pageCaption", pageCaption(correctionPosition, subareaOption))
+        .addObject("transferEquityViews", transferEquityCorrectionService.getTransferEquityViews(operations))
+        .addObject(
+            "addTransferUrl",
+            ReverseRouter.route(on(this.getClass()).renderForPosition(correctionPosition, subareaOption))
+        )
+        .addObject("backLinkUrl", positionUrl)
+        .addObject("saveAndContinueUrl", positionUrl)
+        .addObject("removeUrls", removeUrls)
+        .addObject("withdrawApplicable", Collections.nCopies(operations.size(), false));
+  }
+
+  @PostMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/remove/{index}")
+  @LicencePositionIsNotRemovedInCorrection
+  ModelAndView removeForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      @PathVariable int index,
+      RedirectAttributes redirectAttributes
+  ) {
+    var operations = new ArrayList<>(
+        subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption)
+    );
+
+    if (index >= 0 && index < operations.size()) {
+      operations.remove(index);
+      subareaTransferEquityCorrectionService.commitSubareaTransferEquity(correctionPosition, subareaOption, operations);
+      NotificationBanner.newSuccessBannerWithHeader("Equity transfer removed", redirectAttributes);
+    }
+
+    return ReverseRouter.redirect(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption));
+  }
+
+  private ModelAndView transferEquityModelAndView(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      LicencePositionTransferEquityForm form,
+      LicencePositionState positionState
+  ) {
+    var equityHoldings = subareaEquityOf(positionState, subareaOption);
 
     return new ModelAndView("lms/licence/correction/transferEquity")
         .addObject("pageTitle", "Add equity transfer")
-        .addObject(
-            "pageCaption",
-            "%s - %s".formatted(correction.getLicence().getLicenceReference(), subareaOption.label())
-        )
-        .addObject("form", new LicencePositionTransferEquityForm())
+        .addObject("pageCaption", pageCaption(correctionPosition, subareaOption))
+        .addObject("form", form)
         .addObject("licenseeOptions", transferEquityCorrectionService.getLicenseeOptions(equityHoldings))
         .addObject("transferToOptions", transferEquityCorrectionService.getTransferToOptions(equityHoldings))
-        .addObject(
-            "backLinkUrl",
-            ReverseRouter.route(on(LicencePositionAddChangeController.class).renderForPosition(correctionPosition))
-        );
+        .addObject("backLinkUrl", addTransferBackLinkUrl(correctionPosition, subareaOption));
+  }
+
+  private String addTransferBackLinkUrl(CorrectionPosition correctionPosition, SubareaOption subareaOption) {
+    var hasExistingTransfers = !subareaTransferEquityCorrectionService
+        .getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption)
+        .isEmpty();
+    return hasExistingTransfers
+        ? ReverseRouter.route(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption))
+        : ReverseRouter.route(on(LicencePositionAddChangeController.class).renderForPosition(correctionPosition));
+  }
+
+  private LicencePositionState getPositionState(CorrectionPosition correctionPosition) {
+    return licencePositionSpatialService.getStateGoingIntoChange(
+        correctionPosition.correction(),
+        correctionPosition.positionId(),
+        null
+    );
+  }
+
+  private Map<Integer, BigDecimal> subareaEquityOf(
+      LicencePositionState positionState,
+      SubareaOption subareaOption
+  ) {
+    return positionState.subareaEquityOf(subareaOption.feature().getId(), subareaOption.subarea());
+  }
+
+  private SubareaTransferEquityOperation toOperation(SubareaOption subareaOption, LicencePositionTransferEquityForm form) {
+    return LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(subareaOption.feature().getId())
+        .withSubarea(subareaOption.subarea())
+        .withTransferFrom(Integer.parseInt(form.getTransferFrom()))
+        .withTransferTo(Integer.parseInt(form.getTransferTo()))
+        .withEquity(form.getEquity().getAsBigDecimal().orElseThrow())
+        .build();
+  }
+
+  private String pageCaption(CorrectionPosition correctionPosition, SubareaOption subareaOption) {
+    return "%s - %s".formatted(
+        correctionPosition.correction().getLicence().getLicenceReference(),
+        subareaOption.label()
+    );
   }
 }

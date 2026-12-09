@@ -1,5 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.position.change.view;
 
+import static uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil.withoutTrailingZeros;
+
 import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.util.Collection;
@@ -267,11 +269,6 @@ public record LicencePositionState(
     subareaEquityForBlock.put(subareaDetails, equityByOrganisationId);
 
     return withBlockSubareaEquity(blockFeatureId, subareaEquityForBlock);
-  }
-
-  private static BigDecimal withoutTrailingZeros(BigDecimal equity) {
-    // via the plain string, as stripTrailingZeros alone turns 100 into 1E+2
-    return new BigDecimal(equity.stripTrailingZeros().toPlainString());
   }
 
   /**

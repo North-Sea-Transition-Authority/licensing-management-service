@@ -35,7 +35,7 @@ public record TransferEquityOperation(
     Integer transferTo,
     BigDecimal equity,
     Boolean retainBeneficialInterest
-) implements VisibleLicenceOperation, EquityOperation {
+) implements VisibleLicenceOperation, EquityTransferrerOperation {
 
   public TransferEquityOperation {
     Objects.requireNonNull(transferFrom, "transferFrom must not be null");

@@ -6,11 +6,8 @@ import static uk.co.nstauthority.licensingmanagementservice.licence.position.cha
 import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
@@ -27,7 +24,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SetEquityRow;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEquityChangeView;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 /**
@@ -43,7 +39,7 @@ public record SubareaSetEquityOperation(
     SubareaDetails subarea,
     Integer transferTo,
     BigDecimal equity
-) implements VisibleLicenceOperation, GeospatialLicenceOperation, EquitySetterOperation {
+) implements SubareaEquityOperation, EquitySetterOperation {
 
   public SubareaSetEquityOperation {
     Objects.requireNonNull(blockFeatureId, "blockFeatureId must not be null");
@@ -80,16 +76,6 @@ public record SubareaSetEquityOperation(
   @Override
   public Set<Integer> organisationUnitIds() {
     return Set.of(transferTo);
-  }
-
-  @Override
-  public Set<UUID> featureIds() {
-    return Set.of(blockFeatureId);
-  }
-
-  @Override
-  public boolean doInputsMatchPreviousStateOutputs(LicencePositionState licencePositionState) {
-    return licencePositionState.hasFeatures(Collections.singleton(blockFeatureId), Collections.singleton(subarea));
   }
 
   @Override
@@ -139,15 +125,6 @@ public record SubareaSetEquityOperation(
       return ReverseRouter.route(on(LicencePositionSubareaSetEquityController.class)
           .renderSummaryForPosition(changeUrlTarget.correctionPosition(), subareaKey));
     };
-  }
-
-  public String subareaKey() {
-    return subarea.keyForBlockFeatureId(blockFeatureId);
-  }
-
-  public String subareaLabel(Map<UUID, FeatureSummary> featuresById) {
-    return subarea.labelForBlockName(
-        Optional.ofNullable(featuresById.get(blockFeatureId)).map(FeatureSummary::name).orElse(null));
   }
 
   public static class Builder {

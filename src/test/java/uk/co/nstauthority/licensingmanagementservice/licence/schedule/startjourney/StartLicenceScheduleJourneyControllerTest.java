@@ -12,9 +12,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
-import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceScheduleTabController;
+import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.LicenceActionItem;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencestartdate.LicenceStartDateController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
@@ -27,12 +27,8 @@ class StartLicenceScheduleJourneyControllerTest extends AbstractControllerTest {
     var licence = LicenceTestUtil.builder().build();
     var pageCaption = "pageCaption";
 
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView(
-            "Create licence schedule",
-            1,
-            false,
-            ReverseRouter.route(on(StartLicenceScheduleJourneyController.class).renderStartLicenceScheduleJourney(licence.getId(), licence)), null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
 
     when(licenceService.findLicenceByIdOrThrow(licenceId)).thenReturn(licence);
     when(licenceService.getLicencePageCaption(licence)).thenReturn(pageCaption);
@@ -57,8 +53,8 @@ class StartLicenceScheduleJourneyControllerTest extends AbstractControllerTest {
     var licence = LicenceTestUtil.builder().build();
 
     when(licenceService.findLicenceByIdOrThrow(licenceId)).thenReturn(licence);
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView("test", 1, false, "test", null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(StartLicenceScheduleJourneyController.class).renderStartLicenceScheduleJourney(licenceId, null)))

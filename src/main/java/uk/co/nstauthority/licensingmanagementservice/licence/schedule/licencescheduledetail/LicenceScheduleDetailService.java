@@ -90,7 +90,7 @@ public class LicenceScheduleDetailService {
     var licenceScheduleDetail = new LicenceScheduleDetail();
     licenceScheduleDetail.setLicenceSchedule(licenceSchedule);
     licenceScheduleDetail.setStatus(LicenceScheduleDetailStatus.DRAFT);
-    licenceScheduleDetail.setCreatedInstant(Instant.now());
+    licenceScheduleDetail.setCreatedInstant(clock.instant());
     licenceScheduleDetail.setCreatedByWuaId(userDetailService.getUserDetail().wuaId());
 
     return licenceScheduleDetailRepository.save(licenceScheduleDetail);

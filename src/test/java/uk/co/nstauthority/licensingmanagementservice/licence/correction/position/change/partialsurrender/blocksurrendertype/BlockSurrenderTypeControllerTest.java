@@ -67,9 +67,17 @@ class BlockSurrenderTypeControllerTest extends AbstractControllerTest {
   private static final UUID CORRECTION_ID = UUID.randomUUID();
   private static final UUID POSITION_STAGED_PAYLOAD_ID = UUID.randomUUID();
   private static final UUID POSITION_ID = UUID.randomUUID();
+  private static final String LIVE_CHANGE_ID = UUID.randomUUID().toString();
   private static final LicencePosition POSITION = LicencePositionTestUtil.newBuilder()
       .withId(POSITION_ID)
       .withLicence(LICENCE)
+      .build();
+  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
+      .withId(UUID.fromString(LIVE_CHANGE_ID))
+      .withLicencePosition(POSITION)
+      .withOperations(List.of(LicenceOperation.newPartialSurrenderOperation()
+          .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
+          .build()))
       .build();
   private static final LicenceCorrection CORRECTION = LicenceCorrectionTestUtil.newBuilder()
       .withId(CORRECTION_ID)
@@ -78,10 +86,6 @@ class BlockSurrenderTypeControllerTest extends AbstractControllerTest {
   private static final LicencePositionStagedPayload POSITION_STAGED_PAYLOAD = LicencePositionStagedPayloadTestUtil.newBuilder()
       .withId(POSITION_STAGED_PAYLOAD_ID)
       .withLicenceCorrection(CORRECTION)
-      .build();
-  private static final String LIVE_CHANGE_ID = UUID.randomUUID().toString();
-  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
-      .withId(UUID.fromString(LIVE_CHANGE_ID))
       .build();
   private static final Feature BLOCK = FeatureTestUtil.builder().withFeatureName("30/1a").build();
   private static final UUID FEATURE_ID = BLOCK.getId();

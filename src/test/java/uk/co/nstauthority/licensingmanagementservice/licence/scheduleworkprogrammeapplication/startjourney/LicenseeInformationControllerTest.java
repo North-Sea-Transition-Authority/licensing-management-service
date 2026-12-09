@@ -31,7 +31,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.license
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.requestpurpose.SwpApplicationRequestPurpose;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.requestpurpose.SwpApplicationRequestPurposeService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = LicenseeInformationController.class)
@@ -45,9 +44,6 @@ class LicenseeInformationControllerTest extends AbstractControllerTest {
   private static final String CAPTION = "Licence type - Licence ref";
   private static final Integer LICENCE_ID = 1;
   private static final Licence LICENCE = LicenceTestUtil.builder().withId(LICENCE_ID).build();
-
-  @MockitoBean
-  private SwpApplicationRequestPurposeService swpApplicationRequestPurposeService;
 
   @BeforeEach
   void setUp() {

@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -44,9 +45,6 @@ class SwpApplicationRequestPurposeControllerTest extends AbstractControllerTest 
   @MockitoBean
   private SwpApplicationRequestPurposeValidator swpApplicationRequestPurposeValidator;
 
-  @MockitoBean
-  private SwpApplicationRequestPurposeService swpApplicationRequestPurposeService;
-
   private static final Long ORGANISATION_USER_WUA_ID = 2L;
   private static final ServiceUserDetail USER = ServiceUserDetailTestUtil.newBuilder()
       .withWuaId(ORGANISATION_USER_WUA_ID)
@@ -75,6 +73,8 @@ class SwpApplicationRequestPurposeControllerTest extends AbstractControllerTest 
         .build();
     when(scheduleWorkProgrammeApplicationService.getDetailByIdOrThrow(SWP_APPLICATION_DETAIL_ID)).thenReturn(
         scheduleWorkProgrammeApplicationDetail);
+    when(swpApplicationRequestPurposeService.hasAmendableWorkProgrammeActivities(scheduleWorkProgrammeApplicationDetail))
+        .thenReturn(true);
   }
 
   @Test
@@ -163,6 +163,22 @@ class SwpApplicationRequestPurposeControllerTest extends AbstractControllerTest 
             .with(user(USER))
             .with(csrf()))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void submitForm_whenNoWorkProgrammeActivitiesCanBeAmended_thenForbidden() throws Exception {
+    when(swpApplicationRequestPurposeService.hasAmendableWorkProgrammeActivities(scheduleWorkProgrammeApplicationDetail))
+        .thenReturn(false);
+    when(applicationAccessService.userHasAccessToApplication(any(), any(), any())).thenReturn(true);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(SwpApplicationRequestPurposeController.class).submitForm(SWP_APPLICATION_DETAIL_ID, null, null, null)))
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().isForbidden());
+
+    verify(swpApplicationRequestPurposeService, never()).saveOrUpdateRequestPurpose(any(), any());
   }
 
   @Test

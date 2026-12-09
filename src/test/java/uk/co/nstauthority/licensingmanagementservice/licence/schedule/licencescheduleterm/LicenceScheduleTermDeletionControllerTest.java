@@ -32,15 +32,13 @@ import uk.co.nstauthority.licensingmanagementservice.licence.schedule.common.Sch
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.eventcomments.EventComment;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.eventcomments.EventCommentService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @ContextConfiguration(classes = LicenceScheduleTermDeletionController.class)
 class LicenceScheduleTermDeletionControllerTest extends AbstractControllerTest {
-
-  @MockitoBean
-  private LicenceScheduleTermService licenceScheduleTermService;
 
   @MockitoBean
   private LicenceScheduleCalculationService licenceScheduleCalculationService;
@@ -64,6 +62,8 @@ class LicenceScheduleTermDeletionControllerTest extends AbstractControllerTest {
     var licenceSchedule = LicenceScheduleTestUtil.createLicenceSchedule(licence);
 
     licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(licenceSchedule);
+
+    licenceScheduleDetail.setStatus(LicenceScheduleDetailStatus.DRAFT);
 
     licenceScheduleTerm = new LicenceScheduleTerm();
     licenceScheduleTerm.setId(LICENCE_SCHEDULE_TERM_ID);

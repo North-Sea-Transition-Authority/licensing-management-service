@@ -107,7 +107,27 @@ public class LicenceActionService {
     return filterLicenceActionItems(licence, EnumSet.allOf(LicenceActionItem.class), user);
   }
 
+  public boolean userCanUseAnyAction(
+      Licence licence,
+      ServiceUserDetail user,
+      Collection<LicenceActionItem> licenceActionItems
+  ) {
+    return !getAvailableActions(licence, licenceActionItems, user).isEmpty();
+  }
+
   private List<ActionItemView> filterLicenceActionItems(
+      Licence licence,
+      Collection<LicenceActionItem> licenceActionItems,
+      ServiceUserDetail user
+  ) {
+    return getAvailableActions(licence, licenceActionItems, user)
+        .stream()
+        .map(action -> action.toActionItemView(licence, registeredActions.isPrimary(action, licence)))
+        .sorted(Comparator.comparing(ActionItemView::displayOrder))
+        .toList();
+  }
+
+  private List<LicenceActionItem> getAvailableActions(
       Licence licence,
       Collection<LicenceActionItem> licenceActionItems,
       ServiceUserDetail user
@@ -136,8 +156,6 @@ public class LicenceActionService {
         .filter(action -> !LicenceActionItem.START_CORRECTION.equals(action) || canStartCorrection(licence, userRoles))
         .filter(action -> !LicenceActionItem.RESYNC_FROM_PEARS.equals(action)
             || featureFlagService.isEnabled(ReleaseFeature.RESYNC_LICENCE_FROM_PEARS))
-        .map(action -> action.toActionItemView(licence, registeredActions.isPrimary(action, licence)))
-        .sorted(Comparator.comparing(ActionItemView::displayOrder))
         .toList();
   }
 

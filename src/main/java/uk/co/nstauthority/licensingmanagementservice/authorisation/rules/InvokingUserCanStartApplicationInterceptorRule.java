@@ -47,7 +47,7 @@ public class InvokingUserCanStartApplicationInterceptorRule implements AccessInt
 
     return SecurityRuleResult.checkFailedWithStatusAndMessage(
         HttpStatus.FORBIDDEN,
-        "wuaId %s does not have permission to create application"
+        "wuaId %s does not have permission to create application".formatted(wuaId)
     );
   }
 }

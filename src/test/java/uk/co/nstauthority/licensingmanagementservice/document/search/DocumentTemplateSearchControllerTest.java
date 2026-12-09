@@ -52,6 +52,19 @@ class DocumentTemplateSearchControllerTest extends AbstractControllerTest {
   void setUp() {
     form = new DocumentTemplateSearchFilterForm();
     documentTemplateSearchSession = new DocumentTemplateSearchSession(form);
+    givenUserIsMemberOfTeamTypes(regulatorUser, TeamType.LICENCE_MANAGEMENT);
+  }
+
+  @Test
+  void renderDocumentTemplateSearch_whenUserIsNotInLicenceManagementTeam_thenForbidden() throws Exception {
+    givenUserIsMemberOfTeamTypes(regulatorUser, TeamType.ORGANISATION);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(DocumentTemplateSearchController.class)
+                .renderDocumentTemplateSearch(documentTemplateSearchSession, null, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
   }
 
   @ParameterizedTest

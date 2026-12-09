@@ -15,6 +15,7 @@ import static uk.co.nstauthority.licensingmanagementservice.util.RedirectedToLog
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,6 +30,7 @@ import uk.co.nstauthority.licensingmanagementservice.document.DocumentTemplateSe
 import uk.co.nstauthority.licensingmanagementservice.document.LmsDocumentTemplateService;
 import uk.co.nstauthority.licensingmanagementservice.document.search.DocumentTemplateSearchController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @ExtendWith(MockitoExtension.class)
 @ContextConfiguration(classes = DocumentTemplateController.class)
@@ -41,6 +43,23 @@ class DocumentTemplateControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   DocumentTemplateMailMergeFieldFormatter documentTemplateMailMergeFieldFormatter;
+
+  @BeforeEach
+  void setUp() {
+    givenUserIsMemberOfTeamTypes(regulatorUser, TeamType.LICENCE_MANAGEMENT);
+  }
+
+  @Test
+  void renderTemplateOverview_whenUserIsNotInLicenceManagementTeam_thenForbidden() throws Exception {
+    givenUserIsMemberOfTeamTypes(regulatorUser, TeamType.ORGANISATION);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(DocumentTemplateController.class)
+                .renderTemplateOverview(DOCUMENT_TEMPLATE_ID, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
+  }
 
   @Test
   void renderDocumentTemplateOverview_whenNotLoggedIn_thenRedirectToLoginPage() throws Exception {

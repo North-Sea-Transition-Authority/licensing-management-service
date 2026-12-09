@@ -141,17 +141,19 @@ class SelectScheduleWorkProgrammeApplicationLicenceControllerTest extends Abstra
   void render_SelectLicenceForScheduleWorkProgrammeApplicationForbiddenUserNoAccess() throws Exception {
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(false);
     mockMvc.perform(
-        get(ReverseRouter.route(on(SelectScheduleWorkProgrammeApplicationLicenceController.class).renderSelectLicenceForScheduleWorkProgrammeApplication(null)))
+        get(ReverseRouter.route(on(SelectScheduleWorkProgrammeApplicationLicenceController.class).renderSelectLicenceForScheduleWorkProgrammeApplication(LicenceType.SEAWARD_EXPLORATION.getUrlSlug())))
             .with(user(organisationUser))
-            .with(csrf()));
+            .with(csrf()))
+        .andExpect(status().isForbidden());
   }
 
   @Test
   void submitSelectLicenceForScheduleWorkProgrammeApplicationForbiddenUserNoAccess() throws Exception {
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(false);
     mockMvc.perform(
-            post(ReverseRouter.route(on(SelectScheduleWorkProgrammeApplicationLicenceController.class).submitSelectLicenceForScheduleWorkProgrammeApplication(null, null, null)))
+            post(ReverseRouter.route(on(SelectScheduleWorkProgrammeApplicationLicenceController.class).submitSelectLicenceForScheduleWorkProgrammeApplication(LicenceType.SEAWARD_EXPLORATION.getUrlSlug(), null, null)))
                 .with(user(organisationUser))
-                .with(csrf()));
+                .with(csrf()))
+        .andExpect(status().isForbidden());
   }
 }

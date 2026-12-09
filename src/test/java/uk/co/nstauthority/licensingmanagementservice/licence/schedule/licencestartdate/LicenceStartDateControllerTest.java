@@ -23,11 +23,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
-import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
+import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.LicenceActionItem;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.calculation.LicenceScheduleCalculationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.startjourney.StartLicenceScheduleJourneyController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -60,19 +61,14 @@ class LicenceStartDateControllerTest extends AbstractControllerTest {
 
     var licenceSchedule = LicenceScheduleTestUtil.createLicenceSchedule(licence);
     licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(LICENCE_SCHEDULE_DETAIL_ID, licenceSchedule);
+    licenceScheduleDetail.setStatus(LicenceScheduleDetailStatus.DRAFT);
     when(licenceScheduleDetailService.getByIdOrThrow(LICENCE_SCHEDULE_DETAIL_ID)).thenReturn(licenceScheduleDetail);
   }
 
   @Test
   void renderLicenceStartDateForm() throws Exception {
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView(
-            "Create licence schedule",
-            1,
-            false,
-            ReverseRouter.route(on(StartLicenceScheduleJourneyController.class).renderStartLicenceScheduleJourney(licence.getId(), licence)),
-            null)
-        ));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
     when(licenceService.getLicencePageCaption(licence)).thenReturn(PAGE_CAPTION);
 
     mockMvc.perform(
@@ -91,14 +87,8 @@ class LicenceStartDateControllerTest extends AbstractControllerTest {
     var licenceStartDate = new LicenceStartDate();
     licenceStartDate.setLicenceScheduleDetail(licenceScheduleDetail);
 
-    when(licenceActionService.getAvailableUserActionItems(licence,regulatorUser))
-        .thenReturn(List.of(new ActionItemView(
-            "Create licence schedule",
-            1,
-            false,
-            ReverseRouter.route(on(StartLicenceScheduleJourneyController.class).renderStartLicenceScheduleJourney(licence.getId(), licence)),
-            null)
-        ));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
     when(licenceStartDateValidator.isValid(any(), any())).thenReturn(true);
     when(licenceStartDateService.saveNewLicenceStartDateFromForm(any(), eq(licence))).thenReturn(licenceStartDate);
 
@@ -112,14 +102,8 @@ class LicenceStartDateControllerTest extends AbstractControllerTest {
 
   @Test
   void submitLicenceStartDateForm_invalidForm() throws Exception {
-    when(licenceActionService.getAvailableUserActionItems(licence,regulatorUser))
-        .thenReturn(List.of(new ActionItemView(
-            "Create licence schedule",
-            1,
-            false,
-            ReverseRouter.route(on(StartLicenceScheduleJourneyController.class).renderStartLicenceScheduleJourney(licence.getId(), licence)),
-            null)
-        ));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
     when(licenceStartDateValidator.isValid(any(), any())).thenReturn(false);
     when(licenceService.getLicencePageCaption(licence)).thenReturn(PAGE_CAPTION);
 
@@ -136,8 +120,8 @@ class LicenceStartDateControllerTest extends AbstractControllerTest {
 
   @Test
   void renderLicenceStartDateForm_noAuth() throws Exception {
-    when(licenceActionService.getAvailableUserActionItems(licence,regulatorUser))
-        .thenReturn(List.of(new ActionItemView("test", 1, false, "test", "test")));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceStartDateController.class).renderLicenceStartDateForm(LICENCE_ID, null)))
@@ -148,8 +132,8 @@ class LicenceStartDateControllerTest extends AbstractControllerTest {
 
   @Test
   void submitLicenceStartDateForm_noAuth() throws Exception {
-    when(licenceActionService.getAvailableUserActionItems(licence,regulatorUser))
-        .thenReturn(List.of(new ActionItemView("test", 1, false, "test", null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(false);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceStartDateController.class).submitLicenceStartDateForm(LICENCE_ID, null, null, null)))

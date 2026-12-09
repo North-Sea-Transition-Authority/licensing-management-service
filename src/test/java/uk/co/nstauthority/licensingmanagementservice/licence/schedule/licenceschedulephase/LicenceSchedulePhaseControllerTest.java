@@ -28,6 +28,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.PhaseType;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
@@ -40,9 +41,6 @@ class LicenceSchedulePhaseControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   private LicenceSchedulePhaseFormValidator licenceSchedulePhaseFormValidator;
-  
-  @MockitoBean
-  private LicenceSchedulePhaseService  licenceSchedulePhaseService;
 
   private LicenceScheduleDetail licenceScheduleDetail;
   private static final UUID LICENCE_SCHEDULE_DETAIL_ID = UUID.randomUUID();
@@ -64,6 +62,8 @@ class LicenceSchedulePhaseControllerTest extends AbstractControllerTest {
         LICENCE_SCHEDULE_DETAIL_ID,
         LicenceScheduleTestUtil.createLicenceSchedule(licence)
     );
+
+    licenceScheduleDetail.setStatus(LicenceScheduleDetailStatus.DRAFT);
 
     licenceSchedulePhase = new LicenceSchedulePhase();
     licenceSchedulePhase.setId(LICENCE_SCHEDULE_PHASE_ID);

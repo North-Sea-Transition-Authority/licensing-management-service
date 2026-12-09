@@ -12,6 +12,7 @@ import static uk.co.nstauthority.licensingmanagementservice.util.RedirectedToLog
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
@@ -24,12 +25,28 @@ import uk.co.nstauthority.licensingmanagementservice.document.DocumentTemplateDt
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentTemplateSectionUrlsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.LmsDocumentTemplateService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @ContextConfiguration(classes = DocumentTemplatePdfController.class)
 class DocumentTemplatePdfControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   private LmsDocumentTemplateService lmsDocumentTemplateService;
+
+  @BeforeEach
+  void setUp() {
+    givenUserIsMemberOfTeamTypes(regulatorUser, TeamType.LICENCE_MANAGEMENT);
+  }
+
+  @Test
+  void renderTemplatePreviewPdfWithoutConditions_whenUserIsNotInLicenceManagementTeam_thenForbidden() throws Exception {
+    givenUserIsMemberOfTeamTypes(regulatorUser, TeamType.ORGANISATION);
+
+    mockMvc.perform(get(ReverseRouter.route(on(DocumentTemplatePdfController.class)
+                                                .renderTemplatePreviewPdfWithoutConditions(UUID.randomUUID(), null)))
+                        .with(user(regulatorUser)))
+        .andExpect(status().isForbidden());
+  }
 
   @Test
   void renderTemplatePreviewPdf_WithoutConditions_whenNotLoggedIn_thenRedirectToLoginPage() throws Exception {

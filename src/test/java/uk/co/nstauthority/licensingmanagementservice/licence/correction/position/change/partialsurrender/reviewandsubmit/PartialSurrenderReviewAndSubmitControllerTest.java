@@ -86,9 +86,6 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
   private static final UUID POSITION_STAGED_PAYLOAD_ID = UUID.randomUUID();
   private static final UUID POSITION_ID = UUID.randomUUID();
   private static final String LIVE_CHANGE_ID = UUID.randomUUID().toString();
-  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
-      .withId(UUID.fromString(LIVE_CHANGE_ID))
-      .build();
 
   private static final LocalDate POSITION_DATE = LocalDate.of(2026, Month.JUNE, 5);
   private static final String POSITION_REGULATOR_REFERENCE = "TRANSACTION-REF";
@@ -100,6 +97,13 @@ class PartialSurrenderReviewAndSubmitControllerTest extends AbstractControllerTe
       .withLicenceTransaction(LicenceTransactionTestUtil.newBuilder()
           .withRegulatorReference(POSITION_REGULATOR_REFERENCE)
           .build())
+      .build();
+  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
+      .withId(UUID.fromString(LIVE_CHANGE_ID))
+      .withLicencePosition(POSITION)
+      .withOperations(List.of(LicenceOperation.newPartialSurrenderOperation()
+          .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
+          .build()))
       .build();
   private static final PartialSurrenderOperation SURRENDER = LicenceOperation.newPartialSurrenderOperation()
       .withSurrenderedFeatureIds(List.of(FeatureTestUtil.builder().build().getId()))

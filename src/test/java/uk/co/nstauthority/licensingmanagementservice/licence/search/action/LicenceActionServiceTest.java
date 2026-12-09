@@ -113,6 +113,56 @@ class LicenceActionServiceTest {
   }
 
   @Test
+  void userCanUseAnyAction_whenOneOfTheActionsIsAvailable_thenTrue() {
+    var licence = LicenceTestUtil.builder()
+        .withId(1)
+        .withLicenceType(LicenceType.CARBON_STORAGE)
+        .build();
+
+    when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
+
+    var teamRole = TeamRoleTestUtil.newBuilder()
+        .withRole(Role.OFFLINE_LICENCE_ADMINISTRATOR)
+        .withTeam(new Team())
+        .withWuaId(ORGANISATION_USER_WUA_ID)
+        .build();
+    when(teamQueryService.getTeamRolesForUser(ORGANISATION_USER_WUA_ID)).thenReturn(Set.of(teamRole));
+
+    var result = licenceActionService.userCanUseAnyAction(
+        licence,
+        serviceUserDetail,
+        List.of(LicenceActionItem.RESYNC_FROM_PEARS, LicenceActionItem.EDIT_LICENCE_DETAILS)
+    );
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void userCanUseAnyAction_whenNoneOfTheActionsIsAvailable_thenFalse() {
+    var licence = LicenceTestUtil.builder()
+        .withId(1)
+        .withLicenceType(LicenceType.CARBON_STORAGE)
+        .build();
+
+    when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
+
+    var teamRole = TeamRoleTestUtil.newBuilder()
+        .withRole(Role.OFFLINE_LICENCE_ADMINISTRATOR)
+        .withTeam(new Team())
+        .withWuaId(ORGANISATION_USER_WUA_ID)
+        .build();
+    when(teamQueryService.getTeamRolesForUser(ORGANISATION_USER_WUA_ID)).thenReturn(Set.of(teamRole));
+
+    var result = licenceActionService.userCanUseAnyAction(
+        licence,
+        serviceUserDetail,
+        List.of(LicenceActionItem.CREATE_LICENCE_SCHEDULE)
+    );
+
+    assertThat(result).isFalse();
+  }
+
+  @Test
   void getAvailableUserActionItems_draftLicenceScheduleExists() {
     var licence = LicenceTestUtil.builder()
         .withId(1)

@@ -94,6 +94,8 @@ class LicenceWorkProgrammeAmendmentControllerTest extends AbstractControllerTest
 
     when(scheduleWorkProgrammeApplicationService.getDetailByIdOrThrow(SCHEDULE_APPLICATION_DETAIL_ID))
         .thenReturn(scheduleWorkProgrammeApplicationDetail);
+    when(swpApplicationRequestPurposeService.hasAmendableWorkProgrammeActivities(scheduleWorkProgrammeApplicationDetail))
+        .thenReturn(true);
 
     workProgrammeActivity = new WorkProgrammeActivity();
     workProgrammeActivity.setId(WORK_PROGRAMME_ACTIVITY_ID);

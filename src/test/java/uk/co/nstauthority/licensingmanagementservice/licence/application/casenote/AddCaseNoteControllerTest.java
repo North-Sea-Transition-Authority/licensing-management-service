@@ -25,7 +25,6 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -36,9 +35,7 @@ import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.ApplicationActionEndPoint;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.ApplicationActionEndPointInterceptorRule;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanAccessApplication;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanAccessApplicationInterceptorRule;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteForm;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.casenote.CaseNoteService;
@@ -49,7 +46,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandler;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandlerRegistry;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CommonApplicationAction;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
@@ -58,7 +54,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = AddCaseNoteController.class)
-@Import({ApplicationActionEndPointInterceptorRule.class, InvokingUserCanAccessApplicationInterceptorRule.class})
 class AddCaseNoteControllerTest extends AbstractControllerTest {
 
   private static final ServiceUserDetail USER = ServiceUserDetailTestUtil.newBuilder()
@@ -80,9 +75,6 @@ class AddCaseNoteControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   private FileControllerHelperService fileControllerHelperService;
-
-  @MockitoBean
-  private ApplicationTypeHandlerRegistry applicationTypeHandlerRegistry;
 
   private final ApplicationTypeHandler handler = mock(ApplicationTypeHandler.class);
 

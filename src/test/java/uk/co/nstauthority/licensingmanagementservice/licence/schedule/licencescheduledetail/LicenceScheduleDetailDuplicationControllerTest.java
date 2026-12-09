@@ -16,10 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
-import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceScheduleTabController;
+import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.LicenceActionItem;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = LicenceScheduleDetailDuplicationController.class)
@@ -36,13 +36,8 @@ class LicenceScheduleDetailDuplicationControllerTest extends AbstractControllerT
   void renderCreateDraftScheduleUpdatePage() throws Exception {
     var pageCaption = "pageCaption";
 
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView(
-            "Update licence schedule",
-            2,
-            false,
-            ReverseRouter.route(on(LicenceScheduleDetailDuplicationController.class).renderCreateDraftScheduleUpdatePage(licence.getId(), null)),
-            null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.UPDATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
 
     when(licenceService.findLicenceByIdOrThrow(licence.getId())).thenReturn(licence);
     when(licenceService.getLicencePageCaption(licence)).thenReturn(pageCaption);
@@ -64,8 +59,8 @@ class LicenceScheduleDetailDuplicationControllerTest extends AbstractControllerT
   @Test
   void renderCreateDraftScheduleUpdatePage_noAuth() throws Exception {
     when(licenceService.findLicenceByIdOrThrow(licence.getId())).thenReturn(licence);
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView("test", 1, false, "test", null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.UPDATE_LICENCE_SCHEDULE)))
+        .thenReturn(false);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceScheduleDetailDuplicationController.class).renderCreateDraftScheduleUpdatePage(licence.getId(), null)))
@@ -76,13 +71,8 @@ class LicenceScheduleDetailDuplicationControllerTest extends AbstractControllerT
 
   @Test
   void createDraftScheduleUpdateAndRedirect() throws Exception {
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView(
-            "Update licence schedule",
-            2,
-            false,
-            ReverseRouter.route(on(LicenceScheduleDetailDuplicationController.class).renderCreateDraftScheduleUpdatePage(licence.getId(), null)),
-            null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.UPDATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
 
     var oldDetail = new LicenceScheduleDetail();
     var newDetail = new LicenceScheduleDetail();
@@ -105,8 +95,8 @@ class LicenceScheduleDetailDuplicationControllerTest extends AbstractControllerT
   @Test
   void createDraftScheduleUpdateAndRedirect_noAuth() throws Exception {
     when(licenceService.findLicenceByIdOrThrow(licence.getId())).thenReturn(licence);
-    when(licenceActionService.getAvailableUserActionItems(licence, regulatorUser))
-        .thenReturn(List.of(new ActionItemView("test", 1, false, "test", null)));
+    when(licenceActionService.userCanUseAnyAction(licence, regulatorUser, List.of(LicenceActionItem.UPDATE_LICENCE_SCHEDULE)))
+        .thenReturn(false);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceScheduleDetailDuplicationController.class).createDraftScheduleUpdateAndRedirect(licence.getId(), null)))

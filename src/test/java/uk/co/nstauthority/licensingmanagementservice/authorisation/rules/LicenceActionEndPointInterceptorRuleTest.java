@@ -54,8 +54,8 @@ class LicenceActionEndPointInterceptorRuleTest extends AbstractInterceptorRuleTe
     setupMocks();
     var licence = LicenceTestUtil.builder().withId(1).build();
 
-    when(licenceActionService.getAvailableUserActionItems(licence, user))
-        .thenReturn(List.of(CREATE_LICENCE_SCHEDULE.toActionItemView(licence)));
+    when(licenceActionService.userCanUseAnyAction(licence, user, List.of(CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(true);
 
     var annotation = getAnnotation(
         InterceptorRuleTestEndpoints.class.getDeclaredMethod("getLicenceAction"),
@@ -73,8 +73,8 @@ class LicenceActionEndPointInterceptorRuleTest extends AbstractInterceptorRuleTe
     setupMocks();
     var licence = LicenceTestUtil.builder().withId(1).build();
 
-    when(licenceActionService.getAvailableUserActionItems(licence, user))
-        .thenReturn(List.of());
+    when(licenceActionService.userCanUseAnyAction(licence, user, List.of(CREATE_LICENCE_SCHEDULE)))
+        .thenReturn(false);
 
     var annotation = getAnnotation(
         InterceptorRuleTestEndpoints.class.getDeclaredMethod("getLicenceAction"),
@@ -90,7 +90,7 @@ class LicenceActionEndPointInterceptorRuleTest extends AbstractInterceptorRuleTe
     ).containsExactly(
         false,
         HttpStatus.FORBIDDEN,
-        "Attempted to use action item(s) %s on create licence schedule %s"
+        "Attempted to use action item(s) %s on licence %s"
             .formatted(CREATE_LICENCE_SCHEDULE.getDisplayName(), licence.getId())
     );
   }

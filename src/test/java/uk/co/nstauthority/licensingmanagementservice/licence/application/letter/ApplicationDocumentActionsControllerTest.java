@@ -25,7 +25,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,11 +36,10 @@ import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceSectionsSumm
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceService;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecision;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecisionInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.document.DocumentInstanceDtoTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentLinkingService;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentTemplateDtoTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.instance.LmsDocumentInstanceService;
+import uk.co.nstauthority.licensingmanagementservice.document.viewtemplates.DocumentInstanceDtoTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.viewtemplates.LmsPdfRenderResult;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
@@ -49,7 +47,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
-import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRoleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamTestUtil;
@@ -57,7 +54,6 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @WebMvcTest(ApplicationDocumentActionsController.class)
 @ContextConfiguration(classes = ApplicationDocumentActionsController.class)
-@Import({InvokingUserCanIssueApplicationDecisionInterceptorRule.class, RegulatorRoleService.class})
 class ApplicationDocumentActionsControllerTest extends AbstractControllerTest {
 
   @MockitoBean

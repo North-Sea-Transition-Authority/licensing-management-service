@@ -166,12 +166,12 @@ class PearsLicenceResyncControllerTest extends AbstractControllerTest {
   }
 
   private void givenCanResync() {
-    when(licenceActionService.getAvailableUserActionItems(LICENCE, regulatorUser))
-        .thenReturn(List.of(LicenceActionItem.RESYNC_FROM_PEARS.toActionItemView(LICENCE)));
+    when(licenceActionService.userCanUseAnyAction(LICENCE, regulatorUser, List.of(LicenceActionItem.RESYNC_FROM_PEARS)))
+        .thenReturn(true);
   }
 
   private void givenCannotResync() {
-    when(licenceActionService.getAvailableUserActionItems(LICENCE, regulatorUser))
-        .thenReturn(List.of());
+    when(licenceActionService.userCanUseAnyAction(LICENCE, regulatorUser, List.of(LicenceActionItem.RESYNC_FROM_PEARS)))
+        .thenReturn(false);
   }
 }

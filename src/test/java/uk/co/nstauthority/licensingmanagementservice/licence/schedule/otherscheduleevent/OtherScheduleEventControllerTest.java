@@ -28,15 +28,13 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.common.LicenceScheduleRelativeOptionsService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @ContextConfiguration(classes = OtherScheduleEventController.class)
 class OtherScheduleEventControllerTest extends AbstractControllerTest {
-
-  @MockitoBean
-  private OtherScheduleEventService otherScheduleEventService;
 
   @MockitoBean
   private OtherScheduleEventFormService otherScheduleEventFormService;
@@ -62,6 +60,8 @@ class OtherScheduleEventControllerTest extends AbstractControllerTest {
     var licenceSchedule = LicenceScheduleTestUtil.createLicenceSchedule(licence);
 
     licenceScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(licenceSchedule);
+
+    licenceScheduleDetail.setStatus(LicenceScheduleDetailStatus.DRAFT);
 
     otherScheduleEvent = new OtherScheduleEvent();
     otherScheduleEvent.setId(UUID.randomUUID());

@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -29,7 +30,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionItem;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.reviewandsubmit.ContinuationSummarySectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
@@ -45,9 +45,6 @@ class LicenceContinuationApplicationReviewConfirmationControllerTest extends Abs
   @MockitoBean
   ContinuationSummarySectionService continuationSummarySectionService;
 
-  @MockitoBean
-  LicenceContinuationActionService licenceContinuationActionService;
-
   private static final Licence LICENCE = LicenceTestUtil.builder().build();
   private static final LicenceScheduleDetail LICENCE_SCHEDULE_DETAIL = LicenceScheduleTestUtil.createLicenceScheduleDetail(LicenceScheduleTestUtil.createLicenceSchedule(LICENCE));
   private static final LicenceContinuationApplicationDetail LICENCE_CONTINUATION_APPLICATION_DETAIL = LicenceContinuationApplicationTestUtil.createLicenceContinuationApplicationDetail(LICENCE_SCHEDULE_DETAIL);
@@ -62,11 +59,11 @@ class LicenceContinuationApplicationReviewConfirmationControllerTest extends Abs
 
     LICENCE_CONTINUATION_APPLICATION_DETAIL.setStatus(ApplicationStatus.SUBMITTED);
 
-    when(licenceContinuationActionService.getAvailableUserActionItems(any(), any()))
-        .thenReturn(List.of(
-            LicenceContinuationActionItem.CONFIRM_CONTINUATION.toActionItemView(LICENCE_CONTINUATION_APPLICATION_DETAIL),
-            LicenceContinuationActionItem.WITHDRAW_CONTINUATION.toActionItemView(LICENCE_CONTINUATION_APPLICATION_DETAIL)
-        ));
+    when(licenceContinuationActionService.userCanUseAnyAction(
+        LICENCE_CONTINUATION_APPLICATION_DETAIL,
+        USER,
+        List.of(LicenceContinuationActionItem.CONFIRM_CONTINUATION)
+    )).thenReturn(true);
 
     when(applicationAccessService.userHasAccessToApplication(any(), any(), any())).thenReturn(true);
   }
@@ -99,5 +96,23 @@ class LicenceContinuationApplicationReviewConfirmationControllerTest extends Abs
         .andExpect(status().isOk())
         .andExpect(view().name("lms/licence/continuation/licenceContinuationReviewConfirmation"))
         .andExpect(model().attributeExists("cancelUrl"));
+  }
+
+  @Test
+  void submitForm_whenUserCannotConfirm_thenForbidden() throws Exception {
+    when(licenceContinuationActionService.userCanUseAnyAction(
+        LICENCE_CONTINUATION_APPLICATION_DETAIL,
+        USER,
+        List.of(LicenceContinuationActionItem.CONFIRM_CONTINUATION)
+    )).thenReturn(false);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(LicenceContinuationApplicationReviewConfirmationController.class).submitForm(LICENCE_CONTINUATION_APPLICATION_DETAIL.getId(), null, null)))
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().isForbidden());
+
+    verify(licenceContinuationService, never()).confirmContinuationChangeStatus(any());
   }
 }

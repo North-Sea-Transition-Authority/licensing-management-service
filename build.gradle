@@ -110,6 +110,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-resttestclient'
 	testRuntimeOnly 'org.springframework.boot:spring-boot-restclient'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testImplementation "uk.co.fivium:file-upload-spring-boot-starter-test:${fileUploadLibraryVersion}"
 	testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
 	testImplementation "org.testcontainers:testcontainers"

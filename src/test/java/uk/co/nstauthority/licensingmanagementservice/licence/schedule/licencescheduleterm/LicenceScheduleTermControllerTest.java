@@ -18,6 +18,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
@@ -27,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.TermType;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceSchedule;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
@@ -40,9 +43,6 @@ class LicenceScheduleTermControllerTest extends AbstractControllerTest {
 
   @MockitoBean
   private LicenceScheduleTermFormValidator licenceScheduleTermFormValidator;
-
-  @MockitoBean
-  private LicenceScheduleTermService licenceScheduleTermService;
 
   private LicenceScheduleDetail licenceScheduleDetail;
   private static final UUID LICENCE_SCHEDULE_DETAIL_ID = UUID.randomUUID();
@@ -66,6 +66,7 @@ class LicenceScheduleTermControllerTest extends AbstractControllerTest {
     licenceScheduleDetail = new LicenceScheduleDetail();
     licenceScheduleDetail.setId(LICENCE_SCHEDULE_DETAIL_ID);
     licenceScheduleDetail.setLicenceSchedule(licenceSchedule);
+    licenceScheduleDetail.setStatus(LicenceScheduleDetailStatus.DRAFT);
 
     licenceScheduleTerm = new LicenceScheduleTerm();
     licenceScheduleTerm.setId(LICENCE_SCHEDULE_TERM_ID);
@@ -98,6 +99,21 @@ class LicenceScheduleTermControllerTest extends AbstractControllerTest {
   void renderAddNewTermForm_noRoles() throws Exception {
     when(teamQueryService.userHasRoleInTeamType(regulatorUser.wuaId(), TeamType.LICENCE_MANAGEMENT, Set.of(Role.SCHEDULE_ADMINISTRATOR)))
         .thenReturn(false);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(LicenceScheduleTermController.class).renderAddNewTermForm(LICENCE_SCHEDULE_DETAIL_ID, null)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceScheduleDetailStatus.class, names = "DRAFT", mode = EnumSource.Mode.EXCLUDE)
+  void renderAddNewTermForm_whenDetailIsNotDraft_thenForbidden(LicenceScheduleDetailStatus status) throws Exception {
+    licenceScheduleDetail.setStatus(status);
+    when(teamQueryService.userHasRoleInTeamType(regulatorUser.wuaId(), TeamType.LICENCE_MANAGEMENT, Set.of(Role.SCHEDULE_ADMINISTRATOR)))
+        .thenReturn(true);
+    when(licenceScheduleDetailService.getByIdOrThrow(LICENCE_SCHEDULE_DETAIL_ID)).thenReturn(licenceScheduleDetail);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceScheduleTermController.class).renderAddNewTermForm(LICENCE_SCHEDULE_DETAIL_ID, null)))
@@ -224,6 +240,24 @@ class LicenceScheduleTermControllerTest extends AbstractControllerTest {
         .andExpect(view().name("lms/licence/schedule/createScheduleTerm"))
         .andExpect(model().attribute("radioOptions", DisplayableEnumOptionUtil.getDisplayableOptions(SELECTABLE_TERM_TYPES)))
         .andExpect(model().attribute("pageCaption", PAGE_CAPTION));
+
+    verify(licenceScheduleTermFormService, never()).saveTermFromForm(any(), any(), any(), any());
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceScheduleDetailStatus.class, names = "DRAFT", mode = EnumSource.Mode.EXCLUDE)
+  void submitUpdateTermForm_whenDetailIsNotDraft_thenForbidden(LicenceScheduleDetailStatus status) throws Exception {
+    licenceScheduleDetail.setStatus(status);
+    when(teamQueryService.userHasRoleInTeamType(regulatorUser.wuaId(), TeamType.LICENCE_MANAGEMENT, Set.of(Role.SCHEDULE_ADMINISTRATOR)))
+        .thenReturn(true);
+    when(licenceScheduleTermService.getTermByIdOrThrow(LICENCE_SCHEDULE_TERM_ID)).thenReturn(licenceScheduleTerm);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(LicenceScheduleTermController.class).submitUpdateTermForm(LICENCE_SCHEDULE_TERM_ID, null, null, null)))
+                .with(user(regulatorUser))
+                .with(csrf())
+        )
+        .andExpect(status().isForbidden());
 
     verify(licenceScheduleTermFormService, never()).saveTermFromForm(any(), any(), any(), any());
   }

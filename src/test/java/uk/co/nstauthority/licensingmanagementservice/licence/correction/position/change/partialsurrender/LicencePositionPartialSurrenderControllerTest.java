@@ -52,8 +52,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.definearea.PartialSurrenderDefineAreaController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.tasklist.PartialSurrenderTaskListController;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation.SurrenderDetails;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
@@ -87,9 +87,6 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
   private static final int POSITION_DATE_ORDER = 2;
   private static final String VIEW_NAME = "lms/licence/correction/change/partialSurrender/partialSurrenderDetails";
   private static final String LIVE_CHANGE_ID = UUID.randomUUID().toString();
-  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
-      .withId(UUID.fromString(LIVE_CHANGE_ID))
-      .build();
   private static final LicenceCorrection CORRECTION = LicenceCorrectionTestUtil.newBuilder()
       .withId(CORRECTION_ID)
       .withLicence(LICENCE)
@@ -97,6 +94,13 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
   private static final LicencePosition POSITION = LicencePositionTestUtil.newBuilder()
       .withId(POSITION_ID)
       .withLicence(LICENCE)
+      .build();
+  private static final LicencePositionChange LIVE_CHANGE = LicencePositionChangeTestUtil.newBuilder()
+      .withId(UUID.fromString(LIVE_CHANGE_ID))
+      .withLicencePosition(POSITION)
+      .withOperations(List.of(LicenceOperation.newPartialSurrenderOperation()
+          .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
+          .build()))
       .build();
   private static final LicencePositionStagedPayload POSITION_STAGED_PAYLOAD = LicencePositionStagedPayloadTestUtil.newBuilder()
       .withId(POSITION_STAGED_PAYLOAD_ID)

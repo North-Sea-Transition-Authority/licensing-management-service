@@ -76,6 +76,10 @@ class LicenceContinuationWpaRequirementControllerTest extends AbstractController
         WorkProgrammeActivityCommitment.FIRM.getDisplayName(),
         WorkProgrammeStatus.OPEN
     );
+
+    when(licenceContinuationService.getScheduleDetailFromApplicationDetail(LICENCE_CONTINUATION_APPLICATION_DETAIL))
+        .thenReturn(LICENCE_SCHEDULE_DETAIL);
+    when(licenceScheduleStateService.hasCurrentWorkProgrammeActivities(LICENCE_SCHEDULE_DETAIL)).thenReturn(true);
   }
 
   @Test
@@ -163,5 +167,27 @@ class LicenceContinuationWpaRequirementControllerTest extends AbstractController
                      .with(user(organisationUser))
                      .with(csrf()))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void submitForm_whenScheduleHasNoCurrentWorkProgrammeActivities_thenForbidden() throws Exception {
+    var form = new LicenceContinuationWpaRequirementForm();
+    when(licenceContinuationService.getDetailByIdOrThrow(LICENCE_CONTINUATION_APPLICATION_DETAIL.getId()))
+        .thenReturn(LICENCE_CONTINUATION_APPLICATION_DETAIL);
+    when(applicationAccessService.userHasAccessToApplication(any(), any(), any())).thenReturn(true);
+    when(licenceScheduleStateService.hasCurrentWorkProgrammeActivities(LICENCE_SCHEDULE_DETAIL)).thenReturn(false);
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicenceContinuationWpaRequirementController.class).submitForm(
+                LICENCE_CONTINUATION_APPLICATION_DETAIL.getId(),
+                null,
+                form,
+                null
+            )))
+                .with(user(organisationUser))
+                .with(csrf())
+                .flashAttr("form", form))
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(licenceContinuationWpaRequirementService);
   }
 }

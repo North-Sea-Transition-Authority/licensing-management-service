@@ -97,6 +97,8 @@ class LicenceWorkProgrammeAmendmentDeleteControllerTest extends AbstractControll
 
     when(scheduleWorkProgrammeApplicationService.getDetailByIdOrThrow(SCHEDULE_APPLICATION_DETAIL_ID)).thenReturn(
         scheduleWorkProgrammeApplicationDetail);
+    when(swpApplicationRequestPurposeService.hasAmendableWorkProgrammeActivities(scheduleWorkProgrammeApplicationDetail))
+        .thenReturn(true);
   }
 
   @Test

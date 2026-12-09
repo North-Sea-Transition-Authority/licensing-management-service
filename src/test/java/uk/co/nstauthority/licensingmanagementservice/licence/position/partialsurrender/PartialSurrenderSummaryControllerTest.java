@@ -62,6 +62,9 @@ class PartialSurrenderSummaryControllerTest extends AbstractControllerTest {
   private static final LicencePositionChange CHANGE = LicencePositionChangeTestUtil.newBuilder()
       .withId(UUID.fromString(CHANGE_ID))
       .withLicencePosition(POSITION)
+      .withOperations(List.of(LicenceOperation.newPartialSurrenderOperation()
+          .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))
+          .build()))
       .build();
   private static final PartialSurrenderOperation SURRENDER = LicenceOperation.newPartialSurrenderOperation()
       .withSurrenderedFeatureIds(List.of(UUID.randomUUID()))

@@ -29,7 +29,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.withdra
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionItem;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.reviewandsubmit.ContinuationSummarySectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
@@ -44,9 +43,6 @@ class LicenceContinuationApplicationWithdrawConfirmationControllerTest extends A
 
   @MockitoBean
   ContinuationSummarySectionService continuationSummarySectionService;
-
-  @MockitoBean
-  LicenceContinuationActionService licenceContinuationActionService;
 
   @MockitoBean
   ApplicationWithdrawReasonValidator applicationWithdrawReasonValidator;
@@ -65,11 +61,11 @@ class LicenceContinuationApplicationWithdrawConfirmationControllerTest extends A
 
     LICENCE_CONTINUATION_APPLICATION_DETAIL.setStatus(ApplicationStatus.SUBMITTED);
 
-    when(licenceContinuationActionService.getAvailableUserActionItems(any(), any()))
-        .thenReturn(List.of(
-            LicenceContinuationActionItem.CONFIRM_CONTINUATION.toActionItemView(LICENCE_CONTINUATION_APPLICATION_DETAIL),
-            LicenceContinuationActionItem.WITHDRAW_CONTINUATION.toActionItemView(LICENCE_CONTINUATION_APPLICATION_DETAIL)
-        ));
+    when(licenceContinuationActionService.userCanUseAnyAction(
+        LICENCE_CONTINUATION_APPLICATION_DETAIL,
+        USER,
+        List.of(LicenceContinuationActionItem.WITHDRAW_CONTINUATION)
+    )).thenReturn(true);
 
     when(applicationAccessService.userHasAccessToApplication(any(), any(), any())).thenReturn(true);
   }
@@ -116,5 +112,24 @@ class LicenceContinuationApplicationWithdrawConfirmationControllerTest extends A
         .andExpect(status().isOk())
         .andExpect(view().name("lms/licence/continuation/licenceContinuationWithdrawConfirmation"))
         .andExpect(model().attributeExists("cancelUrl", "form"));
+  }
+
+  @Test
+  void submitForm_whenUserCannotWithdraw_thenForbidden() throws Exception {
+    when(licenceContinuationActionService.userCanUseAnyAction(
+        LICENCE_CONTINUATION_APPLICATION_DETAIL,
+        USER,
+        List.of(LicenceContinuationActionItem.WITHDRAW_CONTINUATION)
+    )).thenReturn(false);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(LicenceContinuationApplicationWithdrawConfirmationController.class).submitForm(LICENCE_CONTINUATION_APPLICATION_DETAIL.getId(), null, null, null, null)))
+                .with(user(USER))
+                .with(csrf())
+                .param("reasonForWithdrawal", "Business decision changed")
+        )
+        .andExpect(status().isForbidden());
+
+    verify(licenceContinuationService, never()).withdrawContinuationChangeStatus(any(), any());
   }
 }

@@ -157,12 +157,14 @@ class LicenceScheduleDetailServiceTest {
     assertThat(licenceScheduleDetailArgumentCaptor.getValue()).extracting(
         LicenceScheduleDetail::getLicenceSchedule,
         LicenceScheduleDetail::getStatus,
+        LicenceScheduleDetail::getCreatedInstant,
         LicenceScheduleDetail::getCreatedByWuaId,
         LicenceScheduleDetail::getAppliedInstant,
         LicenceScheduleDetail::getAppliedByWuaId
     ).containsExactly(
         licenceSchedule,
         LicenceScheduleDetailStatus.DRAFT,
+        NOW,
         USER_WUA_ID,
         null,
         null

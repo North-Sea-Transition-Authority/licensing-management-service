@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice;
 
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,43 +13,29 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.core.type.classreading.MetadataReader;
+import org.springframework.core.type.classreading.MetadataReaderFactory;
+import org.springframework.core.type.filter.TypeFilter;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentTemplateService;
 import uk.co.fivium.energyportal.starter.accounts.EnergyPortalAccountsControllerAdvice;
 import uk.co.fivium.energyportal.starter.configuration.EnergyPortalAccountsConfigurationProperties;
 import uk.co.fivium.gisframework.grpc.GrpcRequestHandler;
+import uk.co.nstauthority.licensingmanagementservice.argumentresolver.HandlerMethodEntityResolver;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceLogoutSuccessHandler;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
-import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.authentication.saml.SamlResponseParser;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.AccessHandlerInterceptor;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.HasAnyRoleInTeamTypeInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.HasRolesInTeamTypeInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.InvokingUserCanStartApplicationInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.IsMemberOfRegulatorTeamInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.LicenceActionEndPointInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.LogWorkAreaItemViewInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.continuationapplication.ContinuationApplicationHasStatusInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.continuationapplication.InvokingUserCanAccessContinuationApplicationInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatusInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionLicenceIsTypeRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanRemoveLicencePositionInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrectionInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserHasCorrectorRoleForCorrectionInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionCanBeReinstantiatedRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionIsNotRemovedInCorrectionRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionStagedPayloadBelongsToCorrectionRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.position.LicencePositionBelongsToCorrectionLicenceRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.position.LicencePositionBelongsToLicenceRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.InvokingUserCanAccessScheduleApplicationInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.ScheduleAmendmentApplicationHasStatusInterceptorRule;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationActionEndPointInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AccessInterceptorRule;
 import uk.co.nstauthority.licensingmanagementservice.branding.CustomerConfigurationProperties;
 import uk.co.nstauthority.licensingmanagementservice.branding.ServiceConfigurationProperties;
 import uk.co.nstauthority.licensingmanagementservice.configuration.AnalyticsConfiguration;
@@ -57,24 +44,18 @@ import uk.co.nstauthority.licensingmanagementservice.configuration.EnergyPortalC
 import uk.co.nstauthority.licensingmanagementservice.configuration.ErrorConfigurationProperties;
 import uk.co.nstauthority.licensingmanagementservice.configuration.SamlProperties;
 import uk.co.nstauthority.licensingmanagementservice.configuration.WebSecurityConfiguration;
-import uk.co.nstauthority.licensingmanagementservice.document.DocumentTemplateArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.document.search.DocumentTemplateSearchStringToTabConverter;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.epa.EpaRequestHandler;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisationgroup.OrganisationGroupQueryService;
 import uk.co.nstauthority.licensingmanagementservice.hibernate.HibernateQueryCounter;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTypeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeArgumentResolver;
-import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetailArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandlerRegistry;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPositionArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadViewService;
@@ -83,20 +64,19 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceSummaryCardService;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.action.LicenceActionService;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionViewService;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
-import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailService;
-import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licenceschedulephase.LicenceSchedulePhaseService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licenceschedulerate.LicenceScheduleRateService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduleterm.LicenceScheduleTermService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.otherscheduleevent.OtherScheduleEventService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityService;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action.ScheduleWorkProgrammeApplicationActionService;
-import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadArgumentResolver;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.requestpurpose.SwpApplicationRequestPurposeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ControllerAdviceService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.DefaultPageControllerAdvice;
@@ -108,6 +88,7 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.error.ErrorSummaryItems
 import uk.co.nstauthority.licensingmanagementservice.phasedrelease.FeatureFlagService;
 import uk.co.nstauthority.licensingmanagementservice.phasedrelease.PhasedReleaseInterceptor;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
+import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 import uk.co.nstauthority.licensingmanagementservice.teams.management.TeamManagementService;
@@ -119,11 +100,10 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
 @AutoConfigureMockMvc
 @Import({
     AbstractControllerTest.TestConfig.class,
+    AbstractControllerTest.AccessRulesAndArgumentResolvers.class,
     ControllerAdviceService.class,
     DefaultPageControllerAdvice.class,
     ErrorService.class,
-    ServiceUserDetailArgumentResolver.class,
-    WorkProgrammeActivityArgumentResolver.class,
     WebSecurityConfiguration.class,
     WebMvcConfiguration.class,
     UserDetailService.class,
@@ -133,47 +113,13 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
     ErrorSummaryItemsHandlerInterceptor.class,
     RequestLogFilter.class,
     PostAuthenticationRequestMdcFilter.class,
-    HasRolesInTeamTypeInterceptorRule.class,
-    ScheduleAmendmentApplicationHasStatusInterceptorRule.class,
     AnalyticsConfiguration.class,
-    LicenceArgumentResolver.class,
-    ScheduleWorkProgrammeApplicationDetailArgumentResolver.class,
-    LicenceContinuationApplicationDetailArgumentResolver.class,
-    LicenceScheduleDetailArgumentResolver.class,
-    InvokingUserCanAccessScheduleApplicationInterceptorRule.class,
-    InvokingUserCanStartApplicationInterceptorRule.class,
     DocumentTemplateSearchStringToTabConverter.class,
     FeatureFlagService.class,
     PhasedReleaseInterceptor.class,
-    LicenceActionEndPointInterceptorRule.class,
-    InvokingUserCanAccessContinuationApplicationInterceptorRule.class,
-    ContinuationApplicationHasStatusInterceptorRule.class,
-    DocumentTemplateArgumentResolver.class,
-    ApplicationTypeArgumentResolver.class,
-    LicenceTypeArgumentResolver.class,
-    HasAnyRoleInTeamTypeInterceptorRule.class,
-    ContinuationApplicationHasStatusInterceptorRule.class,
-    ScheduleWorkProgrammeApplicationActionEndPointInterceptorRule.class,
-    LogWorkAreaItemViewInterceptorRule.class,
     EnergyPortalAccountsControllerAdvice.class,
-    InvokingUserCanViewCorrectionInterceptorRule.class,
-    InvokingUserCanRemoveLicencePositionInterceptorRule.class,
-    LicencePositionCanBeReinstantiatedRule.class,
-    CorrectionHasStatusInterceptorRule.class,
-    CorrectionLicenceIsTypeRule.class,
-    LicencePositionIsNotRemovedInCorrectionRule.class,
-    LicencePositionArgumentResolver.class,
-    LicencePositionStagedPayloadArgumentResolver.class,
-    CorrectionPositionArgumentResolver.class,
     SubareaOptionArgumentResolver.class,
-    LicencePositionChangeArgumentResolver.class,
-    LicencePositionBelongsToLicenceRule.class,
-    LicencePositionBelongsToCorrectionLicenceRule.class,
-    LicencePositionStagedPayloadBelongsToCorrectionRule.class,
-    LicenceCorrectionArgumentResolver.class,
-    LicenceAssignmentApplicationDetailArgumentResolver.class,
-    InvokingUserHasCorrectorRoleForCorrectionInterceptorRule.class,
-    IsMemberOfRegulatorTeamInterceptorRule.class
+    RegulatorRoleService.class
 })
 @EnableConfigurationProperties({
     SamlProperties.class,
@@ -231,6 +177,27 @@ public abstract class AbstractControllerTest {
 
   @MockitoBean
   protected ScheduleWorkProgrammeApplicationActionService scheduleWorkProgrammeApplicationActionService;
+
+  @MockitoBean
+  protected LicenceScheduleTermService licenceScheduleTermService;
+
+  @MockitoBean
+  protected LicenceSchedulePhaseService licenceSchedulePhaseService;
+
+  @MockitoBean
+  protected LicenceScheduleRateService licenceScheduleRateService;
+
+  @MockitoBean
+  protected OtherScheduleEventService otherScheduleEventService;
+
+  @MockitoBean
+  protected SwpApplicationRequestPurposeService swpApplicationRequestPurposeService;
+
+  @MockitoBean
+  protected LicenceContinuationActionService licenceContinuationActionService;
+
+  @MockitoBean
+  protected ApplicationTypeHandlerRegistry applicationTypeHandlerRegistry;
 
   @Autowired
   protected TeamManagementHandlerInterceptor teamManagementHandlerInterceptor;
@@ -309,13 +276,49 @@ public abstract class AbstractControllerTest {
     return correctionPosition;
   }
 
+  protected void givenUserIsMemberOfTeamTypes(ServiceUserDetail user, TeamType... teamTypes) {
+    when(teamManagementService.getTeamTypesUserIsMemberOf(user.wuaId())).thenReturn(Set.of(teamTypes));
+  }
+
   @BeforeEach
   void setupAbstractControllerTest() {
     regulatorUser = ServiceUserDetailTestUtil.newBuilder()
         .withWuaId(REGULATOR_USER_WUA_ID)
         .build();
+  }
 
-    when(teamManagementService.getTeamTypesUserIsMemberOf(regulatorUser.wuaId())).thenReturn(Set.of(TeamType.LICENCE_MANAGEMENT));
+  /**
+   * Loads every access rule and argument resolver in main code, so a controller test cannot pass because a rule
+   * was never registered. {@link AccessRuleRegistrationTest} fails if this scan stops finding one.
+   */
+  @TestConfiguration
+  @ComponentScan(
+      basePackageClasses = AbstractControllerTest.class,
+      useDefaultFilters = false,
+      includeFilters = @ComponentScan.Filter(
+          type = FilterType.ASSIGNABLE_TYPE,
+          classes = {
+              AccessInterceptorRule.class,
+              HandlerMethodArgumentResolver.class,
+              HandlerMethodEntityResolver.class
+          }
+      ),
+      excludeFilters = @ComponentScan.Filter(type = FilterType.CUSTOM, classes = TestSourceSetFilter.class)
+  )
+  public static class AccessRulesAndArgumentResolvers {
+  }
+
+  static class TestSourceSetFilter implements TypeFilter {
+
+    private static final String TEST_CLASSES_LOCATION = AbstractControllerTest.class.getProtectionDomain()
+        .getCodeSource()
+        .getLocation()
+        .toString();
+
+    @Override
+    public boolean match(MetadataReader metadataReader, MetadataReaderFactory metadataReaderFactory) throws IOException {
+      return metadataReader.getResource().getURL().toString().startsWith(TEST_CLASSES_LOCATION);
+    }
   }
 
   @TestConfiguration

@@ -30,7 +30,7 @@ The `gis-framework` subproject builds automatically as part of the root build.
 
 ### Overview
 
-Spring Boot 3 web application (Java 21) for managing energy licence applications. Uses SAML2 authentication against the Energy Portal IDP, PostgreSQL with Flyway migrations, and Freemarker templates for server-side rendering. A `gis-framework` subproject provides geospatial support via a gRPC bridge to a Node.js/ArcGIS server.
+Spring Boot 4 web application (Java 21) for managing energy licence applications. Uses SAML2 authentication against the Energy Portal IDP, PostgreSQL with Flyway migrations, and Freemarker templates for server-side rendering. A `gis-framework` subproject provides geospatial support via a gRPC bridge to a Node.js/ArcGIS server.
 
 ### Access Control — Interceptor Rule System
 

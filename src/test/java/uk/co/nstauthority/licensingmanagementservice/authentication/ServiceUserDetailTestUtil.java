@@ -12,7 +12,7 @@ public class ServiceUserDetailTestUtil {
 
     private Builder() {}
 
-    private Long wuaId = 1L;
+    private Long wuaId = 100L;
     private Long personId = 2L;
     private String forename = "Forename";
     private String surname = "Surname";

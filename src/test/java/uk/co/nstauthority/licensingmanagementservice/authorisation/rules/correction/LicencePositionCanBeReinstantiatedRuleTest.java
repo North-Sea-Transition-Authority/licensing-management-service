@@ -27,7 +27,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePos
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 
-class InvokingUserCanReinstateLicencePositionInterceptorRuleTest extends AbstractInterceptorRuleTest {
+class LicencePositionCanBeReinstantiatedRuleTest extends AbstractInterceptorRuleTest {
 
   private static final Licence LICENCE = LicenceTestUtil.builder().build();
   private static final UUID POSITION_ID = UUID.randomUUID();

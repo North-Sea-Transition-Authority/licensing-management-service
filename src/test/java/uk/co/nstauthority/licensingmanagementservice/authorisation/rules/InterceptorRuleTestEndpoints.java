@@ -182,4 +182,10 @@ public class InterceptorRuleTestEndpoints {
   public ResponseEntity<String> isMemberOfRegulatorTeam() {
     return ResponseEntity.ok("is member of regulator team test endpoint");
   }
+
+  @GetMapping("invoking-user-can-start-application")
+  @InvokingUserCanStartApplication
+  public ResponseEntity<String> invokingUserCanStartApplication() {
+    return ResponseEntity.ok("invoking user can start application test endpoint");
+  }
 }

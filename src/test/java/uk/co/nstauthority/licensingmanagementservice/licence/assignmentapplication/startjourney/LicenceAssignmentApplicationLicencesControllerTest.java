@@ -33,7 +33,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
-import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceInternalApiRestController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = {
@@ -84,8 +83,8 @@ class LicenceAssignmentApplicationLicencesControllerTest extends AbstractControl
         .andExpect(model().attribute("addedLicences", List.of(AddedLicence.from(licence))))
         .andExpect(model().attribute(
             "licenceSearchUrl",
-            SearchSelectorService.route(on(LicenceInternalApiRestController.class)
-                .searchLicencesByReferenceAndType(LICENCE_TYPE.getUrlSlug(), null))
+            SearchSelectorService.route(on(LicenceAssignmentApplicationLicencesRestController.class)
+                .searchLicences(detail, null))
         ))
         .andExpect(model().attribute(
             "backUrl",
@@ -107,8 +106,8 @@ class LicenceAssignmentApplicationLicencesControllerTest extends AbstractControl
   }
 
   @Test
-  void submit_whenLicenceOfTypeAdded_thenSaveLicencesAndRedirectToTaskList() throws Exception {
-    when(licenceAssignmentApplicationStartJourneyService.getLicencesOfType(List.of(1), LICENCE_TYPE))
+  void submit_whenSelectableLicenceAdded_thenSaveLicencesAndRedirectToTaskList() throws Exception {
+    when(licenceAssignmentApplicationStartJourneyService.getSelectableLicences(List.of(1), detail))
         .thenReturn(List.of(licence));
 
     mockMvc.perform(
@@ -126,8 +125,8 @@ class LicenceAssignmentApplicationLicencesControllerTest extends AbstractControl
   }
 
   @Test
-  void submit_whenNoLicenceOfTypeAdded_thenRenderWithError() throws Exception {
-    when(licenceAssignmentApplicationStartJourneyService.getLicencesOfType(List.of(1), LICENCE_TYPE))
+  void submit_whenNoSelectableLicenceAdded_thenRenderWithError() throws Exception {
+    when(licenceAssignmentApplicationStartJourneyService.getSelectableLicences(List.of(1), detail))
         .thenReturn(List.of());
 
     mockMvc.perform(

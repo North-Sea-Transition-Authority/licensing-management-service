@@ -23,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
+import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
@@ -32,6 +32,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectA
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceJson;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,9 +50,6 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
   private OrganisationUnitQueryService organisationUnitQueryService;
 
   @Mock
-  private LicenceService licenceService;
-
-  @Mock
   private SelectApplicationTypeService selectApplicationTypeService;
 
   @Mock
@@ -57,6 +57,9 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
 
   @Mock
   private UserDetailService userDetailService;
+
+  @Mock
+  private LicenceResponsibleOrganisationService licenceResponsibleOrganisationService;
 
   @InjectMocks
   private LicenceAssignmentApplicationStartJourneyService licenceAssignmentApplicationStartJourneyService;
@@ -78,35 +81,65 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
   }
 
   @Test
-  void getLicencesOfType_whenLicenceOfOtherType_thenExcluded() {
-    var licenceOfType = LicenceTestUtil.builder()
-        .withId(1)
-        .withLicenceType(LICENCE_TYPE)
-        .build();
-    var licenceOfOtherType = LicenceTestUtil.builder()
-        .withId(2)
-        .withLicenceType(LicenceType.CARBON_STORAGE)
-        .build();
-    when(licenceService.getLicencesByIds(List.of(1, 2))).thenReturn(List.of(licenceOfType, licenceOfOtherType));
+  void searchLicences_whenReferenceDoesNotContainTerm_thenExcluded() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var matchingLicence = licence(1, LICENCE_TYPE, "P1");
+    var otherLicence = licence(2, LICENCE_TYPE, "P2");
+    when(licenceResponsibleOrganisationService.getAllByResponsibleOrganisationIdIn(List.of(ORGANISATION_UNIT_ID)))
+        .thenReturn(List.of(licensee(matchingLicence), licensee(otherLicence)));
 
-    var result = licenceAssignmentApplicationStartJourneyService.getLicencesOfType(List.of(1, 2), LICENCE_TYPE);
+    var result = licenceAssignmentApplicationStartJourneyService.searchLicences(detail, "p1");
+
+    assertThat(result).containsExactly(new LicenceJson(1, "P1"));
+  }
+
+  @Test
+  void searchLicences_whenLicencesFound_thenSortedByReference() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var laterLicence = licence(1, LICENCE_TYPE, "P10");
+    var earlierLicence = licence(2, LICENCE_TYPE, "P2");
+    when(licenceResponsibleOrganisationService.getAllByResponsibleOrganisationIdIn(List.of(ORGANISATION_UNIT_ID)))
+        .thenReturn(List.of(licensee(laterLicence), licensee(earlierLicence)));
+
+    var result = licenceAssignmentApplicationStartJourneyService.searchLicences(detail, "P");
+
+    assertThat(result).containsExactly(new LicenceJson(2, "P2"), new LicenceJson(1, "P10"));
+  }
+
+  @Test
+  void getSelectableLicences_whenLicenceOfOtherType_thenExcluded() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var licenceOfType = licence(1, LICENCE_TYPE, "P1");
+    var licenceOfOtherType = licence(2, LicenceType.CARBON_STORAGE, "CS2");
+    when(licenceResponsibleOrganisationService.getAllByResponsibleOrganisationIdIn(List.of(ORGANISATION_UNIT_ID)))
+        .thenReturn(List.of(licensee(licenceOfType), licensee(licenceOfOtherType)));
+
+    var result = licenceAssignmentApplicationStartJourneyService.getSelectableLicences(List.of(1, 2), detail);
 
     assertThat(result).containsExactly(licenceOfType);
   }
 
   @Test
-  void getLicencesOfType_whenLicencesFound_thenReturnedInSubmittedOrder() {
-    var firstLicence = LicenceTestUtil.builder()
-        .withId(1)
-        .withLicenceType(LICENCE_TYPE)
-        .build();
-    var secondLicence = LicenceTestUtil.builder()
-        .withId(2)
-        .withLicenceType(LICENCE_TYPE)
-        .build();
-    when(licenceService.getLicencesByIds(List.of(2, 1))).thenReturn(List.of(firstLicence, secondLicence));
+  void getSelectableLicences_whenOrganisationNotLicensee_thenExcluded() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var licenseeLicence = licence(1, LICENCE_TYPE, "P1");
+    when(licenceResponsibleOrganisationService.getAllByResponsibleOrganisationIdIn(List.of(ORGANISATION_UNIT_ID)))
+        .thenReturn(List.of(licensee(licenseeLicence)));
 
-    var result = licenceAssignmentApplicationStartJourneyService.getLicencesOfType(List.of(2, 1), LICENCE_TYPE);
+    var result = licenceAssignmentApplicationStartJourneyService.getSelectableLicences(List.of(1, 2), detail);
+
+    assertThat(result).containsExactly(licenseeLicence);
+  }
+
+  @Test
+  void getSelectableLicences_whenLicencesFound_thenReturnedInSubmittedOrder() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var firstLicence = licence(1, LICENCE_TYPE, "P1");
+    var secondLicence = licence(2, LICENCE_TYPE, "P2");
+    when(licenceResponsibleOrganisationService.getAllByResponsibleOrganisationIdIn(List.of(ORGANISATION_UNIT_ID)))
+        .thenReturn(List.of(licensee(firstLicence), licensee(secondLicence)));
+
+    var result = licenceAssignmentApplicationStartJourneyService.getSelectableLicences(List.of(2, 1), detail);
 
     assertThat(result).containsExactly(secondLicence, firstLicence);
   }
@@ -122,7 +155,7 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
     licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
 
     verify(selectApplicationTypeService).verifyApplicationTypeCanBeStarted(
-        LicenceType.CARBON_STORAGE,
+        LICENCE_TYPE,
         ApplicationType.LICENCE_ASSIGNMENT_APPLICATION
     );
   }
@@ -183,10 +216,25 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
 
   private static LicenceAssignmentApplicationDetail detail(ApplicationStatus status) {
     var detail = new LicenceAssignmentApplicationDetail(UUID.randomUUID());
-    detail.setLicenceType(LicenceType.CARBON_STORAGE);
+    detail.setLicenceType(LICENCE_TYPE);
     detail.setStatus(status);
     detail.setResponsibleOrganisationUnitId(ORGANISATION_UNIT_ID);
     return detail;
+  }
+
+  private static Licence licence(int id, LicenceType licenceType, String licenceReference) {
+    return LicenceTestUtil.builder()
+        .withId(id)
+        .withLicenceType(licenceType)
+        .withLicenceReference(licenceReference)
+        .build();
+  }
+
+  private static LicenceResponsibleOrganisation licensee(Licence licence) {
+    var licensee = new LicenceResponsibleOrganisation();
+    licensee.setLicence(licence);
+    licensee.setResponsibleOrganisationId(ORGANISATION_UNIT_ID);
+    return licensee;
   }
 
   private static LicenceAssignmentApplicationLicence applicationLicence(int licenceId) {

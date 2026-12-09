@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.startjourney;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -12,14 +13,16 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceReferenceComparator;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceJson;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
 
@@ -28,25 +31,25 @@ class LicenceAssignmentApplicationStartJourneyService {
 
   private final IndustryRoleService industryRoleService;
   private final OrganisationUnitQueryService organisationUnitQueryService;
-  private final LicenceService licenceService;
   private final SelectApplicationTypeService selectApplicationTypeService;
   private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
   private final UserDetailService userDetailService;
+  private final LicenceResponsibleOrganisationService licenceResponsibleOrganisationService;
 
   LicenceAssignmentApplicationStartJourneyService(
       IndustryRoleService industryRoleService,
       OrganisationUnitQueryService organisationUnitQueryService,
-      LicenceService licenceService,
       SelectApplicationTypeService selectApplicationTypeService,
       LicenceAssignmentApplicationService licenceAssignmentApplicationService,
-      UserDetailService userDetailService
+      UserDetailService userDetailService,
+      LicenceResponsibleOrganisationService licenceResponsibleOrganisationService
   ) {
     this.industryRoleService = industryRoleService;
     this.organisationUnitQueryService = organisationUnitQueryService;
-    this.licenceService = licenceService;
     this.selectApplicationTypeService = selectApplicationTypeService;
     this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
     this.userDetailService = userDetailService;
+    this.licenceResponsibleOrganisationService = licenceResponsibleOrganisationService;
   }
 
   Map<String, String> getOrganisationOptions(ServiceUserDetail user) {
@@ -59,9 +62,17 @@ class LicenceAssignmentApplicationStartJourneyService {
         .collect(StreamUtil.toLinkedHashMap(entry -> String.valueOf(entry.getKey()), Map.Entry::getValue));
   }
 
-  List<Licence> getLicencesOfType(List<Integer> licenceIds, LicenceType licenceType) {
-    Map<Integer, Licence> licencesById = licenceService.getLicencesByIds(licenceIds).stream()
-        .filter(licence -> licence.getType() == licenceType)
+  List<LicenceJson> searchLicences(LicenceAssignmentApplicationDetail detail, String term) {
+    var lowerCaseTerm = term.toLowerCase();
+    return getLicenseeLicences(detail).stream()
+        .filter(licence -> licence.getLicenceReference().toLowerCase().contains(lowerCaseTerm))
+        .map(licence -> new LicenceJson(licence.getId(), licence.getLicenceReference()))
+        .sorted(Comparator.comparing(LicenceJson::licenceReference, new LicenceReferenceComparator()))
+        .toList();
+  }
+
+  List<Licence> getSelectableLicences(List<Integer> licenceIds, LicenceAssignmentApplicationDetail detail) {
+    Map<Integer, Licence> licencesById = getLicenseeLicences(detail).stream()
         .collect(Collectors.toMap(Licence::getId, Function.identity()));
 
     return licenceIds.stream()
@@ -102,5 +113,14 @@ class LicenceAssignmentApplicationStartJourneyService {
             HttpStatus.NOT_FOUND,
             "Licence %d is not on licence assignment application detail %s".formatted(licence.getId(), detail.getId())
         ));
+  }
+
+  private List<Licence> getLicenseeLicences(LicenceAssignmentApplicationDetail detail) {
+    return licenceResponsibleOrganisationService
+        .getAllByResponsibleOrganisationIdIn(List.of(detail.getResponsibleOrganisationUnitId()))
+        .stream()
+        .map(LicenceResponsibleOrganisation::getLicence)
+        .filter(licence -> licence.getType() == detail.getLicenceType())
+        .toList();
   }
 }

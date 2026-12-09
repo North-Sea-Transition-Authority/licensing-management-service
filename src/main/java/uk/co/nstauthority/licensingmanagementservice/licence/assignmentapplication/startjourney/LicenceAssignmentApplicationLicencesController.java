@@ -18,7 +18,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceInternalApiRestController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
@@ -60,11 +59,11 @@ public class LicenceAssignmentApplicationLicencesController {
       BindingResult bindingResult
   ) {
     licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
-    var selectedLicences = licenceAssignmentApplicationStartJourneyService.getLicencesOfType(
+    var selectedLicences = licenceAssignmentApplicationStartJourneyService.getSelectableLicences(
         form.getLicenceIds(),
-        detail.getLicenceType()
+        detail
     );
-    if (!formValidator.isValid(form, bindingResult, detail.getLicenceType())) {
+    if (!formValidator.isValid(bindingResult, selectedLicences)) {
       return getModelAndView(detail, form, selectedLicences);
     }
 
@@ -83,8 +82,8 @@ public class LicenceAssignmentApplicationLicencesController {
         .addObject("addedLicences", selectedLicences.stream().map(AddedLicence::from).toList())
         .addObject(
             "licenceSearchUrl",
-            SearchSelectorService.route(on(LicenceInternalApiRestController.class)
-                .searchLicencesByReferenceAndType(licenceType.getUrlSlug(), null))
+            SearchSelectorService.route(on(LicenceAssignmentApplicationLicencesRestController.class)
+                .searchLicences(detail, null))
         )
         .addObject(
             "backUrl",

@@ -5,12 +5,14 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ import uk.co.nstauthority.licensingmanagementservice.fds.table.SortableTableView
 import uk.co.nstauthority.licensingmanagementservice.fds.tag.Tag;
 import uk.co.nstauthority.licensingmanagementservice.fds.tag.TagColour;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceReferenceComparator;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceOrganisationService;
@@ -146,6 +149,10 @@ public class LicenceContactService {
     var groupOrgUnitIds = getOrgUnitIdsForGroup(filterForm.getLicenseeOrgGroupId());
     var filteredLicensees = licensees.stream()
         .filter(licensee -> matchesFilter(licensee, emailByLicensee, groupOrgUnitIds, filterForm))
+        .sorted(Comparator.comparing(
+            licensee -> licensee.getLicence().getLicenceReference(),
+            new LicenceReferenceComparator()
+            ))
         .toList();
 
     var groupNameByOrgUnitId = organisationUnitQueryService.getOrganisationGroupNamesByUnitIds(
@@ -154,8 +161,11 @@ public class LicenceContactService {
             .distinct()
             .toList());
 
-    filteredLicensees.forEach(licensee -> tableBuilder.addRow(
-        toRow(licensee, nameByOrgUnitId, groupNameByOrgUnitId, emailByLicensee, canManage)));
+    // The table compares licence references as text, which would put P2341 before P236, so each licence
+    // cell carries its position in licence reference order as a sort value, which the table compares numerically.
+    IntStream.range(0, filteredLicensees.size())
+        .forEach(index -> tableBuilder.addRow(toRow(
+            filteredLicensees.get(index), index, nameByOrgUnitId, groupNameByOrgUnitId, emailByLicensee, canManage)));
 
     return new LicenceContactsTableView(tableBuilder.build().toString(), filteredLicensees.size());
   }
@@ -212,6 +222,7 @@ public class LicenceContactService {
 
   private SortableTableRow toRow(
       LicenceResponsibleOrganisation licensee,
+      int licenceSortOrder,
       Map<Integer, String> nameByOrgUnitId,
       Map<Integer, String> groupNameByOrgUnitId,
       Map<LicenceResponsibleOrganisation, String> emailByLicensee,
@@ -230,7 +241,7 @@ public class LicenceContactService {
         : new SortableTableValue("", List.of(new Tag("Not assigned", TagColour.GREY)));
 
     var rowBuilder = SortableTableRow.builder()
-        .withValue(licenceReference)
+        .withValue(new SortableTableValue(licenceReference, String.valueOf(licenceSortOrder), null, List.of()))
         .withValue(licenseeGroupName)
         .withValue(licenseeName)
         .withValue(emailValue);

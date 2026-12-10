@@ -419,15 +419,50 @@ class LicenceContactServiceTest {
     var expectedTable = SortableTableView.sortableTableBuilder()
         .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
         .addRow(SortableTableRow.builder()
-            .withValue("P 123")
+            .withValue(new SortableTableValue("P 123", "0", null, List.of()))
             .withValue("Shell Group")
             .withValue(SHELL_U_K_LIMITED)
             .withValue(notAssigned)
             .build())
         .addRow(SortableTableRow.builder()
-            .withValue("P 456")
+            .withValue(new SortableTableValue("P 456", "1", null, List.of()))
             .withValue("")
             .withValue("Independent Ltd")
+            .withValue(notAssigned)
+            .build())
+        .build();
+    assertThat(tableView).isEqualTo(new LicenceContactsTableView(expectedTable.toString(), 2));
+  }
+
+  @Test
+  void getRegulatorContactsTable_whenLicenceReferencesDifferInLength_thenOrdersByLicenceNumber() {
+    var longerReferenceLicensee = licenseeOnLicence(
+        LicenceTestUtil.builder().withId(3).withLicenceReference("P2341").build());
+    var shorterReferenceLicensee = licenseeOnLicence(
+        LicenceTestUtil.builder().withId(4).withLicenceReference("P236").build());
+    when(licenceResponsibleOrganisationService.getAll())
+        .thenReturn(List.of(longerReferenceLicensee, shorterReferenceLicensee));
+    givenExtantLicences(longerReferenceLicensee, shorterReferenceLicensee);
+    when(organisationUnitQueryService.getOrganisationUnitNamesByIds(List.of(ORG_ID)))
+        .thenReturn(Map.of(ORG_ID, SHELL_U_K_LIMITED));
+    when(licenceContactRepository.findAllByLicensee_ResponsibleOrganisationIdIn(List.of(ORG_ID)))
+        .thenReturn(List.of());
+
+    var tableView = licenceContactService.getRegulatorContactsTable(false, new LicenceContactFilterForm());
+
+    var notAssigned = new SortableTableValue("", List.of(new Tag("Not assigned", TagColour.GREY)));
+    var expectedTable = SortableTableView.sortableTableBuilder()
+        .newWithHeadings("Licence", "Licensee group", "Licensee", "Contact email")
+        .addRow(SortableTableRow.builder()
+            .withValue(new SortableTableValue("P236", "0", null, List.of()))
+            .withValue("")
+            .withValue(SHELL_U_K_LIMITED)
+            .withValue(notAssigned)
+            .build())
+        .addRow(SortableTableRow.builder()
+            .withValue(new SortableTableValue("P2341", "1", null, List.of()))
+            .withValue("")
+            .withValue(SHELL_U_K_LIMITED)
             .withValue(notAssigned)
             .build())
         .build();

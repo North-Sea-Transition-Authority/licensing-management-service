@@ -7,9 +7,9 @@
 > 2026, package `migration/pears/schedule`); see "What the schedule migration provides". Decided so
 > far: `DRAFT` programmes are excluded, the review audit is not migrated, migrated comments carry
 > the PEARS author's name in the text with no WUA id, the work programme is **not written back to
-> PEARS**, and **activity descriptions migrate now, into the LMS activity's short description, while
-> legal text is migrated separately, later, into one central legal text area LMS builds first**
-> (D14, "Follow-up: once the legal text area is built"). Decided with the licensing team (25
+> PEARS**, and **activity descriptions migrate now, into the LMS activity's short description, and
+> legal text migrates as PEARS holds it, read-only, shown to NSTA on the schedule timeline**
+> (D14, decided 10 December 2026, "Legal text: read-only on the timeline"). Decided with the licensing team (25
 > November 2026): term- and phase-level dating is acceptable (Open question 11), the well-count
 > matrix is not migrated (Open question 14), and every work programme reminder in its window goes
 > out at go-live (Open question 15). This compares
@@ -237,7 +237,7 @@ history can be rebuilt from the notes.
 | D11 | Programme status | `DRAFT` … `COMPLETE`, derived on save | None | Not migrated; LMS can derive it from the activities if needed. Not reliable on phase-organised programmes: a maintain save always sets `COMPLETE`, because the rule only counts flat activities (survey WP-S1f). |
 | D12 | Well-count matrix | 5 × 3 counts (obligated/completed/dropped/waived/waiver declined × firm/contingent/D&D), maintained **by hand**, separate from the activities | None | No home. **WP-S8:** where well activities exist, the matrix agrees with them on all but about 30 programmes, so it adds nothing there. But **872 programmes (844 `P`, 28 `PEDL`) count wells with no well activity at all**, almost certainly because the wells are inside a `LEGACY` summary. For those, the matrix is the only structured record of the well obligations and their outcomes. **Decided (25 November 2026): not migrated** (Open question 14, option C); the `LEGACY` summary text still carries the obligations. |
 | D13 | Breakpoint | Y/M/D from licence start; feeds the documents' `DRILL_DROP_PERIOD`. On only 233 programmes, all `P`/`PEDL` INITIAL, and nearly all whole years (WP-S6) | None (a D&D well could have a `RELATIVE_DATE`) | Due date for D&D wells on 228 programmes (M3 rule 2). The 5 with no D&D activity go to a schedule comment. |
-| D14 | Legal text | HTML merged into the licence documents (`LICENCE_CREATE` mail-merge) | None yet: **one central legal text area** for all the work programme's activities, to be built later | **Decided (23 November 2026): not part of this migration.** The activity descriptions migrate now, into the LMS activity's short description (M2). LMS builds legal text later, and PEARS legal text is then migrated **separately** into it. WP-S13 (live): 926 programmes on numbered licences hold legal text (838 `P`, 88 `PEDL`), so it can't be dropped, and PEARS keeps it (frozen, readable) until that migration. PEARS holds one HTML block per programme: generated from the activity descriptions ("Populate legal text"), then freely edited, with no link back to activities. **Current plan (25 November 2026): one central legal text area in LMS, not legal text per activity**, so the block migrates whole and is never split by matching text (Open question 5). This plan is updated once the area is built ("Follow-up: once the legal text area is built"). |
+| D14 | Legal text | HTML merged into the licence documents (`LICENCE_CREATE` mail-merge) | None yet: a read-only legal text table, shown on the schedule timeline | **Decided with the licensing team (10 December 2026): migrated as PEARS holds it, read-only, and shown to NSTA users only on the schedule timeline page.** It can't be edited in LMS. PEARS holds one HTML block per programme: generated from the activity descriptions ("Populate legal text"), then freely edited, with no link back to activities, so the block migrates whole and is never split. WP-S13 (live): 926 programmes on numbered licences hold legal text (838 `P`, 88 `PEDL`). This replaces the earlier plan (23 and 25 November 2026) to build an editable central legal text area first and migrate into it later. Whether industry users see it too is Open question 17. LMS has no licence documents yet, so how they would use it is left for then. Design: "Legal text: read-only on the timeline". |
 | D15 | Phase and term timings | Held in the work programme **and** in the schedule | The schedule only | Don't migrate them as data. **WP-S7:** 450 of 591 work programme phases (76%) end where the schedule's phase does. The other 140 were extended on the schedule only, so the work programme `TIMINGS` are stale award-time values. No work programme phase is missing from its schedule. |
 | D16 | Review audit | `REVIEW_AUDIT_LIST` acknowledgements | None | **Decided: not migrated.** It's a copy of advisor sign-offs from the generic PEARS review process (`REVIEW_LIB`, `bpmmgr.review_advisor_items`): date, user and flag only, nothing specific to the work programme. WP-S13 (live): 5,383 entries on 1,590 programmes, the latest acknowledged 29 October 2026. |
 | D17 | Activity identity | `ACTIVITY_ID`, stable across versions | `originalEventId` | Easier than the schedule migration: match on `ACTIVITY_ID`. WP-S12 (live): always set, unique within a version and across programmes, and its type never changes (43,388 activity rows). |
@@ -276,7 +276,7 @@ history can be rebuilt from the notes.
 **Decided (23 November 2026, confirmed 25 November 2026): the PEARS description migrates into the
 LMS activity's short description** (`WorkProgrammeActivity.description`, the only text field the
 LMS activity has today), as below. It is the only text carried for an activity; legal text is not
-held per activity but in one central area, migrated later in a piece of work of its own (D14).
+held per activity but as one read-only block per programme (D14, "Legal text: read-only on the timeline").
 
 **"None" activities are not migrated (proposed, WP-S4b).** The application import turns every
 application field into an activity, so fields the applicant left as "None" still became
@@ -629,7 +629,8 @@ together, so no re-run or delta is needed (see "Decision: no write-back to PEARS
 - **Licence documents:** `LICENCE_CREATE.document_data_get_mm_data` / `document_licence_get_mm_data`
   merge `LEGAL_TEXT`, `BREAKPOINT` and `DRILL_DROP_*` into the `PED_PRODUCTION_LICENCE*` templates.
   This matters for new licences raised in PEARS; existing licences' documents are already issued.
-  `LEGAL_TEXT` stays in PEARS, unchanged, until the separate legal text migration (D14) reads it.
+  LMS holds a read-only copy of `LEGAL_TEXT` (D14). LMS has no licence documents yet, so how they
+  would read it is left until they are built.
 - **Template schedule generation:** `TEMPLATE_SCHEDULE.generate_schedule` reads phase/term timings
   from the work programme. This interacts with the schedule plan's "New production licences" section.
 - **Raise screens and reports:** `PED017X` (readiness gating), `PED9010X`, and
@@ -748,7 +749,7 @@ these parts of the plan:
 | WP-S10b | Work programme licences with no current status | Scope |
 | WP-S11 | Soft-deleted and multiple-current rows | D19 |
 | WP-S12 | `ACTIVITY_ID` uniqueness and stability across versions | D17 |
-| WP-S13 | Legal text and review audit | D14, D16, Q5 (legal text: for the later legal text migration) |
+| WP-S13 | Legal text and review audit | D14, D16, Q5 (legal text: the read-only copy, "Legal text: read-only on the timeline") |
 
 ## Design
 
@@ -826,8 +827,8 @@ produced (terms, phases, start date, the `DD` event) and never creates a schedul
   - The three per-licence queries run in one read-only transaction (`SET TRANSACTION READ ONLY`),
     so they see the same moment.
   - Programme-level values: `WORK_PROGRAMME_TYPE`, `TITLE`, `WORK_PROGRAMME_STATUS` and
-    `BREAKPOINT` Y/M/D. **The well-count matrix is not read** (D12, decided) and **`LEGAL_TEXT` is
-    not read** (D14).
+    `BREAKPOINT` Y/M/D. **The well-count matrix is not read** (D12, decided). **`LEGAL_TEXT`** is
+    read by the legal text step (D14, "Legal text: read-only on the timeline").
   - The `DD` date isn't read from PEARS: it comes from the migrated LMS schedule (M3 rule 2).
 - Return immutable records: `PearsWorkProgramme(licence, pedWpId, pedWpdId, start, type, title,
   status, breakpoint, List<PearsActivity>, List<PearsNote>)`. Values are the text PEARS holds,
@@ -875,7 +876,7 @@ Per programme:
 
 - General notes become schedule comments (M6), with the same author and date handling.
 - A breakpoint with no D&D well follows D13. Well counts are not migrated (D12). Legal text is
-  left in PEARS for its own migration (D14).
+  not mapped here: the legal text step writes it as it is (D14, "Legal text: read-only on the timeline").
 - A `FALLOW`/`EXTENSION` programme migrates as activities within the Initial term, noted as
   provisional (WP-L12), until the licensing team answers. Once answered, each follows its WP-L12
   answer: activities on the chosen term (M4 option 1), one schedule comment with the activity text
@@ -1039,7 +1040,8 @@ the migration skips or fails for its PEARS data is skipped and counted. It check
 - **Dates:** every LMS due date is set. Phase activities fall on their phase's end date, term
   activities on the term's end date, and D&D wells on the schedule's `DD` date (or the breakpoint
   date where there's no `DD`).
-- **Text:** each LMS description contains the PEARS description. Legal text isn't compared (D14).
+- **Text:** each LMS description contains the PEARS description. Legal text is compared by the
+  legal text step ("Legal text: read-only on the timeline").
 
 **Dry run, from an endpoint:** `GET` or `POST /migration/pears-work-programmes/validate` queues a
 `VALIDATE` run, as for schedules. `PearsWorkProgrammeValidationService` migrates each licence's
@@ -1171,8 +1173,8 @@ run build the same comparison model, so none of them can disagree.
    provided separately; per-licence sheets for WP-L1/WP-L11, WP-L2, WP-L4, WP-L5, WP-L12 and WP-L13; re-run WP-S1e just
    before the team answers WP-L1), and record the answers to WP-L1 to WP-L14 in this plan. WP-L4, WP-L8 and WP-L9 decide LMS
    changes below, and WP-L7 decides whether steps 2 and 3 of the design repeat per version.
-   WP-L10 (legal text) is no longer needed for this migration: legal text goes in one central area,
-   built later (D14, Open question 5). **Already answered (25 November 2026):** WP-L3 (term- and
+   WP-L10 (legal text) is no longer needed: legal text migrates whole, read-only, one block per
+   programme (D14, Open question 5). **Already answered (25 November 2026):** WP-L3 (term- and
    phase-level dating is acceptable), WP-L6 (the well-count matrix is not migrated) and the
    go-live reminders (Open question 15). Drop them from the review document if it hasn't gone.
 
@@ -1184,10 +1186,9 @@ run build the same comparison model, so none of them can disagree.
    (#1020): shown as "Dropped (not drilled)", closed for reminders
    (`WorkProgrammeActivityDeadlineServiceEvent.CLOSED_STATUSES`), and offered for D&D wells and
    Other activities. Any waiver statuses WP-L4 adds need the same.
-5. **Legal text: not needed for this migration** (decided 23 November 2026, D14). LMS builds legal
-   text later as a feature of its own: one central legal text area for all the activities (Open
-   question 5). PEARS legal text is migrated separately after it, which also settles how licence
-   documents read it. See "Follow-up: once the legal text area is built".
+5. **Legal text, read-only** (decided 10 December 2026, D14): the legal text table and its section
+   on the schedule timeline, shown to NSTA users only (PR E). The migration step that fills it is
+   PR F. See "Legal text: read-only on the timeline".
 6. **Blank author** for comments with no `authorWuaId` (D20), instead of "Unknown"
    (`EventCommentService.createViewFrom`). **Done** (prerequisite C, #1019).
 7. **Commitment** default or optional (WP-L9), if LMS validation changes.
@@ -1279,6 +1280,13 @@ general notes as its own records, and PR 5 turns them into entities.
 | 7 | 12 | **Comparison.** `PearsWorkProgrammeComparisonService`, `PearsWorkProgrammeComparisonController` (HTML, CSV, `licences=all`, `issues=only`, `notMigrated=only`). **As built:** design section 6, "As built (PR 7)". | Tests over a migrated fixture licence: every result type. |
 | 8 | 13 | **Validation.** `PearsWorkProgrammeValidationService` and the `VALIDATE` run (dry run, rolled back), and `PearsWorkProgrammeMigrationValidationTest` (`pearsMigrationTest`), both on the comparison service. **As built:** design section 5, "As built (PR 8)". | Runs against dev PEARS on top of the schedule sweep; differences are only known, accepted cases. |
 
+**Legal text (after the stack, straight to `develop`, each its own PR):** see "Legal text: read-only on the timeline".
+
+| PR | Delivery step | Contents | Done when |
+|---|---|---|---|
+| E | 5 | **Legal text in LMS.** The `licence_legal_texts` table (Flyway), its entity and repository, and the collapsed "Legal text" section on the schedule tab and the draft timeline, for NSTA users only. No screen writes it. | Tests: the section is shown to a regulator and not to an industry user, one block per programme in order, only the allowed tags rendered, no section when a licence has none. |
+| F | 5 | **Legal text migration step.** `LEGAL_TEXT` read in `work-programmes.sql`, the display copy built from the allowed tags, the write for every licence in LMS (including those whose activities are skipped), cleardown, the comparison rows and the dry run counts. | Tests: written once, a re-run leaves it, cleardown removes it, a licence with no migrated schedule still gets it, the comparison shows a match and a difference, a tag outside the list fails the licence. Run against dev PEARS. |
+
 When PR 8 is approved and in PR 1, PR 1 is reviewed as a whole once more and goes into `develop`.
 That is the code the UAT run (step 14) uses, with the comparison report available from the first
 run. The local-run guide (`documentation/development/pears-schedule-migration-local-run.md`) gains
@@ -1358,25 +1366,15 @@ the work programme steps in PR 6.
 5. **Programme-level data:** legal text, breakpoint, well-count matrix and review audit. Which of
    these must LMS hold? Legal text and breakpoint feed licence documents. **General notes:
    resolved:** they go to the schedule comments area (M6, prerequisite A). **Review audit: decided, not
-   migrated.** **Well-count matrix: decided, not migrated** (Open question 14). **Legal text: decided (23 November 2026), migrated separately, later.** This
-   migration carries the activity descriptions only. LMS builds legal text first, then PEARS legal
-   text is migrated in a piece of work of its own. WP-S13: legal text is on 926 programmes on
-   numbered licences (34% of `P`, 25% of `PEDL`), so it needs a home in LMS.
+   migrated.** **Well-count matrix: decided, not migrated** (Open question 14). **Legal text: decided (10 December 2026): migrated as PEARS holds it, read-only,
+   and shown to NSTA users only on the schedule timeline page** (D14, "Legal text: read-only on the timeline"). WP-S13:
+   legal text is on 926 programmes on numbered licences (34% of `P`, 25% of `PEDL`).
 
-   **Current plan (25 November 2026): one central legal text area covering all the work
-   programme's activities**, not legal text per activity (WP-L10). Each activity keeps only its
-   short description, migrated from the PEARS description as the LMS activity holds it today (M2).
-   This was option (a). Option (b), a copy of the block on every activity, is not being pursued. It
-   matches PEARS, which holds one HTML block per programme with no link to its activities, so:
-   - the PEARS block would migrate once, unchanged, with its phase and activity-type headings, and
-     never be split by matching text;
-   - the licence document would use it as one block, as PEARS's mail-merge does today.
-
-   LMS builds the area later; this plan is updated then ("Follow-up: once the legal text area is
-   built"). Left for the legal text migration then: a licence with more than one programme (an INITIAL plus a
-   `FALLOW` or `EXTENSION`, M4) can have a block on each, so the single LMS area either takes them
-   in turn, each headed with its programme, or takes the INITIAL's only. The legal text design
-   decides which.
+   This replaces the earlier plans: an editable central legal text area built first and migrated
+   into later (23 and 25 November 2026), and option (b), a copy of the block on every activity. It
+   matches PEARS, which holds one HTML block per programme with no link to its activities, so the
+   block migrates once, unchanged, with its phase and activity-type headings, and is never split.
+   Whether industry users see it too is Open question 17.
 6. **For the licensing team (WP-L7): version alignment, A (current only) or B (interleave)?** **Leaning
    A:** the current work programme on the latest (`ACTIVE`) schedule version only. **WP-S2c (live, 29 October 2026):**
    the 1,761 programmes have 3,857 real content states. Besides the current one, B would show
@@ -1530,30 +1528,77 @@ the work programme steps in PR 6.
     The other 24 extant `NOT_STARTED` stub licences (11 with no notes, e.g. P116, and 13 whose notes
     only say "Legacy.") have no work programme in LMS and need nothing from the team. They are the
     "WP-L14 Stub activities" sheet (review document 2.6).
+17. **For the licensing team (WP-L18, review 1.12): should industry users see the legal text?** For now only NSTA users
+    see it, as for the schedule comments (D14, "Legal text: read-only on the timeline"). It is part of the licence, so
+    the operator could reasonably see it. If so, the timeline section drops its regulator check;
+    nothing else changes.
 
-## Follow-up: once the legal text area is built
+## Legal text: read-only on the timeline
 
-LMS will hold legal text in **one central area per licence work programme**, covering all its
-activities, not per activity (D14, Open question 5). It is built later, as a feature of its own.
-This migration doesn't wait for it: activities migrate with their short description only (M2), and
-PEARS `LEGAL_TEXT` stays in PEARS, frozen and readable. **Once the area is built, update this plan**
-(or write the legal text migration plan from it) to cover:
+**Decided with the licensing team (10 December 2026):** PEARS legal text is migrated as PEARS
+holds it and can't be edited in LMS. NSTA users see it on the schedule timeline page; whether
+industry users do too is Open question 17. This replaces the earlier plan to build an editable
+central legal text area first (D14). LMS has no licence documents yet, so how they would use legal
+text is left until they are built.
 
-1. **Where it lives:** the LMS entity and table, and whether it is versioned with the schedule
-   detail like the activities or held once per licence. That decides whether each PEARS block maps
-   to the `ACTIVE` detail only (as Version alignment A) or to earlier versions too.
-2. **Read:** add `LEGAL_TEXT` to `work-programmes.sql` (or a query of its own), as a CLOB, for the
-   1,761 programmes in scope (926 on numbered licences hold some, WP-S13).
-3. **Map:** the HTML block migrates whole, unchanged, with its phase and activity-type headings. Decide
-   whether LMS stores HTML or needs it converted, and what happens to markup it doesn't support.
-4. **Several programmes on one licence** (an INITIAL plus a `FALLOW` or `EXTENSION`, M4): each in
-   turn under its programme's heading, or the INITIAL's only.
-5. **Licence documents:** how they read the LMS area instead of PEARS `LEGAL_TEXT`
-   (`LICENCE_CREATE` mail-merge, "Downstream consumers"), and new licences raised after go-live.
-6. **Run:** a separate run on the same framework (a third `migration` value, its own link or
-   marker so it is idempotent, cleardown, comparison and a validation dry run), or a step added to
-   the work programme run if the area exists before that runs.
-7. **Remove** legal text from "Out of scope" and close Open question 5.
+**Where it lives: `licence_legal_texts`, one row per PEARS programme, keyed on the licence.**
+- Columns: `licence_id`, the programme's `WORK_PROGRAMME_TYPE` and `TITLE`, `pears_html` (the
+  `LEGAL_TEXT` exactly as PEARS holds it), `display_html` (the copy the page shows),
+  `pears_wp_id` and `display_order`.
+- **Keyed on the licence, not a schedule version.** It is a fixed record from PEARS, so nothing
+  copies it when a draft version is created, and every version's timeline shows the same text.
+  It also means the licences whose schedule isn't migrated keep theirs: the 29 extant no-terms
+  licences (WP-L16) and the 18 extant bespoke milestone licences (WP-L17) show it as soon as their
+  schedule exists in LMS.
+- Flyway, not a manual script: it is lasting LMS data the timeline reads, unlike the migration's
+  run and link tables. No screen writes, edits or deletes it.
+
+**Read:** `LEGAL_TEXT` as a CLOB in `work-programmes.sql`, for every current, non-`DRAFT` programme.
+PEARS holds it as XML elements inside the work programme XML, not as escaped text, so the read
+serialises the children of `LEGAL_TEXT` (`XMLSERIALIZE(CONTENT …)`). **Live (survey WP-S22, 10
+December 2026):** 926 programmes on numbered licences, none empty once the tags are removed; the
+longest is 2,153 characters (P2622), the average 730, none over 4,000; one is plain text with no
+tags.
+
+**Map: the block whole, unchanged, with its phase and activity-type headings** (bold paragraphs in
+PEARS, not heading tags). PEARS's HTML is kept as it is in `pears_html`.
+
+`display_html` is built from the XML by the mapper, not by a sanitiser library, as PEARS uses only a
+handful of tags. **Live (WP-S22):** `p` (7,244, on 818 programmes), `b` (3,541), `br` (1,274), `u`
+(651), `li` (9), `i` (5) and `ul` (4), and one attribute, `align` on every `p`. No links, images,
+tables, styles or scripts.
+- Each allowed element is written out again as the same HTML tag, and all text is escaped.
+- `align` (WP-S22: `justify` on 6,653 paragraphs, `left` on 572, `center` on 19): `center` becomes
+  `govuk-!-text-align-centre`. `justify` and `left` are dropped, so the text is left-aligned:
+  GOV.UK has no justified style, and justified text is harder to read.
+- Any other element or attribute fails the licence's legal text with the name of the tag, so
+  nothing unexpected reaches the page. On live there is none.
+- The plain-text block is shown as one paragraph.
+
+**Several programmes on one licence:** one row each. An INITIAL comes first, then any `FALLOW` or
+`EXTENSION` programme in PEARS order, each under its own heading. **Live (WP-S22):** no licence has
+legal text on more than one programme, so no `FALLOW` or `EXTENSION` programme holds any alongside
+its INITIAL, and each of the 6 licences with two INITIAL programmes (WP-L2) has at most one block.
+The ordering is kept in case that changes before go-live.
+
+**Write: a step of the work programme migration, for every licence in LMS that holds legal text.**
+- It doesn't depend on the activities: a licence skipped as "Has no schedule from the schedule
+  migration" or as two INITIAL programmes still gets its legal text. Only "Not a licence in LMS"
+  leaves it out.
+- Idempotent on `pears_wp_id`: a re-run leaves an existing row.
+- **Cleardown** deletes a licence's rows with its work programme (section 4a), and the schedule
+  cleardown deletes them too.
+- **Comparison and dry run:** one row per programme, `pears_html` against PEARS `LEGAL_TEXT`
+  ("Match" or "Differs"). The run's notes
+  count the licences with legal text.
+
+**Show: a collapsed "Legal text" section on the schedule timeline page**, on the schedule tab and the
+draft timeline, for NSTA users only (the regulator check the schedule comments use). One block per
+programme under its heading, rendered from `display_html`. No section when a licence has none, and
+no other wording is added.
+
+**Delivery:** PR E (the table and the section) and PR F (the migration step), each straight to
+`develop` ("Pull requests").
 
 ## Out of scope
 
@@ -1563,6 +1608,6 @@ PEARS `LEGAL_TEXT` stays in PEARS, frozen and readable. **Once the area is built
   work-programme-blocks views.
 - The free-text `LICENCE_DETAILS/WORK_PROGRAMME` licence operation attribute.
 - Fixing the PEARS defects listed under "Findings in PEARS".
-- **Legal text** (`LEGAL_TEXT`): migrated separately into one central area, once LMS has built it
-  (D14, Open question 5, "Follow-up: once the legal text area is built").
+- **Editing legal text in LMS**, and licence documents reading it: LMS has no licence documents
+  yet (D14, "Legal text: read-only on the timeline").
 - The **well-count matrix** (D12, Open question 14).

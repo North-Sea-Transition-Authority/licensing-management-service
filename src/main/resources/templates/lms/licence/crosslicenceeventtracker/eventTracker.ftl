@@ -8,7 +8,7 @@ pageHeading="Event tracker"
 pageSize=PageSize.FULL_COLUMN
 extendContainerWidth=true
 >
-    <div class="lms-sticky-filters">
+    <div class="lms-sticky-filters lms-collapsible-filters">
         <@fdsSearch.searchPage>
             <@fdsSearch.searchFilter>
                 <@fdsSearch.searchFilterList
@@ -47,4 +47,6 @@ extendContainerWidth=true
             </@fdsSearch.searchPageContent>
         </@fdsSearch.searchPage>
     </div>
+
+    <script src="<@spring.url '/assets/javascript/collapsibleFilters.js'/>"></script>
 </@defaultPage>

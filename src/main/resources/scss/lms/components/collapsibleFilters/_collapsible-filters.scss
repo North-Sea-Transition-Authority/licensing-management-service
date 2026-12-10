@@ -1,0 +1,29 @@
+// Lets the search filter column be collapsed on tablet and up, so the results get the full page width. The
+// "Hide filters" / "Show filters" toggle is added above the results by collapsibleFilters.js, level with the
+// top of the filters. Below tablet the FDS mobile "Show filters" toggle is used instead, so it's hidden there.
+// Supports both FDS search layouts: quarter / three-quarters (the default) and third / two-thirds.
+.lms-collapsible-filters {
+  &__toggle-button {
+    display: none;
+  }
+
+  @include govuk-media-query($from: tablet) {
+    &__toggle-button {
+      display: block;
+      @include govuk-responsive-margin(3, "bottom");
+    }
+
+    &--collapsed {
+      > .govuk-grid-row > .govuk-grid-column-one-quarter,
+      > .govuk-grid-row > .govuk-grid-column-one-third {
+        display: none;
+      }
+
+      > .govuk-grid-row > .govuk-grid-column-three-quarters,
+      > .govuk-grid-row > .govuk-grid-column-two-thirds {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+  }
+}

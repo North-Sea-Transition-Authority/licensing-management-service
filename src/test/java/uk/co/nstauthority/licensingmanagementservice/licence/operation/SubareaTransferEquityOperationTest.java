@@ -19,7 +19,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareatransferequity.LicencePositionSubareaTransferEquityController;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.EquityOperationRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContextTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.SubareaEquityPositionRule;
@@ -85,11 +84,9 @@ class SubareaTransferEquityOperationTest {
 
   @ParameterizedTest
   @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION"})
-  void validate_whenProductionLicenceAndTransferorHoldsEnough_thenReturnsNoError(LicenceType licenceType) {
+  void validate_whenProductionLicence_thenReturnsNoError(LicenceType licenceType) {
     var context = PositionValidationContextTestUtil.newBuilder()
         .withLicenceType(licenceType)
-        .withPreviousState(LicencePositionState.EMPTY
-            .withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("60"))))
         .build();
 
     var result = operation(new BigDecimal("60"), null).validate(context);
@@ -114,18 +111,42 @@ class SubareaTransferEquityOperationTest {
     assertThat(result).isEqualTo(expected);
   }
 
+  @ParameterizedTest
+  @MethodSource("transferAmounts")
+  void hasEnoughEquityToTransfer_whenTransferorHoldsEquityInTheSubarea_thenComparesTheTransferAgainstIt(
+      BigDecimal equity,
+      boolean expected
+  ) {
+    var state = LicencePositionState.EMPTY
+        .withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("60")));
+
+    var result = operation(equity, null).hasEnoughEquityToTransfer(state);
+
+    assertThat(result).isEqualTo(expected);
+  }
+
   @Test
-  void validate_whenTransferorOnlyHoldsEnoughInAnotherSubarea_thenReturnsInsufficientEquityError() {
-    var context = PositionValidationContextTestUtil.newBuilder()
-        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
-        .withPreviousState(LicencePositionState.EMPTY
-            .withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("10")))
-            .withSubareaEquity(BLOCK_FEATURE_ID, OTHER_SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("100"))))
-        .build();
+  void hasEnoughEquityToTransfer_whenTransferorOnlyHoldsEnoughInAnotherSubarea_thenFalse() {
+    var state = LicencePositionState.EMPTY
+        .withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("10")))
+        .withSubareaEquity(BLOCK_FEATURE_ID, OTHER_SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("100")));
 
-    var result = operation(new BigDecimal("10.5"), null).validate(context);
+    var result = operation(new BigDecimal("10.5"), null).hasEnoughEquityToTransfer(state);
 
-    var expected = PositionValidationError.forPosition(context, EquityOperationRule.INSUFFICIENT_EQUITY_TO_TRANSFER);
+    assertThat(result).isFalse();
+  }
+
+  @ParameterizedTest
+  @MethodSource("allEquityTransferAmounts")
+  void transfersAllEquity_whenTransferorHoldsEquityInTheSubarea_thenComparesTheTransferAgainstIt(
+      BigDecimal equity,
+      boolean expected
+  ) {
+    var state = LicencePositionState.EMPTY
+        .withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA, Map.of(TRANSFER_FROM, new BigDecimal("60")));
+
+    var result = operation(equity, null).transfersAllEquity(state);
+
     assertThat(result).isEqualTo(expected);
   }
 
@@ -143,7 +164,7 @@ class SubareaTransferEquityOperationTest {
     var result = operation.getChangeView(change, previousState, null, context, ChangeViewUrls.none());
 
     var expected = new SubareaTransferEquityChangeView(
-        "Block 30/1 - Subarea A",
+        "Block 30/1 - A",
         List.of(new TransferEquityChangeHoldingView(
             "Org one",
             new BigDecimal("60"),
@@ -228,6 +249,21 @@ class SubareaTransferEquityOperationTest {
             null,
             Map.of(TRANSFER_TO, new BigDecimal("100"))
         )
+    );
+  }
+
+  private static Stream<Arguments> transferAmounts() {
+    return Stream.of(
+        Arguments.of(named("less than the transferor holds", new BigDecimal("59.5")), true),
+        Arguments.of(named("all the transferor holds", new BigDecimal("60.00")), true),
+        Arguments.of(named("more than the transferor holds", new BigDecimal("60.5")), false)
+    );
+  }
+
+  private static Stream<Arguments> allEquityTransferAmounts() {
+    return Stream.of(
+        Arguments.of(named("less than the transferor holds", new BigDecimal("59.5")), false),
+        Arguments.of(named("all the transferor holds", new BigDecimal("60.00")), true)
     );
   }
 }

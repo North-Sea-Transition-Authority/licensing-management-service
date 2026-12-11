@@ -86,6 +86,7 @@ class LicencePositionChangeViewResolverTest {
   private static final SubareaDetails SUBAREA_A = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
   private static final String SUBAREA_KEY = subareaSetEquityOperation(SET_EQUITY_ORG_ID, BigDecimal.TEN).subareaKey();
   private static final String SUBAREA_LABEL = "Block 30/1a - Subarea A";
+  private static final String SHORT_SUBAREA_LABEL = "Block 30/1a - A";
 
   private static final LicenceCorrection CORRECTION = LicenceCorrectionTestUtil.newBuilder().build();
   private static final LicencePosition LICENCE_POSITION = LicencePositionTestUtil.newBuilder().build();
@@ -1348,7 +1349,7 @@ class LicencePositionChangeViewResolverTest {
     );
 
     var expected = new SubareaEquityChangeView(
-        SUBAREA_LABEL,
+        SHORT_SUBAREA_LABEL,
         List.of(
             new SetEquityRow(SET_EQUITY_ORG_NAME, BigDecimal.valueOf(60)),
             new SetEquityRow(TRANSFER_TO_NAME, BigDecimal.valueOf(40))),
@@ -1369,7 +1370,7 @@ class LicencePositionChangeViewResolverTest {
     var result = changeViewsFor(currentLicencePosition.getId(), Map.of(), currentChronologicalPosition);
 
     var expected = new SubareaEquityChangeView(
-        "Unknown block - Subarea A",
+        "Unknown block - A",
         List.of(new SetEquityRow("Not available", BigDecimal.valueOf(60))),
         null,
         ChangeViewUrls.none()
@@ -1387,7 +1388,7 @@ class LicencePositionChangeViewResolverTest {
     var view = subareaEquityChangeView(changeId, LicencePositionChangeType.ADD_CHANGE, urlContext);
 
     var expected = new SubareaEquityChangeView(
-        SUBAREA_LABEL,
+        SHORT_SUBAREA_LABEL,
         List.of(new SetEquityRow(SET_EQUITY_ORG_NAME, BigDecimal.valueOf(75))),
         LicencePositionChangeType.ADD_CHANGE,
         new ChangeViewUrls(
@@ -1414,7 +1415,7 @@ class LicencePositionChangeViewResolverTest {
     var view = subareaEquityChangeView(changeId.toString(), null, urlContext);
 
     var expected = new SubareaEquityChangeView(
-        SUBAREA_LABEL,
+        SHORT_SUBAREA_LABEL,
         List.of(new SetEquityRow(SET_EQUITY_ORG_NAME, BigDecimal.valueOf(75))),
         null,
         new ChangeViewUrls(

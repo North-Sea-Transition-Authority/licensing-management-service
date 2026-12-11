@@ -32,4 +32,9 @@ public interface SubareaEquityOperation extends VisibleLicenceOperation, Geospat
     return subarea().labelForBlockName(
         Optional.ofNullable(featuresById.get(blockFeatureId())).map(FeatureSummary::name).orElse(null));
   }
+
+  default String shortSubareaLabel(Map<UUID, FeatureSummary> featuresById) {
+    return subarea().shortLabelForBlockName(
+        Optional.ofNullable(featuresById.get(blockFeatureId())).map(FeatureSummary::name).orElse(null));
+  }
 }

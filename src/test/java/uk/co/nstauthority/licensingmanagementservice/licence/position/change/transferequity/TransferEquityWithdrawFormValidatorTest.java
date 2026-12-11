@@ -12,7 +12,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawFormValidator;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawalDecision;
 
 class TransferEquityWithdrawFormValidatorTest {
 
@@ -35,27 +34,15 @@ class TransferEquityWithdrawFormValidatorTest {
     var hasErrors = validator.hasErrors(form, bindingResult);
 
     assertThat(hasErrors).isTrue();
-    assertThat(bindingResult.getFieldErrors("withdrawalDecision"))
+    assertThat(bindingResult.getFieldErrors("retainBeneficialInterest"))
         .extracting(FieldError::getCode, FieldError::getDefaultMessage)
-        .containsExactly(tuple("withdrawalDecision.required", REQUIRED_MESSAGE));
-  }
-
-  @Test
-  void hasErrors_whenDecisionIsNotAValidOption_rejectsWithInvalidError() {
-    form.setWithdrawalDecision("NOT_A_DECISION");
-
-    var hasErrors = validator.hasErrors(form, bindingResult);
-
-    assertThat(hasErrors).isTrue();
-    assertThat(bindingResult.getFieldErrors("withdrawalDecision"))
-        .extracting(FieldError::getCode, FieldError::getDefaultMessage)
-        .containsExactly(tuple("withdrawalDecision.invalid", REQUIRED_MESSAGE));
+        .containsExactly(tuple("retainBeneficialInterest.required", REQUIRED_MESSAGE));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"RETAIN", "WITHDRAW"})
-  void hasErrors_whenDecisionIsValid_returnsFalse(String decision) {
-    form.setWithdrawalDecision(TransferEquityWithdrawalDecision.valueOf(decision).name());
+  @ValueSource(booleans = {true, false})
+  void hasErrors_whenDecisionIsValid_returnsFalse(boolean retainBeneficialInterest) {
+    form.setRetainBeneficialInterest(retainBeneficialInterest);
 
     var hasErrors = validator.hasErrors(form, bindingResult);
 

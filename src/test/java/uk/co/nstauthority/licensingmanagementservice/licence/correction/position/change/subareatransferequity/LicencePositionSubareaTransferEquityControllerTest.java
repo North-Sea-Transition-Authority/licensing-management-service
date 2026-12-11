@@ -1,10 +1,13 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareatransferequity;
 
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -46,6 +49,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityCorrectionService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquitySummaryRow;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
@@ -55,6 +61,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.TransferEquityHoldingView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = LicencePositionSubareaTransferEquityController.class)
@@ -77,6 +85,11 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
       .withLicence(LICENCE)
       .build();
   private static final CorrectionPosition CORRECTION_POSITION = new CorrectionPosition.Executed(CORRECTION, POSITION);
+  private static final LicencePositionStagedPayload POSITION_STAGED_PAYLOAD = LicencePositionStagedPayloadTestUtil.newBuilder()
+      .withId(UUID.randomUUID())
+      .withLicenceCorrection(CORRECTION)
+      .build();
+  private static final CorrectionPosition STAGED_CORRECTION_POSITION = new CorrectionPosition.Staged(POSITION_STAGED_PAYLOAD);
   private static final UUID BLOCK_FEATURE_ID = UUID.randomUUID();
   private static final SubareaDetails SUBAREA = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
   private static final SubareaOption SUBAREA_OPTION = new SubareaOption(
@@ -96,6 +109,9 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
 
   @MockitoBean
   private LicencePositionTransferEquityFormValidator validator;
+
+  @MockitoBean
+  private TransferEquityWithdrawFormValidator withdrawValidator;
 
   @Test
   void renderForPosition_whenSubareaGoesIntoChange_rendersFormWithSubareaHolders() throws Exception {
@@ -139,6 +155,82 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
   }
 
   @Test
+  void renderForPosition_whenCorrectionIsNotInProgress() throws Exception {
+    var correction = LicenceCorrectionTestUtil.newBuilder()
+        .withId(CORRECTION_ID)
+        .withStatus(LicenceCorrectionStatus.COMPLETE)
+        .withLicence(LICENCE)
+        .build();
+    when(licenceCorrectionService.findByIdAndAllocatedToWuaId(CORRECTION_ID, regulatorUser))
+        .thenReturn(Optional.of(correction));
+    when(licenceCorrectionService.findById(CORRECTION_ID)).thenReturn(Optional.of(correction));
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .renderForPosition(new CorrectionPosition.Executed(correction, POSITION), SUBAREA_OPTION)))
+            .with(user(regulatorUser)))
+        .andExpect(status().isForbidden())
+        .andExpect(status().reason(
+            CorrectionHasStatusInterceptorRule.notInExpectedStatusMessage(CORRECTION_ID)
+        ));
+
+    verifyNoInteractions(subareaEquityOptionsService);
+  }
+
+  @Test
+  void submitForPosition_whenCorrectionIsNotInProgress() throws Exception {
+    var correction = LicenceCorrectionTestUtil.newBuilder()
+        .withId(CORRECTION_ID)
+        .withStatus(LicenceCorrectionStatus.COMPLETE)
+        .withLicence(LICENCE)
+        .build();
+    when(licenceCorrectionService.findByIdAndAllocatedToWuaId(CORRECTION_ID, regulatorUser))
+        .thenReturn(Optional.of(correction));
+    when(licenceCorrectionService.findById(CORRECTION_ID)).thenReturn(Optional.of(correction));
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .submitForPosition(new CorrectionPosition.Executed(correction, POSITION), SUBAREA_OPTION, null, null, null)))
+            .with(user(regulatorUser))
+            .with(csrf()))
+        .andExpect(status().isForbidden())
+        .andExpect(status().reason(
+            CorrectionHasStatusInterceptorRule.notInExpectedStatusMessage(CORRECTION_ID)
+        ));
+
+    verify(subareaTransferEquityCorrectionService, never()).commitSubareaTransferEquity(any(), any(), any());
+  }
+
+  @Test
+  void renderForPosition_whenStagedPositionAndLicenceIsCarbonStorage_forbidden() throws Exception {
+    var carbonStorageCorrection = LicenceCorrectionTestUtil.newBuilder()
+        .withId(CORRECTION_ID)
+        .withLicence(LicenceTestUtil.builder().withLicenceType(LicenceType.CARBON_STORAGE).build())
+        .build();
+    when(licenceCorrectionService.findByIdAndAllocatedToWuaId(CORRECTION_ID, regulatorUser))
+        .thenReturn(Optional.of(carbonStorageCorrection));
+    when(licenceCorrectionService.findById(CORRECTION_ID)).thenReturn(Optional.of(carbonStorageCorrection));
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .renderForPosition(STAGED_CORRECTION_POSITION, SUBAREA_OPTION)))
+            .with(user(regulatorUser)))
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(subareaEquityOptionsService);
+  }
+
+  @Test
+  void renderForPosition_whenStagedPositionAndNotAllocated_forbidden() throws Exception {
+    when(licenceCorrectionService.findByIdAndAllocatedToWuaId(CORRECTION_ID, regulatorUser))
+        .thenReturn(Optional.empty());
+
+    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .renderForPosition(STAGED_CORRECTION_POSITION, SUBAREA_OPTION)))
+            .with(user(regulatorUser)))
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(subareaEquityOptionsService);
+  }
+
+  @Test
   void renderForPosition_whenTransfersAlreadyAdded_thenBackLinkIsTheSummary() throws Exception {
     givenCorrectionAllocatedToUser();
     givenSubareaOnPosition();
@@ -171,6 +263,8 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
     form.setTransferTo("3");
     form.getEquity().setInputValue("25.5");
     when(validator.hasErrors(eq(form), any(BindingResult.class), eq(holdings), eq(Set.of(3)))).thenReturn(false);
+    when(subareaTransferEquityCorrectionService.getWithdrawApplicable(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(false, false));
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
             .submitForPosition(CORRECTION_POSITION, SUBAREA_OPTION, null, null, null)))
@@ -191,6 +285,40 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
         CORRECTION_POSITION,
         SUBAREA_OPTION,
         List.of(committedOperation, addedOperation)
+    );
+  }
+
+  @Test
+  void submitForPosition_whenStagedPosition_addsTransferToSubareaAndRedirectsToSummary() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenCorrectionPosition(STAGED_CORRECTION_POSITION);
+    when(subareaEquityOptionsService.getSubareaOptionOrThrow(STAGED_CORRECTION_POSITION, SUBAREA_KEY))
+        .thenReturn(SUBAREA_OPTION);
+    var holdings = Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40"));
+    when(licencePositionSpatialService.getStateGoingIntoChange(CORRECTION, STAGED_CORRECTION_POSITION.positionId(), null))
+        .thenReturn(stateWithSubareaHoldingsAndLicensee(holdings, 3));
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(STAGED_CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of());
+    var form = new LicencePositionTransferEquityForm();
+    form.setTransferFrom("1");
+    form.setTransferTo("3");
+    form.getEquity().setInputValue("10");
+    when(validator.hasErrors(eq(form), any(BindingResult.class), eq(holdings), eq(Set.of(3)))).thenReturn(false);
+    when(subareaTransferEquityCorrectionService.getWithdrawApplicable(STAGED_CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(false));
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .submitForPosition(STAGED_CORRECTION_POSITION, SUBAREA_OPTION, null, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .renderSummaryForPosition(STAGED_CORRECTION_POSITION, SUBAREA_OPTION))));
+
+    verify(subareaTransferEquityCorrectionService).commitSubareaTransferEquity(
+        STAGED_CORRECTION_POSITION,
+        SUBAREA_OPTION,
+        List.of(operation(1, 3, 10))
     );
   }
 
@@ -219,6 +347,142 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
   }
 
   @Test
+  void submitForPosition_whenTransferorHoldsNoEquityAfterTransfer_redirectsToWithdraw() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var holdings = Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40"));
+    when(licencePositionSpatialService.getStateGoingIntoChange(CORRECTION, POSITION_ID, null))
+        .thenReturn(stateWithSubareaHoldingsAndLicensee(holdings, 3));
+    var committedOperation = operation(2, 1, 10);
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(committedOperation));
+    var form = new LicencePositionTransferEquityForm();
+    form.setTransferFrom("1");
+    form.setTransferTo("2");
+    form.getEquity().setInputValue("60");
+    when(validator.hasErrors(eq(form), any(BindingResult.class), eq(holdings), eq(Set.of(3)))).thenReturn(false);
+    when(subareaTransferEquityCorrectionService.getWithdrawApplicable(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(false, true));
+
+    mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+            .submitForPosition(CORRECTION_POSITION, SUBAREA_OPTION, null, null, null)))
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(withdrawUrl(1)))
+        .andExpect(flash().attributeCount(0));
+
+    verify(subareaTransferEquityCorrectionService).commitSubareaTransferEquity(
+        CORRECTION_POSITION,
+        SUBAREA_OPTION,
+        List.of(committedOperation, operation(1, 2, 60))
+    );
+  }
+
+  @Test
+  void renderWithdrawForPosition_rendersWithdrawPageWithPreviousAnswer() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var operation = LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(SUBAREA)
+        .withTransferFrom(1)
+        .withTransferTo(2)
+        .withEquity(BigDecimal.TEN)
+        .withRetainBeneficialInterest(true)
+        .build();
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(operation));
+    when(transferEquityCorrectionService.getTransferEquityViews(List.of(operation)))
+        .thenReturn(List.of(new TransferEquityHoldingView("Org one", "Org two", BigDecimal.TEN, true)));
+
+    mockMvc.perform(get(withdrawUrl(0)).with(user(regulatorUser)))
+        .andExpectAll(
+            status().isOk(),
+            view().name("lms/licence/correction/transferEquityWithdraw"),
+            model().attribute("pageCaption", "P/1 - Block 30/1 - Subarea A"),
+            model().attribute("form", hasProperty("retainBeneficialInterest", is(true))),
+            model().attribute("organisationName", "Org one"),
+            model().attribute("beneficialInterestSubject", "Block 30/1 - Subarea A"),
+            model().attribute("submitUrl", withdrawUrl(0)),
+            model().attribute("backLinkUrl", summaryUrl()));
+  }
+
+  @Test
+  void renderWithdrawForPosition_whenIndexOutOfRange_redirectsToSummary() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of());
+
+    mockMvc.perform(get(withdrawUrl(0)).with(user(regulatorUser)))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(summaryUrl()));
+  }
+
+  @Test
+  void submitWithdrawForPosition_whenValid_persistsRetentionAndRedirectsToSummary() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var otherOperation = operation(2, 3, 5);
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(operation(1, 2, 10), otherOperation));
+    var form = withdrawForm(false);
+    when(withdrawValidator.hasErrors(eq(form), any(BindingResult.class))).thenReturn(false);
+
+    mockMvc.perform(post(withdrawUrl(0)).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(summaryUrl()));
+
+    verify(subareaTransferEquityCorrectionService).commitSubareaTransferEquity(
+        CORRECTION_POSITION,
+        SUBAREA_OPTION,
+        List.of(operation(1, 2, 10).withRetainBeneficialInterest(false), otherOperation)
+    );
+  }
+
+  @Test
+  void submitWithdrawForPosition_whenInvalid_rendersWithdrawPageAndDoesNotPersist() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var operation = operation(1, 2, 10);
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(operation));
+    when(transferEquityCorrectionService.getTransferEquityViews(List.of(operation)))
+        .thenReturn(List.of(new TransferEquityHoldingView("Org one", "Org two", BigDecimal.TEN, null)));
+    var form = new TransferEquityWithdrawForm();
+    when(withdrawValidator.hasErrors(eq(form), any(BindingResult.class))).thenReturn(true);
+
+    mockMvc.perform(post(withdrawUrl(0)).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
+        .andExpectAll(
+            status().isOk(),
+            view().name("lms/licence/correction/transferEquityWithdraw"),
+            model().attribute("pageCaption", "P/1 - Block 30/1 - Subarea A"),
+            model().attribute("form", form),
+            model().attribute("organisationName", "Org one"),
+            model().attribute("beneficialInterestSubject", "Block 30/1 - Subarea A"),
+            model().attribute("submitUrl", withdrawUrl(0)),
+            model().attribute("backLinkUrl", summaryUrl()));
+
+    verify(subareaTransferEquityCorrectionService, never()).commitSubareaTransferEquity(any(), any(), any());
+  }
+
+  @Test
+  void submitWithdrawForPosition_whenIndexOutOfRange_redirectsToSummaryAndDoesNotPersist() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of());
+    var form = withdrawForm(true);
+
+    mockMvc.perform(post(withdrawUrl(0)).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(summaryUrl()));
+
+    verify(subareaTransferEquityCorrectionService, never()).commitSubareaTransferEquity(any(), any(), any());
+  }
+
+  @Test
   void renderSummaryForPosition_rendersTheSubareasTransfers() throws Exception {
     givenCorrectionAllocatedToUser();
     givenSubareaOnPosition();
@@ -230,6 +494,8 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
     when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
         .thenReturn(operations);
     when(transferEquityCorrectionService.getTransferEquityViews(operations)).thenReturn(views);
+    when(subareaTransferEquityCorrectionService.getWithdrawApplicable(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(true, false));
 
     mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
             .renderSummaryForPosition(CORRECTION_POSITION, SUBAREA_OPTION)))
@@ -239,17 +505,13 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
             view().name("lms/licence/correction/transferEquitySummary"),
             model().attribute("pageTitle", "Transfer equity"),
             model().attribute("pageCaption", "P/1 - Block 30/1 - Subarea A"),
-            model().attribute("transferEquityViews", views),
+            model().attribute("transferEquityRows", List.of(
+                new TransferEquitySummaryRow(views.get(0), removeUrl(0), withdrawUrl(0), true),
+                new TransferEquitySummaryRow(views.get(1), removeUrl(1), withdrawUrl(1), false))),
             model().attribute("addTransferUrl", ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
                 .renderForPosition(CORRECTION_POSITION, SUBAREA_OPTION))),
             model().attribute("backLinkUrl", LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION_POSITION)),
-            model().attribute("saveAndContinueUrl", LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION_POSITION)),
-            model().attribute("removeUrls", List.of(
-                ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
-                    .removeForPosition(CORRECTION_POSITION, SUBAREA_OPTION, 0, null)),
-                ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
-                    .removeForPosition(CORRECTION_POSITION, SUBAREA_OPTION, 1, null)))),
-            model().attribute("withdrawApplicable", List.of(false, false)));
+            model().attribute("saveAndContinueUrl", LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION_POSITION)));
   }
 
   @Test
@@ -288,28 +550,30 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
     verify(subareaTransferEquityCorrectionService, never()).commitSubareaTransferEquity(any(), any(), any());
   }
 
-  @Test
-  void renderForPosition_whenCorrectionIsNotInProgress() throws Exception {
-    var correction = LicenceCorrectionTestUtil.newBuilder()
-        .withId(CORRECTION_ID)
-        .withStatus(LicenceCorrectionStatus.COMPLETE)
-        .withLicence(LICENCE)
-        .build();
-    when(licenceCorrectionService.findByIdAndAllocatedToWuaId(CORRECTION_ID, regulatorUser))
-        .thenReturn(Optional.of(correction));
-    when(licenceCorrectionService.findById(CORRECTION_ID)).thenReturn(Optional.of(correction));
-    mockMvc.perform(get(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
-            .renderForPosition(new CorrectionPosition.Executed(correction, POSITION), SUBAREA_OPTION)))
-            .with(user(regulatorUser)))
-        .andExpect(status().isForbidden())
-        .andExpect(status().reason(
-            CorrectionHasStatusInterceptorRule.notInExpectedStatusMessage(CORRECTION_ID)
-        ));
-  }
-
   private void givenSubareaOnPosition() {
     givenCorrectionPosition(CORRECTION_POSITION);
     when(subareaEquityOptionsService.getSubareaOptionOrThrow(CORRECTION_POSITION, SUBAREA_KEY)).thenReturn(SUBAREA_OPTION);
+  }
+
+  private static String removeUrl(int index) {
+    return ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+        .removeForPosition(CORRECTION_POSITION, SUBAREA_OPTION, index, null));
+  }
+
+  private static String withdrawUrl(int index) {
+    return ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+        .renderWithdrawForPosition(CORRECTION_POSITION, SUBAREA_OPTION, index));
+  }
+
+  private static String summaryUrl() {
+    return ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+        .renderSummaryForPosition(CORRECTION_POSITION, SUBAREA_OPTION));
+  }
+
+  private static TransferEquityWithdrawForm withdrawForm(boolean retainBeneficialInterest) {
+    var form = new TransferEquityWithdrawForm();
+    form.setRetainBeneficialInterest(retainBeneficialInterest);
+    return form;
   }
 
   private static LicencePositionState stateWithSubareaHoldingsAndLicensee(Map<Integer, BigDecimal> holdings, int licenseeId) {

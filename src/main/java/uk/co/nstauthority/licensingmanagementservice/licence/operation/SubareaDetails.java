@@ -63,6 +63,15 @@ public record SubareaDetails(
     return "Block %s - %s".formatted(blockName, displayName());
   }
 
+  public String shortLabelForBlockName(@Nullable String blockName) {
+    var subareaName = displayName().substring("Subarea ".length());
+    if (StringUtils.isBlank(blockName)) {
+      return "%s - %s".formatted(UNKNOWN_BLOCK, subareaName);
+    }
+
+    return "Block %s - %s".formatted(blockName, subareaName);
+  }
+
   public static SubareaDetails from(Feature feature) {
     return new SubareaDetails(
         feature.getId(),

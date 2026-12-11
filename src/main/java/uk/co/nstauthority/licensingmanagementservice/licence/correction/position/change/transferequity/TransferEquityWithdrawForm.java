@@ -1,14 +1,22 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity;
 
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.EquityTransferrerOperation;
+
 public class TransferEquityWithdrawForm {
 
-  private String withdrawalDecision;
+  private Boolean retainBeneficialInterest;
 
-  public String getWithdrawalDecision() {
-    return withdrawalDecision;
+  public static TransferEquityWithdrawForm from(EquityTransferrerOperation operation) {
+    var form = new TransferEquityWithdrawForm();
+    form.setRetainBeneficialInterest(operation.retainBeneficialInterest());
+    return form;
   }
 
-  public void setWithdrawalDecision(String withdrawalDecision) {
-    this.withdrawalDecision = withdrawalDecision;
+  public Boolean getRetainBeneficialInterest() {
+    return retainBeneficialInterest;
+  }
+
+  public void setRetainBeneficialInterest(Boolean retainBeneficialInterest) {
+    this.retainBeneficialInterest = retainBeneficialInterest;
   }
 }

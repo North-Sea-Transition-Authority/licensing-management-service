@@ -2,17 +2,19 @@
 
 <@defaultPage
 htmlTitle="Withdrawal page"
-pageHeading="Should ${organisationName} retain a beneficial interest in the licence despite holding no equity?"
+pageHeading="Should ${organisationName} retain a beneficial interest in ${beneficialInterestSubject!'the licence'} despite holding no equity?"
 backLinkUrl=springUrl(backLinkUrl)
 >
     <@fdsForm.htmlForm actionUrl=springUrl(submitUrl)>
 
-        <@fdsRadio.radio
-          path="form.withdrawalDecision"
-          radioItems=withdrawalOptions
+        <@fdsRadio.radioGroup
+          path="form.retainBeneficialInterest"
           labelText=""
           fieldsetHeadingSize="h1"
-        />
+        >
+          <@fdsRadio.radioYes path="form.retainBeneficialInterest"/>
+          <@fdsRadio.radioNo path="form.retainBeneficialInterest"/>
+        </@fdsRadio.radioGroup>
 
         <@fdsAction.submitButtons
         primaryButtonText="Continue"

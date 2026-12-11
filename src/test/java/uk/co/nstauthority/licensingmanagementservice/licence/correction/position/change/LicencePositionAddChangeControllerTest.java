@@ -2,6 +2,8 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -718,6 +720,8 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
             on(LicencePositionSubareaTransferEquityController.class).renderForPosition(correctionPosition, null),
             Map.of(SubareaOptionArgumentResolver.SUBAREA_KEY, SUBAREA_KEY)
         )));
+
+    verify(subareaEquityOptionsService, never()).getSubareaOptionOrThrow(any(), any());
   }
 
   @Test

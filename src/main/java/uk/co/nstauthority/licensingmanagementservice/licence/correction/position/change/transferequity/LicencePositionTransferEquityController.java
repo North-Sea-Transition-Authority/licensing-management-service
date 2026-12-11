@@ -112,7 +112,7 @@ public class LicencePositionTransferEquityController {
     return withdrawModelAndView(
         correctionPosition.correction(),
         operation,
-        withdrawForm(operation),
+        TransferEquityWithdrawForm.from(operation),
         withdrawUrl(correctionPosition, index),
         summaryUrl(correctionPosition)
     );
@@ -146,7 +146,7 @@ public class LicencePositionTransferEquityController {
     transferEquityCorrectionService.setTransferEquityRetention(
         correctionPosition,
         index,
-        retainsBeneficialInterest(form)
+        form.getRetainBeneficialInterest()
     );
 
     generateSuccessBanner(redirectAttributes);
@@ -158,24 +158,23 @@ public class LicencePositionTransferEquityController {
   public ModelAndView renderSummaryForPosition(CorrectionPosition correctionPosition) {
     var operations = transferEquityCorrectionService.getCommittedTransferEquityOperations(correctionPosition);
 
-    var removeUrls = IntStream.range(0, operations.size())
-        .mapToObj(index -> ReverseRouter.route(on(this.getClass()).removeForPosition(correctionPosition, index)))
-        .toList();
-
-    var withdrawUrls = IntStream.range(0, operations.size())
-        .mapToObj(index -> withdrawUrl(correctionPosition, index))
-        .toList();
-
+    var views = transferEquityCorrectionService.getTransferEquityViews(operations);
     var holdings = transferEquityCorrectionService.getEquityHoldings(correctionPosition);
+
+    var rows = IntStream.range(0, operations.size())
+        .mapToObj(index -> new TransferEquitySummaryRow(
+            views.get(index),
+            ReverseRouter.route(on(this.getClass()).removeForPosition(correctionPosition, index)),
+            withdrawUrl(correctionPosition, index),
+            transferorHoldsNoEquity(holdings, operations.get(index))
+        ))
+        .toList();
 
     return transferEquitySummaryModelAndView(
         correctionPosition.correction(),
-        operations,
+        rows,
         ReverseRouter.route(on(this.getClass()).renderForPosition(correctionPosition)),
-        LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition),
-        removeUrls,
-        withdrawUrls,
-        holdings
+        LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition)
     );
   }
 
@@ -205,21 +204,6 @@ public class LicencePositionTransferEquityController {
       TransferEquityOperation operation
   ) {
     return holdings.getOrDefault(operation.transferFrom(), BigDecimal.ZERO).compareTo(BigDecimal.ZERO) <= 0;
-  }
-
-  private boolean retainsBeneficialInterest(TransferEquityWithdrawForm form) {
-    return TransferEquityWithdrawalDecision.valueOf(form.getWithdrawalDecision()).retainsBeneficialInterest();
-  }
-
-  private TransferEquityWithdrawForm withdrawForm(TransferEquityOperation operation) {
-    var form = new TransferEquityWithdrawForm();
-    var retainBeneficialInterest = operation.retainBeneficialInterest();
-    if (retainBeneficialInterest != null) {
-      form.setWithdrawalDecision(retainBeneficialInterest
-          ? TransferEquityWithdrawalDecision.RETAIN.name()
-          : TransferEquityWithdrawalDecision.WITHDRAW.name());
-    }
-    return form;
   }
 
   private ModelAndView transferEquityModelAndView(
@@ -253,34 +237,23 @@ public class LicencePositionTransferEquityController {
         .addObject("pageCaption", correction.getLicence().getLicenceReference())
         .addObject("form", form)
         .addObject("organisationName", fromOrganisationName)
-        .addObject("withdrawalOptions", TransferEquityWithdrawalDecision.getOptions())
         .addObject("submitUrl", submitUrl)
         .addObject("backLinkUrl", backLinkUrl);
   }
 
   private ModelAndView transferEquitySummaryModelAndView(
       LicenceCorrection correction,
-      List<TransferEquityOperation> operations,
+      List<TransferEquitySummaryRow> rows,
       String addTransferUrl,
-      String positionUrl,
-      List<String> removeUrls,
-      List<String> withdrawUrls,
-      Map<Integer, BigDecimal> holdings
+      String positionUrl
   ) {
-    var withdrawApplicable = operations.stream()
-        .map(operation -> transferorHoldsNoEquity(holdings, operation))
-        .toList();
-
     return new ModelAndView("lms/licence/correction/transferEquitySummary")
         .addObject("pageTitle", SUMMARY_PAGE_TITLE)
         .addObject("pageCaption", correction.getLicence().getLicenceReference())
-        .addObject("transferEquityViews", transferEquityCorrectionService.getTransferEquityViews(operations))
+        .addObject("transferEquityRows", rows)
         .addObject("addTransferUrl", addTransferUrl)
         .addObject("backLinkUrl", positionUrl)
-        .addObject("saveAndContinueUrl", positionUrl)
-        .addObject("removeUrls", removeUrls)
-        .addObject("withdrawUrls", withdrawUrls)
-        .addObject("withdrawApplicable", withdrawApplicable);
+        .addObject("saveAndContinueUrl", positionUrl);
   }
 
   private String addTransferBackLinkUrl(CorrectionPosition correctionPosition) {

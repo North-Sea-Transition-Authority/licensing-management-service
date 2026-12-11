@@ -4,7 +4,7 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Controller;
@@ -30,6 +30,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityCorrectionService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquitySummaryRow;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityWithdrawFormValidator;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -43,21 +46,27 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 @CorrectionLicenceIsType({LicenceType.SEAWARD_PRODUCTION, LicenceType.LANDWARD_PRODUCTION})
 public class LicencePositionSubareaTransferEquityController {
 
+  private static final String PAGE_CAPTION = "pageCaption";
+  private static final String BACK_LINK_URL = "backLinkUrl";
+
   private final LicencePositionSpatialService licencePositionSpatialService;
   private final TransferEquityCorrectionService transferEquityCorrectionService;
   private final SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService;
   private final LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator;
+  private final TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator;
 
   LicencePositionSubareaTransferEquityController(
       LicencePositionSpatialService licencePositionSpatialService,
       TransferEquityCorrectionService transferEquityCorrectionService,
       SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService,
-      LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator
+      LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator,
+      TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator
   ) {
     this.licencePositionSpatialService = licencePositionSpatialService;
     this.transferEquityCorrectionService = transferEquityCorrectionService;
     this.subareaTransferEquityCorrectionService = subareaTransferEquityCorrectionService;
     this.licencePositionTransferEquityFormValidator = licencePositionTransferEquityFormValidator;
+    this.transferEquityWithdrawFormValidator = transferEquityWithdrawFormValidator;
   }
 
   @GetMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}")
@@ -101,6 +110,58 @@ public class LicencePositionSubareaTransferEquityController {
     operations.add(toOperation(subareaOption, form));
     subareaTransferEquityCorrectionService.commitSubareaTransferEquity(correctionPosition, subareaOption, operations);
 
+    var withdrawApplicable = subareaTransferEquityCorrectionService.getWithdrawApplicable(correctionPosition, subareaOption);
+    if (withdrawApplicable.getLast()) {
+      var index = withdrawApplicable.size() - 1;
+      return ReverseRouter.redirect(on(this.getClass()).renderWithdrawForPosition(correctionPosition, subareaOption, index));
+    }
+
+    NotificationBanner.newSuccessBannerWithHeader("Equity transfer updated", redirectAttributes);
+    return ReverseRouter.redirect(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption));
+  }
+
+  @GetMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/withdraw/{index}")
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView renderWithdrawForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      @PathVariable int index
+  ) {
+    var operations = subareaTransferEquityCorrectionService
+        .getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption);
+
+    if (isOutOfRange(operations, index)) {
+      return ReverseRouter.redirect(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption));
+    }
+
+    var operation = operations.get(index);
+    return withdrawModelAndView(correctionPosition, subareaOption, operation, TransferEquityWithdrawForm.from(operation), index);
+  }
+
+  @PostMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/withdraw/{index}")
+  @LicencePositionIsNotRemovedInCorrection
+  ModelAndView submitWithdrawForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      @PathVariable int index,
+      @ModelAttribute("form") TransferEquityWithdrawForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    var operations = new ArrayList<>(
+        subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption)
+    );
+
+    if (isOutOfRange(operations, index)) {
+      return ReverseRouter.redirect(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption));
+    }
+
+    if (transferEquityWithdrawFormValidator.hasErrors(form, bindingResult)) {
+      return withdrawModelAndView(correctionPosition, subareaOption, operations.get(index), form, index);
+    }
+    operations.set(index, operations.get(index).withRetainBeneficialInterest(form.getRetainBeneficialInterest()));
+    subareaTransferEquityCorrectionService.commitSubareaTransferEquity(correctionPosition, subareaOption, operations);
+
     NotificationBanner.newSuccessBannerWithHeader("Equity transfer updated", redirectAttributes);
     return ReverseRouter.redirect(on(this.getClass()).renderSummaryForPosition(correctionPosition, subareaOption));
   }
@@ -114,25 +175,28 @@ public class LicencePositionSubareaTransferEquityController {
     var operations = subareaTransferEquityCorrectionService
         .getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption);
 
-    var removeUrls = IntStream.range(0, operations.size())
-        .mapToObj(index -> ReverseRouter.route(
-            on(this.getClass()).removeForPosition(correctionPosition, subareaOption, index, null)
+    var views = transferEquityCorrectionService.getTransferEquityViews(operations);
+    var withdrawApplicable = subareaTransferEquityCorrectionService.getWithdrawApplicable(correctionPosition, subareaOption);
+    var rows = IntStream.range(0, operations.size())
+        .mapToObj(index -> new TransferEquitySummaryRow(
+            views.get(index),
+            ReverseRouter.route(on(this.getClass()).removeForPosition(correctionPosition, subareaOption, index, null)),
+            withdrawUrl(correctionPosition, subareaOption, index),
+            withdrawApplicable.get(index)
         ))
         .toList();
     var positionUrl = LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(correctionPosition);
 
     return new ModelAndView("lms/licence/correction/transferEquitySummary")
         .addObject("pageTitle", "Transfer equity")
-        .addObject("pageCaption", pageCaption(correctionPosition, subareaOption))
-        .addObject("transferEquityViews", transferEquityCorrectionService.getTransferEquityViews(operations))
+        .addObject(PAGE_CAPTION, pageCaption(correctionPosition, subareaOption))
+        .addObject("transferEquityRows", rows)
         .addObject(
             "addTransferUrl",
             ReverseRouter.route(on(this.getClass()).renderForPosition(correctionPosition, subareaOption))
         )
-        .addObject("backLinkUrl", positionUrl)
-        .addObject("saveAndContinueUrl", positionUrl)
-        .addObject("removeUrls", removeUrls)
-        .addObject("withdrawApplicable", Collections.nCopies(operations.size(), false));
+        .addObject(BACK_LINK_URL, positionUrl)
+        .addObject("saveAndContinueUrl", positionUrl);
   }
 
   @PostMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/remove/{index}")
@@ -147,7 +211,7 @@ public class LicencePositionSubareaTransferEquityController {
         subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(correctionPosition, subareaOption)
     );
 
-    if (index >= 0 && index < operations.size()) {
+    if (!isOutOfRange(operations, index)) {
       operations.remove(index);
       subareaTransferEquityCorrectionService.commitSubareaTransferEquity(correctionPosition, subareaOption, operations);
       NotificationBanner.newSuccessBannerWithHeader("Equity transfer removed", redirectAttributes);
@@ -166,11 +230,40 @@ public class LicencePositionSubareaTransferEquityController {
 
     return new ModelAndView("lms/licence/correction/transferEquity")
         .addObject("pageTitle", "Add equity transfer")
-        .addObject("pageCaption", pageCaption(correctionPosition, subareaOption))
+        .addObject(PAGE_CAPTION, pageCaption(correctionPosition, subareaOption))
         .addObject("form", form)
         .addObject("licenseeOptions", transferEquityCorrectionService.getLicenseeOptions(equityHoldings))
         .addObject("transferToOptions", transferEquityCorrectionService.getTransferToOptions(equityHoldings))
-        .addObject("backLinkUrl", addTransferBackLinkUrl(correctionPosition, subareaOption));
+        .addObject(BACK_LINK_URL, addTransferBackLinkUrl(correctionPosition, subareaOption));
+  }
+
+  private ModelAndView withdrawModelAndView(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      SubareaTransferEquityOperation operation,
+      TransferEquityWithdrawForm form,
+      int index
+  ) {
+    var fromOrganisationName = transferEquityCorrectionService.getTransferEquityViews(List.of(operation))
+        .getFirst()
+        .transferFromOrganisationName();
+
+    return new ModelAndView("lms/licence/correction/transferEquityWithdraw")
+        .addObject(PAGE_CAPTION, pageCaption(correctionPosition, subareaOption))
+        .addObject("form", form)
+        .addObject("organisationName", fromOrganisationName)
+        .addObject("beneficialInterestSubject", subareaOption.label())
+        .addObject("submitUrl", withdrawUrl(correctionPosition, subareaOption, index))
+        .addObject(BACK_LINK_URL, ReverseRouter.route(on(this.getClass())
+            .renderSummaryForPosition(correctionPosition, subareaOption)));
+  }
+
+  private String withdrawUrl(CorrectionPosition correctionPosition, SubareaOption subareaOption, int index) {
+    return ReverseRouter.route(on(this.getClass()).renderWithdrawForPosition(correctionPosition, subareaOption, index));
+  }
+
+  private boolean isOutOfRange(List<SubareaTransferEquityOperation> operations, int index) {
+    return index < 0 || index >= operations.size();
   }
 
   private String addTransferBackLinkUrl(CorrectionPosition correctionPosition, SubareaOption subareaOption) {

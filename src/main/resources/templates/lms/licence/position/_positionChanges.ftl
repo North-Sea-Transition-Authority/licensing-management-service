@@ -217,7 +217,7 @@
 
 <#macro subareaEquityChange change summaryListId="subarea-set-equity" correction="">
   <#assign headingText>
-    <@changeHeading change=change headingText="Subarea set equity" correction=correction/>
+    <@changeHeading change=change headingText="Set equity" correction=correction/>
   </#assign>
 
   <#assign cardActions>
@@ -306,7 +306,7 @@
     change=change
     summaryListId=summaryListId
     correction=correction
-    cardHeading="Subarea transfer equity"
+    cardHeading="Transfer equity"
     screenReaderText="subarea transfer equity change for ${change.subareaLabel()}"
   >
     <@fdsSummaryList.summaryListRowNoAction keyText="Subarea">

@@ -274,6 +274,70 @@ class LicencePositionValidationServiceTest {
   }
 
   @Test
+  void validate_whenStagedSubareaTransferIsCoveredByAnEarlierTransferInTheChange_thenReturnsNoErrors() {
+    var setEquityPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JUNE, 18), subareaSetEquityChange(SUBAREA_A));
+    var transfers = subareaTransferEquityChange(subareaTransferEquity(1, 2, "60"), subareaTransferEquity(2, 3, "50"));
+    var transferPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JULY, 9), transfers);
+    var positions = List.of(subareasCreatedPosition(), setEquityPosition, transferPosition);
+    var corrections = List.of(stagedPayloadFor(addChange(transfers.changeId())));
+
+    var errors = service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.SEAWARD_PRODUCTION, LicenceStatusType.EXTANT);
+
+    assertThat(errors).isEmpty();
+  }
+
+  @Test
+  void validate_whenStagedSubareaTransferIsMoreThanHeldGoingIntoIt_thenReturnsInsufficientEquityError() {
+    var setEquityPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JUNE, 18), subareaSetEquityChange(SUBAREA_A));
+    var transfers = subareaTransferEquityChange(subareaTransferEquity(1, 2, "60"), subareaTransferEquity(2, 3, "70"));
+    var transferPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JULY, 9), transfers);
+    var positions = List.of(subareasCreatedPosition(), setEquityPosition, transferPosition);
+    var corrections = List.of(stagedPayloadFor(addChange(transfers.changeId())));
+
+    var errors = service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.SEAWARD_PRODUCTION, LicenceStatusType.EXTANT);
+
+    assertThat(errors).containsExactly(new PositionValidationError(
+        transferPosition.id(),
+        transferPosition.positionName(),
+        transfers.changeId(),
+        null,
+        EquityOperationRule.INSUFFICIENT_EQUITY_TO_TRANSFER.getMessage()
+    ));
+  }
+
+  @Test
+  void validate_whenStagedSubareaTransferLeavesNoEquityWithoutWithdrawalAnswer_thenReturnsWithdrawalDecisionError() {
+    var setEquityPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JUNE, 18), subareaSetEquityChange(SUBAREA_A));
+    var transfers = subareaTransferEquityChange(subareaTransferEquity(1, 2, "40"), subareaTransferEquity(1, 2, "60"));
+    var transferPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JULY, 9), transfers);
+    var positions = List.of(subareasCreatedPosition(), setEquityPosition, transferPosition);
+    var corrections = List.of(stagedPayloadFor(addChange(transfers.changeId())));
+
+    var errors = service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.SEAWARD_PRODUCTION, LicenceStatusType.EXTANT);
+
+    assertThat(errors).containsExactly(new PositionValidationError(
+        transferPosition.id(),
+        transferPosition.positionName(),
+        transfers.changeId(),
+        null,
+        SubareaEquityPositionRule.WITHDRAWAL_DECISION_REQUIRED.getMessage()
+    ));
+  }
+
+  @Test
+  void validate_whenStagedSubareaTransferLeavesNoEquityWithWithdrawalAnswer_thenReturnsNoErrors() {
+    var setEquityPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JUNE, 18), subareaSetEquityChange(SUBAREA_A));
+    var transfers = subareaTransferEquityChange(subareaTransferEquity(1, 2, "40"), subareaTransferEquity(1, 2, "60", false));
+    var transferPosition = position(UUID.randomUUID(), LocalDate.of(2026, Month.JULY, 9), transfers);
+    var positions = List.of(subareasCreatedPosition(), setEquityPosition, transferPosition);
+    var corrections = List.of(stagedPayloadFor(addChange(transfers.changeId())));
+
+    var errors = service.validate(positions, LicencePositionStateResolver.resolve(positions), corrections, LicenceType.SEAWARD_PRODUCTION, LicenceStatusType.EXTANT);
+
+    assertThat(errors).isEmpty();
+  }
+
+  @Test
   void validate_whenStagedSpatialChange_thenEveryNonRemovedChangeCheckedAgainstItsState() {
     var blockFeatureId = UUID.randomUUID();
     var subarea = new SubareaDetails(UUID.randomUUID(), "Subarea A", "A");
@@ -764,6 +828,30 @@ class LicencePositionValidationServiceTest {
         null,
         List.of(new SubareaSetEquityOperation(BLOCK_FEATURE_ID, subarea, 1, new BigDecimal("100")))
     );
+  }
+
+  private static PositionChange subareaTransferEquityChange(LicenceOperation... transfers) {
+    return new PositionChange(UUID.randomUUID().toString(), 1, LicencePositionChangeType.ADD_CHANGE, List.of(transfers));
+  }
+
+  private static LicenceOperation subareaTransferEquity(int transferFrom, int transferTo, String equity) {
+    return subareaTransferEquity(transferFrom, transferTo, equity, null);
+  }
+
+  private static LicenceOperation subareaTransferEquity(
+      int transferFrom,
+      int transferTo,
+      String equity,
+      Boolean retainBeneficialInterest
+  ) {
+    return LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(SUBAREA_A)
+        .withTransferFrom(transferFrom)
+        .withTransferTo(transferTo)
+        .withEquity(new BigDecimal(equity))
+        .withRetainBeneficialInterest(retainBeneficialInterest)
+        .build();
   }
 
   private static PositionChange subareaChange(SubareaDetails replacedSubarea, String outputShortName) {

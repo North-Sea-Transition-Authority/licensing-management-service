@@ -109,6 +109,25 @@ class SubareaDetailsTest {
     assertThat(result).isEqualTo(expected);
   }
 
+  @ParameterizedTest
+  @MethodSource("shortLabels")
+  void shortLabelForBlockName(String blockName, String name, String expected) {
+    var subareaDetails = new SubareaDetails(UUID.randomUUID(), name, "A");
+
+    var result = subareaDetails.shortLabelForBlockName(blockName);
+
+    assertThat(result).isEqualTo(expected);
+  }
+
+  private static Stream<Arguments> shortLabels() {
+    return Stream.of(
+        Arguments.of("22/5b", null, "Block 22/5b - A"),
+        Arguments.of("22/5b", "Subarea North", "Block 22/5b - North"),
+        Arguments.of("22/5b", "SHAPE A", "Block 22/5b - SHAPE A"),
+        Arguments.of(null, "Subarea North", "Unknown block - North")
+    );
+  }
+
   private static Stream<Arguments> featureAndAttributeNames() {
     return Stream.of(
         Arguments.of(null, "A"),

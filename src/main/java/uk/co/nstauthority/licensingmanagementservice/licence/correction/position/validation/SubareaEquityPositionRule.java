@@ -8,7 +8,10 @@ public enum SubareaEquityPositionRule implements PositionValidationRule {
   BENEFICIAL_INTERESTS_MUST_TOTAL_ONE_HUNDRED(
       "The sum of all beneficial interests in a subarea at a given licence position must equal 100%"),
   PRODUCTION_LICENCE_ONLY(
-      "A subarea beneficial interest change can only be applied on a production licence");
+      "A subarea beneficial interest change can only be applied on a production licence"),
+  WITHDRAWAL_DECISION_REQUIRED(
+      "A subarea equity transfer that leaves the organisation with no equity must say whether it keeps a " +
+          "beneficial interest in the subarea");
 
   private final String message;
 

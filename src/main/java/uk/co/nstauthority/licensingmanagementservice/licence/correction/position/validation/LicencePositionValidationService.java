@@ -21,6 +21,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.Geospatia
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -144,8 +145,9 @@ public class LicencePositionValidationService {
    *       entered.</li>
    *   <li>An untouched surrender is only validated that it leaves at least one block on the licence, as an earlier
    *       correction can change the blocks it starts from.</li>
-   *   <li>Spatial state and subarea ends are validated on every change, as an earlier correction (such as removing the
-   *       partial surrender that relinquished a subarea) can make an untouched change invalid.</li>
+   *   <li>Spatial state, subarea ends and subarea equity transfers are validated on every change, as an earlier
+   *       correction (such as removing the partial surrender that relinquished a subarea) can make an untouched change
+   *       invalid.</li>
    * </ul>
    */
   private List<PositionValidationError> validateSpatialChanges(
@@ -165,6 +167,7 @@ public class LicencePositionValidationService {
         }
         errors.addAll(spatialStateValidator.validate(positionValidationContext, change, stateGoingIntoChange));
         errors.addAll(validateSubareaEnds(positionValidationContext, change, stateGoingIntoChange));
+        errors.addAll(validateSubareaTransferEquity(positionValidationContext, change, stateGoingIntoChange));
       }
 
       stateGoingIntoChange = LicencePositionStateResolver.applyChange(stateGoingIntoChange, change);
@@ -236,6 +239,33 @@ public class LicencePositionValidationService {
     }
 
     return errors;
+  }
+
+  private List<PositionValidationError> validateSubareaTransferEquity(
+      PositionValidationContext positionValidationContext,
+      PositionChange change,
+      LicencePositionState stateGoingIntoChange
+  ) {
+    var errors = new ArrayList<PositionValidationError>();
+
+    var state = stateGoingIntoChange;
+    for (var operation : change.operations()) {
+      if (operation instanceof SubareaTransferEquityOperation subareaTransferEquity) {
+        if (!subareaTransferEquity.hasEnoughEquityToTransfer(state)) {
+          errors.add(PositionValidationError
+              .forPosition(positionValidationContext, EquityOperationRule.INSUFFICIENT_EQUITY_TO_TRANSFER)
+              .withChangeId(change.changeId()));
+        } else if (subareaTransferEquity.retainBeneficialInterest() == null
+            && subareaTransferEquity.transfersAllEquity(state)) {
+          errors.add(PositionValidationError
+              .forPosition(positionValidationContext, SubareaEquityPositionRule.WITHDRAWAL_DECISION_REQUIRED)
+              .withChangeId(change.changeId()));
+        }
+      }
+      state = operation.applyState(state);
+    }
+
+    return errors.stream().distinct().toList();
   }
 
   private static Set<String> getCorrectedChangeIds(

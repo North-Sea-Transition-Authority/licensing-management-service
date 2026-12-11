@@ -180,7 +180,7 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
     mockMvc.perform(get(addedWithdrawUrl(0)).with(user(regulatorUser)))
         .andExpectAll(
             status().isOk(),
-            model().attribute("form", hasProperty("withdrawalDecision", is(nullValue()))));
+            model().attribute("form", hasProperty("retainBeneficialInterest", is(nullValue()))));
   }
 
   @Test
@@ -349,7 +349,7 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
     when(transferEquityCorrectionService.getCommittedTransferEquityOperations(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(List.of(transferOp(1, 2, 100, null)));
 
-    var form = withdrawForm("WITHDRAW");
+    var form = withdrawForm(false);
     when(withdrawValidator.hasErrors(eq(form), any(BindingResult.class))).thenReturn(false);
 
     mockMvc.perform(post(executedWithdrawUrl(0)).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
@@ -380,13 +380,11 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
             view().name("lms/licence/correction/transferEquitySummary"),
             model().attribute("pageTitle", "Transfer equity"),
             model().attribute("pageCaption", LICENCE_REFERENCE),
-            model().attribute("transferEquityViews", views),
+            model().attribute("transferEquityRows", List.of(
+                new TransferEquitySummaryRow(views.getFirst(), executedRemoveUrl(0), executedWithdrawUrl(0), true))),
             model().attribute("addTransferUrl", executedFormUrl()),
             model().attribute("backLinkUrl", executedPositionUrl()),
-            model().attribute("saveAndContinueUrl", executedPositionUrl()),
-            model().attribute("removeUrls", List.of(executedRemoveUrl(0))),
-            model().attribute("withdrawUrls", List.of(executedWithdrawUrl(0))),
-            model().attribute("withdrawApplicable", List.of(true)));
+            model().attribute("saveAndContinueUrl", executedPositionUrl()));
   }
 
   @Test
@@ -442,9 +440,8 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
             view().name("lms/licence/correction/transferEquityWithdraw"),
             model().attribute("pageTitle", "Add equity transfer"),
             model().attribute("pageCaption", LICENCE_REFERENCE),
-            model().attribute("form", hasProperty("withdrawalDecision", is("RETAIN"))),
+            model().attribute("form", hasProperty("retainBeneficialInterest", is(true))),
             model().attribute("organisationName", "From Org"),
-            model().attribute("withdrawalOptions", TransferEquityWithdrawalDecision.getOptions()),
             model().attribute("submitUrl", executedWithdrawUrl(0)),
             model().attribute("backLinkUrl", executedSummaryUrl()));
   }
@@ -472,7 +469,7 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
     when(transferEquityCorrectionService.getCommittedTransferEquityOperations(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(List.of());
 
-    var form = withdrawForm("RETAIN");
+    var form = withdrawForm(true);
 
     mockMvc.perform(post(executedWithdrawUrl(0)).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
         .andExpect(status().is3xxRedirection())
@@ -533,14 +530,15 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     when(transferEquityCorrectionService.getCommittedTransferEquityOperations(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(operations);
-    when(transferEquityCorrectionService.getTransferEquityViews(operations))
-        .thenReturn(List.of(new TransferEquityHoldingView("From Org", "To Org", BigDecimal.valueOf(40), null)));
+    var view = new TransferEquityHoldingView("From Org", "To Org", BigDecimal.valueOf(40), null);
+    when(transferEquityCorrectionService.getTransferEquityViews(operations)).thenReturn(List.of(view));
     when(transferEquityCorrectionService.getEquityHoldings(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(Map.of(1, BigDecimal.valueOf(60)));
 
     mockMvc.perform(get(executedSummaryUrl()).with(user(regulatorUser)))
         .andExpect(status().isOk())
-        .andExpect(model().attribute("withdrawApplicable", List.of(false)));
+        .andExpect(model().attribute("transferEquityRows", List.of(
+            new TransferEquitySummaryRow(view, executedRemoveUrl(0), executedWithdrawUrl(0), false))));
   }
 
   private LicencePositionTransferEquityForm transferForm() {
@@ -551,9 +549,9 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
     return form;
   }
 
-  private TransferEquityWithdrawForm withdrawForm(String decision) {
+  private TransferEquityWithdrawForm withdrawForm(boolean retainBeneficialInterest) {
     var form = new TransferEquityWithdrawForm();
-    form.setWithdrawalDecision(decision);
+    form.setRetainBeneficialInterest(retainBeneficialInterest);
     return form;
   }
 
@@ -593,18 +591,9 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
         .renderWithdrawForPosition(new CorrectionPosition.Staged(POSITION_STAGED_PAYLOAD), index));
   }
 
-  private static String addedRemoveUrl(int index) {
-    return ReverseRouter.route(on(LicencePositionTransferEquityController.class)
-        .removeForPosition(new CorrectionPosition.Staged(POSITION_STAGED_PAYLOAD), index));
-  }
-
   private static String addedChangeChooserUrl() {
     return ReverseRouter.route(on(LicencePositionAddChangeController.class)
         .renderForPosition(new CorrectionPosition.Staged(POSITION_STAGED_PAYLOAD)));
-  }
-
-  private static String addedPositionUrl() {
-    return LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION, STAGED_POSITION_ID);
   }
 
   private static String executedFormUrl() {

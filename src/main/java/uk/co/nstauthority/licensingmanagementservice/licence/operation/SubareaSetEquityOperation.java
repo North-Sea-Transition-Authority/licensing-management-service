@@ -108,7 +108,7 @@ public record SubareaSetEquityOperation(
       ChangeViewUrls urls
   ) {
     return new SubareaEquityChangeView(
-        subareaLabel(context.featuresById()),
+        shortSubareaLabel(context.featuresById()),
         List.of(new SetEquityRow(context.organisationNames().getOrDefault(transferTo, NOT_AVAILABLE), equity)),
         change.changeType(),
         urls

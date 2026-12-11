@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -29,7 +30,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDe
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
@@ -62,6 +65,9 @@ class SubareaTransferEquityCorrectionServiceTest {
   @Mock
   private LicencePositionStagedPayloadService licencePositionStagedPayloadService;
 
+  @Mock
+  private LicencePositionSpatialService licencePositionSpatialService;
+
   @InjectMocks
   private SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService;
 
@@ -73,12 +79,15 @@ class SubareaTransferEquityCorrectionServiceTest {
     var subareaAOperation = operation(SUBAREA_A, 1, 2);
     var subareaBOperation = operation(SUBAREA_B, 1, 2);
     var positionStagedPayload = positionStagedPayloadWith(subareaAOperation, subareaBOperation);
+    var stagedPosition = new CorrectionPosition.Staged(positionStagedPayload);
+    when(correctionStagedPayloadService.findPositionStagedPayload(stagedPosition))
+        .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionStagedPayloadService.getAddOperationsOfType(
         positionStagedPayload.getPayload().changes(), SubareaTransferEquityOperation.class))
         .thenReturn(List.of(subareaAOperation, subareaBOperation));
 
     var result = subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(
-        new CorrectionPosition.Staged(positionStagedPayload),
+        stagedPosition,
         SUBAREA_A_OPTION
     );
 
@@ -89,7 +98,7 @@ class SubareaTransferEquityCorrectionServiceTest {
   void getCommittedSubareaTransferEquityOperations_whenExecutedPositionWithUpdatePayload_thenOperationsForTheSubarea() {
     var subareaAOperation = operation(SUBAREA_A, 1, 2);
     var positionStagedPayload = positionStagedPayloadWith(subareaAOperation);
-    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findPositionStagedPayload(EXECUTED_POSITION))
         .thenReturn(Optional.of(positionStagedPayload));
     when(licencePositionStagedPayloadService.getAddOperationsOfType(
         positionStagedPayload.getPayload().changes(), SubareaTransferEquityOperation.class))
@@ -103,7 +112,7 @@ class SubareaTransferEquityCorrectionServiceTest {
 
   @Test
   void getCommittedSubareaTransferEquityOperations_whenExecutedPositionWithoutUpdatePayload_thenEmpty() {
-    when(correctionStagedPayloadService.findUpdatePositionStagedPayload(LICENCE_CORRECTION, LICENCE_POSITION))
+    when(correctionStagedPayloadService.findPositionStagedPayload(EXECUTED_POSITION))
         .thenReturn(Optional.empty());
 
     var result = subareaTransferEquityCorrectionService
@@ -154,6 +163,79 @@ class SubareaTransferEquityCorrectionServiceTest {
         .rejects(operation(SUBAREA_B, 1, 2));
   }
 
+  @Test
+  void getWithdrawApplicable_whenExecutedPositionWithoutUpdatePayload_thenEmpty() {
+    when(correctionStagedPayloadService.findPositionStagedPayload(EXECUTED_POSITION))
+        .thenReturn(Optional.empty());
+
+    var result = subareaTransferEquityCorrectionService.getWithdrawApplicable(EXECUTED_POSITION, SUBAREA_A_OPTION);
+
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void getWithdrawApplicable_whenEquityTransferredAcrossTwoTransfers_thenOnlyTheLastIsApplicable() {
+    var otherSubareaOperation = operation(SUBAREA_B, 1, 2);
+    var firstTransfer = operation(1, 2, 40);
+    var secondTransfer = operation(1, 2, 60);
+    var otherSubareaChange = AddChange.buildOperationsChange(List.of(otherSubareaOperation), 1);
+    var transferChange = AddChange.buildOperationsChange(List.of(firstTransfer, secondTransfer), 2);
+    var correctionPosition = stagedPositionWith(otherSubareaChange, transferChange);
+    givenPositionStagedPayload(correctionPosition);
+    givenOperationsIn(otherSubareaChange, otherSubareaOperation);
+    givenOperationsIn(transferChange, firstTransfer, secondTransfer);
+    givenStateGoingInto(correctionPosition, transferChange, Map.of(1, new BigDecimal("100")));
+
+    var result = subareaTransferEquityCorrectionService.getWithdrawApplicable(correctionPosition, SUBAREA_A_OPTION);
+
+    assertThat(result).containsExactly(false, true);
+  }
+
+  @Test
+  void getWithdrawApplicable_whenRecipientPassesOnPartOfItsEquity_thenOnlyTheFirstTransferorIsApplicable() {
+    var firstTransfer = operation(1, 2, 10);
+    var secondTransfer = operation(2, 3, 5);
+    var transferChange = AddChange.buildOperationsChange(List.of(firstTransfer, secondTransfer), 1);
+    var correctionPosition = stagedPositionWith(transferChange);
+    givenPositionStagedPayload(correctionPosition);
+    givenOperationsIn(transferChange, firstTransfer, secondTransfer);
+    givenStateGoingInto(correctionPosition, transferChange, Map.of(1, new BigDecimal("10"), 3, new BigDecimal("90")));
+
+    var result = subareaTransferEquityCorrectionService.getWithdrawApplicable(correctionPosition, SUBAREA_A_OPTION);
+
+    assertThat(result).containsExactly(true, false);
+  }
+
+  private void givenPositionStagedPayload(CorrectionPosition.Staged correctionPosition) {
+    when(correctionStagedPayloadService.findPositionStagedPayload(correctionPosition))
+        .thenReturn(Optional.of(correctionPosition.licencePositionStagedPayload()));
+  }
+
+  private void givenOperationsIn(AddChange change, SubareaTransferEquityOperation... operations) {
+    when(licencePositionStagedPayloadService.getAddOperationsOfType(List.of(change), SubareaTransferEquityOperation.class))
+        .thenReturn(List.of(operations));
+  }
+
+  private void givenStateGoingInto(
+      CorrectionPosition correctionPosition,
+      AddChange change,
+      Map<Integer, BigDecimal> holdings
+  ) {
+    when(licencePositionSpatialService.getStateGoingIntoChange(
+        correctionPosition.correction(),
+        correctionPosition.positionId(),
+        change.changeId()
+    )).thenReturn(LicencePositionState.EMPTY.withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA_A, holdings));
+  }
+
+  private static CorrectionPosition.Staged stagedPositionWith(AddChange... changes) {
+    var payload = new UpdateLicencePositionPayload(null, null, "TEST-REF", List.of(changes));
+    return new CorrectionPosition.Staged(LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withLicenceCorrection(LICENCE_CORRECTION)
+        .withPayload(payload)
+        .build());
+  }
+
   private static SubareaTransferEquityOperation operation(SubareaDetails subarea, int transferFrom, int transferTo) {
     return LicenceOperation.newSubareaTransferEquityOperation()
         .withBlockFeatureId(BLOCK_FEATURE_ID)
@@ -161,6 +243,16 @@ class SubareaTransferEquityCorrectionServiceTest {
         .withTransferFrom(transferFrom)
         .withTransferTo(transferTo)
         .withEquity(BigDecimal.TEN)
+        .build();
+  }
+
+  private static SubareaTransferEquityOperation operation(int transferFrom, int transferTo, int equity) {
+    return LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(SUBAREA_A)
+        .withTransferFrom(transferFrom)
+        .withTransferTo(transferTo)
+        .withEquity(BigDecimal.valueOf(equity))
         .build();
   }
 

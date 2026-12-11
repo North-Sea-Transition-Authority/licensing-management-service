@@ -19,7 +19,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.action.ChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.equity.EquityChangeActionHandler;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.subareatransferequity.LicencePositionSubareaTransferEquityController;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.EquityOperationRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.SubareaEquityPositionRule;
@@ -89,15 +88,6 @@ public record SubareaTransferEquityOperation(
           SubareaEquityPositionRule.PRODUCTION_LICENCE_ONLY
       );
     }
-
-    var availableEquity = availableEquity(positionValidationContext.previousState().subareaEquityOf(blockFeatureId, subarea));
-    if (equity.compareTo(availableEquity) > 0) {
-      return PositionValidationError.forPosition(
-          positionValidationContext,
-          EquityOperationRule.INSUFFICIENT_EQUITY_TO_TRANSFER
-      );
-    }
-
     return null;
   }
 
@@ -137,6 +127,17 @@ public record SubareaTransferEquityOperation(
     );
   }
 
+  public SubareaTransferEquityOperation withRetainBeneficialInterest(Boolean retainBeneficialInterest) {
+    return new SubareaTransferEquityOperation(
+        blockFeatureId,
+        subarea,
+        transferFrom,
+        transferTo,
+        equity,
+        retainBeneficialInterest
+    );
+  }
+
   @Override
   public LicencePositionChangeView getChangeView(
       PositionChange change,
@@ -150,7 +151,7 @@ public record SubareaTransferEquityOperation(
     var resultingEquity = applyState(previousState).subareaEquityOf(blockFeatureId, subarea);
 
     return new SubareaTransferEquityChangeView(
-        subareaLabel(context.featuresById()),
+        shortSubareaLabel(context.featuresById()),
         List.of(new TransferEquityChangeHoldingView(
             organisationNames.getOrDefault(transferFrom, NOT_AVAILABLE),
             startingEquity.getOrDefault(transferFrom, BigDecimal.ZERO),
@@ -185,6 +186,14 @@ public record SubareaTransferEquityOperation(
   @Override
   public TransactionValidationScope transactionValidationScope() {
     return TransactionValidationScope.PER_SUBAREA;
+  }
+
+  public boolean hasEnoughEquityToTransfer(LicencePositionState stateGoingIntoTransfer) {
+    return equity.compareTo(availableEquity(stateGoingIntoTransfer.subareaEquityOf(blockFeatureId, subarea))) <= 0;
+  }
+
+  public boolean transfersAllEquity(LicencePositionState stateGoingIntoTransfer) {
+    return equity.compareTo(availableEquity(stateGoingIntoTransfer.subareaEquityOf(blockFeatureId, subarea))) >= 0;
   }
 
   private BigDecimal availableEquity(Map<Integer, BigDecimal> equityByOrganisationId) {

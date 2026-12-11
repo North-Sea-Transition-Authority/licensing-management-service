@@ -1896,6 +1896,23 @@ class LicencePositionChangeViewResolverTest {
   }
 
   @Test
+  void getOrderableChangeLabels_whenSubareaTransferEquityChange_thenLabelsByBlockAndSubarea() {
+    var changeId = UUID.randomUUID();
+    var subareaTransferEquityOperation = LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(FIRST_FEATURE_ID)
+        .withSubarea(SUBAREA_A)
+        .withTransferFrom(TRANSFER_FROM_ID)
+        .withTransferTo(TRANSFER_TO_ID)
+        .withEquity(BigDecimal.TEN)
+        .build();
+    var change = new PositionChange(changeId.toString(), 1, null, List.of(subareaTransferEquityOperation));
+
+    var result = LicencePositionChangeViewResolver.getOrderableChangeLabels(List.of(change), FEATURES_BY_ID);
+
+    assertThat(result).containsExactly(entry(changeId, "Subarea transfer equity – " + SUBAREA_LABEL));
+  }
+
+  @Test
   void getOrderableChangeLabels_whenSubareaEndChange_thenLabelsByBlock() {
     var changeId = UUID.randomUUID();
     var subareaEndOperation = LicenceOperation.newSubareaEndOperation()

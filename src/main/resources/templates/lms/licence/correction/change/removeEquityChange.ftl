@@ -6,7 +6,7 @@
   pageSize=PageSize.TWO_THIRDS_COLUMN
 >
   <@fdsForm.htmlForm>
-    <#if setEquityRows?has_content>
+    <#if setEquityRows?has_content || subareaLabel?has_content>
       <@fdsSummaryList.summaryList>
         <#if subareaLabel?has_content>
           <@fdsSummaryList.summaryListRowNoAction keyText="Subarea">

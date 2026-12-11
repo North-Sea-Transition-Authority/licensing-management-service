@@ -27,7 +27,8 @@ public final class LicenceTimelineChangeTypeFilter {
       LicenceOperation.PARTIAL_SURRENDER,
       LicenceOperation.SUBAREA,
       LicenceOperation.SUBAREA_END,
-      LicenceOperation.SUBAREA_SET_EQUITY
+      LicenceOperation.SUBAREA_SET_EQUITY,
+      LicenceOperation.SUBAREA_TRANSFER_EQUITY
   );
 
   private static final Comparator<LicenceOperation> CHANGE_TYPE_COMPARATOR =

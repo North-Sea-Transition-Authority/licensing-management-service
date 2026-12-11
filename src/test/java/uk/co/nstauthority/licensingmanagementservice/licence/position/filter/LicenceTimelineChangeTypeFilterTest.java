@@ -23,6 +23,15 @@ class LicenceTimelineChangeTypeFilterTest {
         ChronologicalPositionTestUtil.newBuilder()
             .withChanges(List.of(
                 PositionChangeTestUtil.newBuilder()
+                    .withOperations(List.of(LicenceOperation.newSubareaTransferEquityOperation()
+                        .withBlockFeatureId(UUID.randomUUID())
+                        .withSubarea(new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"))
+                        .withTransferFrom(1)
+                        .withTransferTo(2)
+                        .withEquity(new BigDecimal("10"))
+                        .build()))
+                    .build(),
+                PositionChangeTestUtil.newBuilder()
                     .withOperations(List.of(LicenceOperation.newSubAreaOperation()
                         .withBlockFeatureId(UUID.randomUUID())
                         .build()))
@@ -81,6 +90,7 @@ class LicenceTimelineChangeTypeFilterTest {
     expected.put(LicenceOperation.SUBAREA, "Subarea change");
     expected.put(LicenceOperation.SUBAREA_END, "Subarea end change");
     expected.put(LicenceOperation.SUBAREA_SET_EQUITY, "Subarea set equity");
+    expected.put(LicenceOperation.SUBAREA_TRANSFER_EQUITY, "Subarea transfer equity");
     assertThat(result).containsExactlyEntriesOf(expected);
   }
 

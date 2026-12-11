@@ -12,9 +12,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.setequity.SetEquityCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.TransferEquityCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.EquitySetterOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.EquityTransferrerOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
@@ -67,12 +67,12 @@ public class EquityChangeService {
 
     var setEquityRows = setEquityCorrectionService.getSetEquityViews(equitySetterOperations);
 
-    var transferEquityOperations = operations.stream()
-        .filter(TransferEquityOperation.class::isInstance)
-        .map(TransferEquityOperation.class::cast)
+    var equityTransferrerOperations = operations.stream()
+        .filter(EquityTransferrerOperation.class::isInstance)
+        .map(EquityTransferrerOperation.class::cast)
         .toList();
 
-    var transferEquityRows = transferEquityCorrectionService.getTransferEquityViews(transferEquityOperations);
+    var transferEquityRows = transferEquityCorrectionService.getTransferEquityViews(equityTransferrerOperations);
 
     return new EquityChangeContext(setEquityRows, transferEquityRows, subareaLabel(operations));
   }
@@ -84,20 +84,20 @@ public class EquityChangeService {
    */
   @Nullable
   private String subareaLabel(List<LicenceOperation> operations) {
-    var subareaSetEquityOperation = operations.stream()
-        .filter(SubareaSetEquityOperation.class::isInstance)
-        .map(SubareaSetEquityOperation.class::cast)
+    var subareaEquityOperation = operations.stream()
+        .filter(SubareaEquityOperation.class::isInstance)
+        .map(SubareaEquityOperation.class::cast)
         .findFirst()
         .orElse(null);
 
-    if (subareaSetEquityOperation == null) {
+    if (subareaEquityOperation == null) {
       return null;
     }
 
-    var featuresById = featureService.getFeaturesByIds(List.of(subareaSetEquityOperation.blockFeatureId()))
+    var featuresById = featureService.getFeaturesByIds(List.of(subareaEquityOperation.blockFeatureId()))
         .stream()
         .collect(Collectors.toMap(Feature::getId, FeatureSummary::from));
 
-    return subareaSetEquityOperation.subareaLabel(featuresById);
+    return subareaEquityOperation.subareaLabel(featuresById);
   }
 }

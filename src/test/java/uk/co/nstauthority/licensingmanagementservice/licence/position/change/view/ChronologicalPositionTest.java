@@ -16,6 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOp
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 
 class ChronologicalPositionTest {
@@ -612,6 +613,20 @@ class ChronologicalPositionTest {
   }
 
   @Test
+  void subareaEquityChangeKeys_whenSetAndTransferChangesToSameSubarea_returnsKeyForEachChange() {
+    var operation = subareaSetEquity(SUBAREA, 1, "100");
+    var transferChange = change(subareaTransferEquity(1, 2, "10"), subareaTransferEquity(1, 3, "20"));
+    var position = ChronologicalPositionTestUtil.newBuilder()
+        .withChanges(List.of(change(operation), transferChange))
+        .build();
+
+    var result = position.subareaEquityChangeKeys();
+
+    var key = operation.subareaKey();
+    assertThat(result).containsExactly(key, key);
+  }
+
+  @Test
   void subareaEquityChangeKeys_whenChangeRemovedOrNotSubareaEquity_returnsNoKeys() {
     var removedChange = PositionChangeTestUtil.newBuilder()
         .withChangeType(LicencePositionChangeType.REMOVE_CHANGE)
@@ -629,6 +644,16 @@ class ChronologicalPositionTest {
 
   private static SubareaSetEquityOperation subareaSetEquity(SubareaDetails subarea, int organisationId, String equity) {
     return new SubareaSetEquityOperation(BLOCK_FEATURE_ID, subarea, organisationId, new BigDecimal(equity));
+  }
+
+  private static SubareaTransferEquityOperation subareaTransferEquity(int transferFrom, int transferTo, String equity) {
+    return LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(SUBAREA)
+        .withTransferFrom(transferFrom)
+        .withTransferTo(transferTo)
+        .withEquity(new BigDecimal(equity))
+        .build();
   }
 
   private static SubareaOperation subareaOperation(UUID blockFeatureId) {

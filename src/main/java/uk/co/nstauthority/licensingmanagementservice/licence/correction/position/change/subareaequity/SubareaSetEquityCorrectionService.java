@@ -12,6 +12,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransfer;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
@@ -123,16 +124,17 @@ public class SubareaSetEquityCorrectionService {
       UUID blockFeatureId,
       List<SubareaTransfer> transfers
   ) {
-    var stagedOperations = licencePositionStagedPayloadService
-        .getAddOperationsOfType(positionStagedPayload.getPayload().changes(), SubareaSetEquityOperation.class);
+    var stagedSubareaKeys = licencePositionStagedPayloadService
+        .getAddOperationsOfType(positionStagedPayload.getPayload().changes(), SubareaEquityOperation.class)
+        .stream()
+        .map(SubareaEquityOperation::subareaKey)
+        .toList();
 
     List<List<SubareaSetEquityOperation>> subareaEquityOperationsPerSubarea = transfers
         .stream()
         .filter(transfer -> !isLineageLost(state, blockFeatureId, transfer.replacedSubareas()))
         .flatMap(transfer -> transfer.outputSubareas().stream()
-            .filter(outputSubarea -> stagedOperations.stream()
-                .noneMatch(isForSubarea(outputSubarea.keyForBlockFeatureId(blockFeatureId)))
-            )
+            .filter(outputSubarea -> !stagedSubareaKeys.contains(outputSubarea.keyForBlockFeatureId(blockFeatureId)))
             .map(
                 outputSubarea -> toNewSubareaEquityOperations(state, blockFeatureId, transfer.replacedSubareas(), outputSubarea))
         )

@@ -13,8 +13,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEndOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeViewContext;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -157,8 +157,8 @@ public final class LicencePositionChangeViewResolver {
           operation.displayName(),
           Optional.ofNullable(featuresById.get(subareaEnd.blockFeatureId())).map(FeatureSummary::name).orElse(UNKNOWN_BLOCK)
       );
-      case SubareaSetEquityOperation subareaSetEquity ->
-          "%s – %s".formatted(operation.displayName(), subareaSetEquity.subareaLabel(featuresById));
+      case SubareaEquityOperation subareaEquity ->
+          "%s – %s".formatted(operation.displayName(), subareaEquity.subareaLabel(featuresById));
       default -> operation.displayName();
     };
   }

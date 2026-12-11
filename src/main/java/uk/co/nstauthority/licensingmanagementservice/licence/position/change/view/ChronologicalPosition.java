@@ -24,8 +24,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.SubareaPositionRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.payloads.CreateLicencePositionPayload;
@@ -170,9 +170,9 @@ public record ChronologicalPosition(
     return changes.stream()
         .filter(change -> !LicencePositionChangeType.REMOVE_CHANGE.equals(change.changeType()))
         .flatMap(change -> change.operations().stream()
-            .filter(SubareaSetEquityOperation.class::isInstance)
-            .map(SubareaSetEquityOperation.class::cast)
-            .map(SubareaSetEquityOperation::subareaKey)
+            .filter(SubareaEquityOperation.class::isInstance)
+            .map(SubareaEquityOperation.class::cast)
+            .map(SubareaEquityOperation::subareaKey)
             .distinct()
         )
         .toList();

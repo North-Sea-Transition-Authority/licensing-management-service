@@ -257,20 +257,21 @@
   </table>
 </#macro>
 
-<#macro transferEquityChange change summaryListId="transfer-equity" correction="">
-  <#assign headingText>
-    <@changeHeading change=change headingText="Transfer equity" correction=correction/>
-  </#assign>
+<#macro transferEquityCard change summaryListId correction cardHeading screenReaderText>
+  <#local headingText>
+    <@changeHeading change=change headingText=cardHeading correction=correction/>
+  </#local>
 
-  <#assign cardActions>
-    <@changeCardActions screenReaderText="equity transfer change" urls=change.urls()/>
-  </#assign>
+  <#local cardActions>
+    <@changeCardActions screenReaderText=screenReaderText urls=change.urls()/>
+  </#local>
 
   <@fdsSummaryList.summaryListCard
     headingText=headingText
     summaryListId=summaryListId
     cardActionsContent=cardActions
   >
+    <#nested>
     <div>
       <#if correction?has_content && correction.movedFrom()??>
         <@transferEquityHoldingsHeading>Moved from</@transferEquityHoldingsHeading>
@@ -288,6 +289,30 @@
       <@transferEquityRows change=change/>
     </div>
   </@fdsSummaryList.summaryListCard>
+</#macro>
+
+<#macro transferEquityChange change summaryListId="transfer-equity" correction="">
+  <@transferEquityCard
+    change=change
+    summaryListId=summaryListId
+    correction=correction
+    cardHeading="Transfer equity"
+    screenReaderText="equity transfer change"
+  />
+</#macro>
+
+<#macro subareaTransferEquityChange change summaryListId="subarea-transfer-equity" correction="">
+  <@transferEquityCard
+    change=change
+    summaryListId=summaryListId
+    correction=correction
+    cardHeading="Subarea transfer equity"
+    screenReaderText="subarea transfer equity change for ${change.subareaLabel()}"
+  >
+    <@fdsSummaryList.summaryListRowNoAction keyText="Subarea">
+      ${change.subareaLabel()}
+    </@fdsSummaryList.summaryListRowNoAction>
+  </@transferEquityCard>
 </#macro>
 
 <#macro transferEquityHoldingsHeading>
@@ -483,5 +508,7 @@
     <@subareaEndChange change=change summaryListId=summaryListId correction=correction/>
   <#elseif change.type() == "subarea-set-equity">
     <@subareaEquityChange change=change summaryListId=summaryListId correction=correction/>
+  <#elseif change.type() == "subarea-transfer-equity">
+    <@subareaTransferEquityChange change=change summaryListId=summaryListId correction=correction/>
   </#if>
 </#macro>

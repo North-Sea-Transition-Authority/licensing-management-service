@@ -126,6 +126,30 @@ class EquityChangeServiceTest {
   }
 
   @Test
+  void getEquityChangeContext_whenSubareaTransferEquityChange_returnsTransferRowsAndLabel() {
+    var changeId = UUID.randomUUID().toString();
+    var operation = LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(SUBAREA)
+        .withTransferFrom(TRANSFER_FROM_ID)
+        .withTransferTo(TRANSFER_TO_ID)
+        .withEquity(BigDecimal.TEN)
+        .build();
+    var transferEquityRow = new TransferEquityHoldingView(TRANSFER_FROM_NAME, TRANSFER_TO_NAME, BigDecimal.TEN, null);
+    givenStagedChange(addChange(changeId, operation), operation);
+
+    when(transferEquityCorrectionService.getTransferEquityViews(List.of(operation)))
+        .thenReturn(List.of(transferEquityRow));
+    when(featureService.getFeaturesByIds(List.of(BLOCK_FEATURE_ID)))
+        .thenReturn(List.of(FeatureTestUtil.builder().withId(BLOCK_FEATURE_ID).withFeatureName("21/1").build()));
+
+    var context = equityChangeService.getEquityChangeContext(LICENCE_CORRECTION, changeId);
+
+    assertThat(context).isEqualTo(
+        new EquityChangeContext(List.of(), List.of(transferEquityRow), "Block 21/1 - Subarea A"));
+  }
+
+  @Test
   void getEquityChangeContext_whenSubareaBlockNotFound_thenLabelIsUnknownBlock() {
     var changeId = UUID.randomUUID().toString();
     givenStagedChange(addChange(changeId, subareaSetEquityOperation()), subareaSetEquityOperation());

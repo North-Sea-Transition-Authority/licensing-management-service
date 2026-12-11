@@ -33,6 +33,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.SubareaOption;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransfer;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
@@ -260,7 +261,38 @@ class SubareaSetEquityCorrectionServiceTest {
     var state = stateWithSubareaEquity(Map.of(SUBAREA_A, EQUITY));
     when(licencePositionStagedPayloadService.getAddOperationsOfType(
         positionStagedPayload.getPayload().changes(),
-        SubareaSetEquityOperation.class
+        SubareaEquityOperation.class
+    )).thenReturn(List.of(stagedOperation));
+
+    subareaSetEquityCorrectionService.cascadeSubareaEquity(
+        positionStagedPayload,
+        state,
+        BLOCK_FEATURE_ID,
+        List.of(new SubareaTransfer(List.of(SUBAREA_A), List.of(NEW_SUBAREA, OTHER_NEW_SUBAREA)))
+    );
+
+    verify(correctionStagedPayloadService).addChangesForExecutedPosition(
+        positionStagedPayload.getLicenceCorrection(),
+        positionStagedPayload.getTargetLicencePosition(),
+        positionStagedPayload,
+        List.of(List.of(subareaSetEquityOperation(OTHER_NEW_SUBAREA, 1, 100)))
+    );
+  }
+
+  @Test
+  void cascadeSubareaEquity_whenTransferAlreadyStagedForOneOutput_thenOnlyCascadesTheOther() {
+    var stagedOperation = LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(NEW_SUBAREA)
+        .withTransferFrom(1)
+        .withTransferTo(2)
+        .withEquity(BigDecimal.TEN)
+        .build();
+    var positionStagedPayload = positionStagedPayloadWith(stagedOperation);
+    var state = stateWithSubareaEquity(Map.of(SUBAREA_A, EQUITY));
+    when(licencePositionStagedPayloadService.getAddOperationsOfType(
+        positionStagedPayload.getPayload().changes(),
+        SubareaEquityOperation.class
     )).thenReturn(List.of(stagedOperation));
 
     subareaSetEquityCorrectionService.cascadeSubareaEquity(
@@ -346,7 +378,7 @@ class SubareaSetEquityCorrectionServiceTest {
     return new SubareaSetEquityOperation(BLOCK_FEATURE_ID, subarea, transferTo, BigDecimal.valueOf(equity));
   }
 
-  private static LicencePositionStagedPayload positionStagedPayloadWith(SubareaSetEquityOperation... operations) {
+  private static LicencePositionStagedPayload positionStagedPayloadWith(LicenceOperation... operations) {
     var change = AddChange.buildOperationsChange(List.of(operations), 1);
     var payload = new UpdateLicencePositionPayload(null, null, "TEST-REF", List.of(change));
     return LicencePositionStagedPayloadTestUtil.newBuilder().withPayload(payload).build();

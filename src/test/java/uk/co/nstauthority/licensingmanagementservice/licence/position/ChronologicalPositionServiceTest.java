@@ -114,7 +114,7 @@ class ChronologicalPositionServiceTest {
   }
 
   @Test
-  void getCorrectedChronologicalPositions_whenReferenceCorrected_usesTheCorrectedReference() {
+  void getCorrectedChronologicalPositions_whenReferenceCorrected_usesTheExecutedReference() {
     var correction = LicenceCorrectionTestUtil.newBuilder().withId(UUID.randomUUID()).withLicence(LICENCE).build();
 
     var executed = LicencePositionTestUtil.newBuilder()
@@ -139,7 +139,7 @@ class ChronologicalPositionServiceTest {
 
     assertThat(result).containsExactly(ChronologicalPosition.fromLicencePosition(
         executed,
-        "COR-1",
+        "EXEC-1",
         payload.effectiveDate(),
         payload.effectiveDateOrder(),
         List.of()));

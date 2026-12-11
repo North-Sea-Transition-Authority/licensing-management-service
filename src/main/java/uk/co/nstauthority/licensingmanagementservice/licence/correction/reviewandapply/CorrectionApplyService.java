@@ -228,12 +228,6 @@ public class CorrectionApplyService {
       licencePosition.setPositionDateOrder(payload.effectiveDateOrder());
     }
 
-    if (payload.correctionReference() != null
-        && !payload.correctionReference().equals(licencePosition.getLicenceTransaction().getRegulatorReference())) {
-      licencePosition.setLicenceTransaction(
-          licenceTransactionService.createLicenceTransaction(payload.correctionReference()));
-    }
-
     licencePositionRepository.save(licencePosition);
   }
 

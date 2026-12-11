@@ -232,17 +232,16 @@ class CorrectionApplyServiceTest {
 
   @Test
   void applyCorrection_whenPositionIsUpdated_thenDateOrderAndReferenceAreWrittenBack() {
+    var existingTransaction = LicenceTransactionTestUtil.newBuilder()
+        .withRegulatorReference("Transaction Reference")
+        .build();
     var livePosition = LicencePositionTestUtil.newBuilder()
         .withPositionDate(LocalDate.of(2025, Month.JANUARY, 1))
+        .withLicenceTransaction(existingTransaction)
         .withPositionOrder(1)
         .build();
 
-    var createdTransaction = LicenceTransactionTestUtil.newBuilder()
-        .withRegulatorReference(CORRECTION_REFERENCE)
-        .build();
-
     stubTimeline(List.of(updatePositionStagedPayload(livePosition, CORRECTION_REFERENCE, List.of())), List.of());
-    when(licenceTransactionService.createLicenceTransaction(CORRECTION_REFERENCE)).thenReturn(createdTransaction);
 
     correctionApplyService.applyCorrection(licenceCorrection);
 
@@ -252,7 +251,7 @@ class CorrectionApplyServiceTest {
             LicencePosition::getPositionDate,
             LicencePosition::getPositionDateOrder,
             LicencePosition::getLicenceTransaction)
-        .containsExactly(EFFECTIVE_DATE, 2, createdTransaction);
+        .containsExactly(EFFECTIVE_DATE, 2, existingTransaction);
   }
 
   @Test

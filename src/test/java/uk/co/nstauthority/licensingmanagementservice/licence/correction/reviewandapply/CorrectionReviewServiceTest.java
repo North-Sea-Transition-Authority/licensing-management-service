@@ -97,9 +97,9 @@ class CorrectionReviewServiceTest {
         .build();
 
     var chronologicalPositions = List.of(
-        chronologicalPosition(UUID.randomUUID(), LocalDate.of(2026, Month.JANUARY, 1)),
-        chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1)),
-        chronologicalPosition(addedPositionId, LocalDate.of(2026, Month.MARCH, 1)));
+        chronologicalPosition(UUID.randomUUID(), LocalDate.of(2026, Month.JANUARY, 1), "random"),
+        chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1), EXECUTED_REFERENCE),
+        chronologicalPosition(addedPositionId, LocalDate.of(2026, Month.MARCH, 1), "COR-2"));
 
     var correctedTimeline = stubTimelines(List.of(updateStagedPayload, addStagedPayload), Set.of(), chronologicalPositions, List.of());
 
@@ -107,7 +107,7 @@ class CorrectionReviewServiceTest {
 
     assertThat(result).isEqualTo(List.of(
         new ReviewPositionView(
-            updatedPosition.getId(), "1 February 2026", "COR-1", CorrectionMarker.POSITION_CORRECTED, List.of()),
+            updatedPosition.getId(), "1 February 2026", EXECUTED_REFERENCE, CorrectionMarker.POSITION_CORRECTED, List.of()),
         new ReviewPositionView(
             addedPositionId, "1 March 2026", "COR-2", CorrectionMarker.POSITION_ADDED, List.of())));
   }
@@ -126,9 +126,9 @@ class CorrectionReviewServiceTest {
         .build();
 
     var chronologicalPositions = List.of(
-        chronologicalPosition(erroredPositionId, LocalDate.of(2026, Month.JANUARY, 1)),
-        chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1)),
-        chronologicalPosition(UUID.randomUUID(), LocalDate.of(2026, Month.MARCH, 1)));
+        chronologicalPosition(erroredPositionId, LocalDate.of(2026, Month.JANUARY, 1), "err-1"),
+        chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1), EXECUTED_REFERENCE),
+        chronologicalPosition(UUID.randomUUID(), LocalDate.of(2026, Month.MARCH, 1), "random-2"));
 
     var correctedTimeline = stubTimelines(List.of(updateStagedPayload), Set.of(), chronologicalPositions, List.of());
 
@@ -138,9 +138,9 @@ class CorrectionReviewServiceTest {
     var result = correctionReviewService.getReviewPositions(correctedTimeline, List.of(blockingError));
 
     assertThat(result).isEqualTo(List.of(
-        new ReviewPositionView(erroredPositionId, "1 January 2026", "REGULATOR_REFERENCE", null, List.of()),
+        new ReviewPositionView(erroredPositionId, "1 January 2026", "err-1", null, List.of()),
         new ReviewPositionView(
-            updatedPosition.getId(), "1 February 2026", "COR-1", CorrectionMarker.POSITION_CORRECTED, List.of())));
+            updatedPosition.getId(), "1 February 2026", EXECUTED_REFERENCE, CorrectionMarker.POSITION_CORRECTED, List.of())));
   }
 
   @Test
@@ -154,7 +154,7 @@ class CorrectionReviewServiceTest {
         .build();
 
     var chronologicalPositions =
-        List.of(chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1)));
+        List.of(chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1), EXECUTED_REFERENCE));
 
     var correctedTimeline = stubTimelines(List.of(updateStagedPayload), Set.of(), chronologicalPositions, List.of());
 
@@ -176,6 +176,7 @@ class CorrectionReviewServiceTest {
 
     var changeId = UUID.randomUUID().toString();
     var chronologicalPositions = List.of(ChronologicalPositionTestUtil.newBuilder()
+        .withReference(EXECUTED_REFERENCE)
         .withId(removedPosition.getId())
         .withDate(LocalDate.of(2026, Month.FEBRUARY, 1))
         .withChanges(List.of(administratorChange(changeId, 1, JOINING_ID, null)))
@@ -210,6 +211,7 @@ class CorrectionReviewServiceTest {
 
     var correctedPositions = List.of(ChronologicalPositionTestUtil.newBuilder()
         .withId(updatedPosition.getId())
+        .withReference(EXECUTED_REFERENCE)
         .withDate(LocalDate.of(2026, Month.FEBRUARY, 1))
         .withChanges(List.of(administratorChange(
             changeId, 1, CORRECTED_JOINING_ID, LicencePositionChangeType.UPDATE_CHANGE_OPERATIONS)))
@@ -217,6 +219,7 @@ class CorrectionReviewServiceTest {
 
     var executedPositions = List.of(ChronologicalPositionTestUtil.newBuilder()
         .withId(updatedPosition.getId())
+        .withReference(EXECUTED_REFERENCE)
         .withDate(LocalDate.of(2026, Month.FEBRUARY, 1))
         .withChanges(List.of(administratorChange(changeId, 1, JOINING_ID, null)))
         .build());
@@ -257,10 +260,10 @@ class CorrectionReviewServiceTest {
         .build();
 
     var correctedPositions = List.of(
-        chronologicalPosition(sourcePosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1)),
+        chronologicalPosition(sourcePosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1), EXECUTED_REFERENCE),
         ChronologicalPositionTestUtil.newBuilder()
             .withId(targetPositionId)
-            .withReference("COR-1")
+            .withReference(EXECUTED_REFERENCE)
             .withDate(LocalDate.of(2026, Month.MARCH, 1))
             .withChanges(List.of(administratorChange(
                 changeId, 1, JOINING_ID, LicencePositionChangeType.UPDATE_CHANGE_OPERATIONS)))
@@ -268,6 +271,7 @@ class CorrectionReviewServiceTest {
 
     var executedPositions = List.of(ChronologicalPositionTestUtil.newBuilder()
         .withId(sourcePosition.getId())
+        .withReference(EXECUTED_REFERENCE)
         .withDate(LocalDate.of(2026, Month.FEBRUARY, 1))
         .withChanges(List.of(administratorChange(changeId, 1, JOINING_ID, null)))
         .build());
@@ -280,24 +284,24 @@ class CorrectionReviewServiceTest {
         new ReviewPositionView(
             sourcePosition.getId(),
             "1 February 2026",
-            "REGULATOR_REFERENCE",
+            EXECUTED_REFERENCE,
             CorrectionMarker.POSITION_CORRECTED,
             List.of(new ReviewChangeView(
                 administratorChangeView(changeId, JOINING_NAME, null),
                 null,
                 1,
                 null,
-                "1 March 2026 - COR-1"))),
+                "1 March 2026 - %s".formatted(EXECUTED_REFERENCE)))),
         new ReviewPositionView(
             targetPositionId,
             "1 March 2026",
-            "COR-1",
+            EXECUTED_REFERENCE,
             CorrectionMarker.POSITION_ADDED,
             List.of(new ReviewChangeView(
                 administratorChangeView(changeId, JOINING_NAME, LicencePositionChangeType.UPDATE_CHANGE_OPERATIONS),
                 null,
                 1,
-                "1 February 2026 - REGULATOR_REFERENCE",
+                "1 February 2026 - %s".formatted(EXECUTED_REFERENCE),
                 null)))));
     assertThat(result)
         .flatExtracting(ReviewPositionView::changes)
@@ -324,7 +328,7 @@ class CorrectionReviewServiceTest {
         .build();
 
     var correctedPositions = List.of(
-        chronologicalPosition(sourcePosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1)),
+        chronologicalPosition(sourcePosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1), EXECUTED_REFERENCE),
         ChronologicalPositionTestUtil.newBuilder()
             .withId(targetPositionId)
             .withReference("COR-1")
@@ -335,6 +339,7 @@ class CorrectionReviewServiceTest {
 
     var executedPositions = List.of(ChronologicalPositionTestUtil.newBuilder()
         .withId(sourcePosition.getId())
+        .withReference(EXECUTED_REFERENCE)
         .withDate(LocalDate.of(2026, Month.FEBRUARY, 1))
         .withChanges(List.of(administratorChange(changeId, 1, JOINING_ID, null)))
         .build());
@@ -347,7 +352,7 @@ class CorrectionReviewServiceTest {
         new ReviewPositionView(
             sourcePosition.getId(),
             "1 February 2026",
-            "REGULATOR_REFERENCE",
+            EXECUTED_REFERENCE,
             CorrectionMarker.POSITION_CORRECTED,
             List.of(new ReviewChangeView(
                 administratorChangeView(changeId, JOINING_NAME, null),
@@ -364,7 +369,7 @@ class CorrectionReviewServiceTest {
                 administratorChangeView(changeId, CORRECTED_JOINING_NAME, LicencePositionChangeType.UPDATE_CHANGE_OPERATIONS),
                 administratorChangeView(changeId, JOINING_NAME, null),
                 1,
-                "1 February 2026 - REGULATOR_REFERENCE",
+                "1 February 2026 - %s".formatted(EXECUTED_REFERENCE),
                 null)))));
   }
 
@@ -394,15 +399,15 @@ class CorrectionReviewServiceTest {
         List.of(updateStagedPayload, addStagedPayload),
         List.of(untouchedPosition, updatedPosition, addedPosition),
         List.of(
-            chronologicalPosition(untouchedPosition.getId(), LocalDate.of(2026, Month.JANUARY, 1)),
-            chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1)),
-            chronologicalPosition(addedPosition.getId(), LocalDate.of(2026, Month.MARCH, 1))));
+            chronologicalPosition(untouchedPosition.getId(), LocalDate.of(2026, Month.JANUARY, 1), EXECUTED_REFERENCE),
+            chronologicalPosition(updatedPosition.getId(), LocalDate.of(2026, Month.FEBRUARY, 1), EXECUTED_REFERENCE),
+            chronologicalPosition(addedPosition.getId(), LocalDate.of(2026, Month.MARCH, 1), "COR-2")));
 
     var result = correctionReviewService.getAppliedPositions(correction);
 
     assertThat(result).isEqualTo(List.of(
         new ReviewPositionView(
-            updatedPosition.getId(), "1 February 2026", "COR-1", CorrectionMarker.POSITION_CORRECTED, List.of()),
+            updatedPosition.getId(), "1 February 2026", EXECUTED_REFERENCE, CorrectionMarker.POSITION_CORRECTED, List.of()),
         new ReviewPositionView(
             addedPosition.getId(), "1 March 2026", "COR-2", CorrectionMarker.POSITION_ADDED, List.of())));
   }
@@ -423,6 +428,7 @@ class CorrectionReviewServiceTest {
         List.of(),
         List.of(ChronologicalPositionTestUtil.newBuilder()
             .withId(removedPosition.getId())
+            .withReference(EXECUTED_REFERENCE)
             .withDate(LocalDate.of(2026, Month.FEBRUARY, 1))
             .withChanges(List.of(administratorChange(changeId, 1, JOINING_ID, null)))
             .build()));
@@ -486,8 +492,9 @@ class CorrectionReviewServiceTest {
         .build();
   }
 
-  private static ChronologicalPosition chronologicalPosition(UUID positionId, LocalDate date) {
+  private static ChronologicalPosition chronologicalPosition(UUID positionId, LocalDate date, String reference) {
     return ChronologicalPositionTestUtil.newBuilder()
+        .withReference(reference)
         .withId(positionId)
         .withDate(date)
         .build();

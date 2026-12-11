@@ -146,7 +146,7 @@ public class ChronologicalPositionService {
               .toList();
           chronologicalPositions.add(ChronologicalPosition.fromLicencePosition(
               position,
-              effectiveReference(position, correctedPayloadsByPositionId),
+              executedReference(position),
               effectiveDate(position, correctedPayloadsByPositionId),
               effectiveDateOrder(position, correctedPayloadsByPositionId),
               changes
@@ -197,15 +197,6 @@ public class ChronologicalPositionService {
   private Map<UUID, List<LicencePositionChange>> getLiveChangesByPositionId(List<LicencePosition> licencePositions) {
     return licencePositionChangeService.findByLicencePositionIn(licencePositions).stream()
         .collect(Collectors.groupingBy(change -> change.getLicencePosition().getId()));
-  }
-
-  private static String effectiveReference(
-      LicencePosition position,
-      Map<UUID, UpdateLicencePositionPayload> correctedPayloadsByPositionId
-  ) {
-    var correctedPayload = correctedPayloadsByPositionId.get(position.getId());
-    return correctedPayload != null && correctedPayload.correctionReference() != null
-        ? correctedPayload.correctionReference() : executedReference(position);
   }
 
   private static String executedReference(LicencePosition position) {

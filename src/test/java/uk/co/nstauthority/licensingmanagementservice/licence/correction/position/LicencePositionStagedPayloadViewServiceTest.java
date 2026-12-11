@@ -1017,7 +1017,7 @@ class LicencePositionStagedPayloadViewServiceTest {
             LicencePositionTimelineView::correctedInThisCorrection,
             LicencePositionTimelineView::correctDateUrl)
         .containsExactly(
-            tuple("CORR-REF", "15 August 2026 (3)", true, expectedCorrectDateUrl));
+            tuple("CURRENT", "15 August 2026 (3)", true, expectedCorrectDateUrl));
   }
 
   @Test

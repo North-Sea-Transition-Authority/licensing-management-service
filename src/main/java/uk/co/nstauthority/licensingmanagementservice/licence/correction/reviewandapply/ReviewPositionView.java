@@ -23,7 +23,7 @@ public record ReviewPositionView(
     return new ReviewPositionView(
         position.id(),
         position.positionName(),
-        details != null ? details.correctionReference() : position.reference(),
+        position.reference(),
         marker(position, details, changeEdits),
         ReviewChangeView.forPosition(position, correctedContext, changeEdits)
     );

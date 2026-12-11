@@ -24,6 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SetEquityRow;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEquityChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 /**
@@ -125,6 +126,11 @@ public record SubareaSetEquityOperation(
       return ReverseRouter.route(on(LicencePositionSubareaSetEquityController.class)
           .renderSummaryForPosition(changeUrlTarget.correctionPosition(), subareaKey));
     };
+  }
+
+  @Override
+  public TransactionValidationScope transactionValidationScope() {
+    return TransactionValidationScope.PER_SUBAREA;
   }
 
   public static class Builder {

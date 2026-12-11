@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class SetEquityOperationTest {
 
@@ -35,5 +36,14 @@ class SetEquityOperationTest {
     var result = operation.organisationUnitIds();
 
     assertThat(result).containsExactly(123);
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var operation = new SetEquityOperation(123, BigDecimal.TEN);
+
+    var result = operation.transactionValidationScope();
+
+    assertThat(result).isEqualTo(TransactionValidationScope.GENERIC);
   }
 }

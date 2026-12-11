@@ -4,7 +4,6 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.BeanPropertyBindingResult;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
@@ -69,7 +68,7 @@ public class PartialSurrenderDetailsTaskListSectionService
         .orElse(null);
     var blockFeatures = licencePositionSpatialService.getBlockFeaturesGoingIntoChange(positionStagedPayload, stagedChangeId);
 
-    return !partialSurrenderDetailsFormValidator.hasErrors(form, errors, blockFeatures, Set.of());
+    return !partialSurrenderDetailsFormValidator.hasErrors(form, errors, blockFeatures, null, null);
   }
 
   private String surrenderDetailsUrl(PartialSurrenderTaskListContext context) {

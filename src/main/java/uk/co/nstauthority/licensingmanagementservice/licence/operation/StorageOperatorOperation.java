@@ -18,6 +18,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.StorageOperatorChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 public record StorageOperatorOperation(
     UUID id,
@@ -104,6 +105,11 @@ public record StorageOperatorOperation(
   @Override
   public OperationRoutes getOperationUrls() {
     return OperationRoutes.changeForm(AddPositionChangeType.STORAGE_OPERATOR);
+  }
+
+  @Override
+  public TransactionValidationScope transactionValidationScope() {
+    return TransactionValidationScope.GENERIC;
   }
 
   public static class Builder {

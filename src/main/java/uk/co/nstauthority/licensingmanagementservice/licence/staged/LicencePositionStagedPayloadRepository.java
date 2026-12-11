@@ -31,4 +31,6 @@ public interface LicencePositionStagedPayloadRepository
       LicencePosition licencePosition,
       LicencePositionStagedPayloadChangeType changeType
   );
+
+  List<LicencePositionStagedPayload> findByTargetLicencePositionIn(List<LicencePosition> licencePositions);
 }

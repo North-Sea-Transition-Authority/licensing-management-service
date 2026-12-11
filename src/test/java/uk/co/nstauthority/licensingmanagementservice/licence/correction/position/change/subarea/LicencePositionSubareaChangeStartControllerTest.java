@@ -19,7 +19,6 @@ import static uk.co.nstauthority.licensingmanagementservice.authentication.TestU
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
@@ -72,7 +71,6 @@ class LicencePositionSubareaChangeStartControllerTest extends AbstractController
   private static final Map<String, String> BLOCK_OPTIONS = Map.of(
       BLOCK_30_1.getId().toString(), "Block 30/1",
       BLOCK_30_2.getId().toString(), "Block 30/2");
-  private static final Set<UUID> ALREADY_OPERATED_ON = Set.of(UUID.randomUUID());
 
   @MockitoBean
   private LicencePositionSpatialService licencePositionSpatialService;
@@ -178,13 +176,14 @@ class LicencePositionSubareaChangeStartControllerTest extends AbstractController
   void submitForPosition_whenInvalid_rendersFormAndCommitsNothing() throws Exception {
     var correction = givenCorrectionAllocatedToUser();
     var licencePosition = executedPosition();
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
+    givenCorrectionPosition(correctionPosition);
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition.getId(), null))
         .thenReturn(BLOCK_FEATURES);
-    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(ALREADY_OPERATED_ON);
-    when(subareaChangeStartFormValidator.hasErrors(
-        any(SubareaChangeStartForm.class), any(BindingResult.class), eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
+    when(correctionPositionService.isLivePosition(correctionPosition)).thenReturn(true);
+    when(subareaChangeStartFormValidator.hasErrors(any(UUID.class),
+        any(SubareaChangeStartForm.class), any(BindingResult.class), eq(BLOCK_FEATURES)))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionSubareaChangeStartController.class)
@@ -227,9 +226,8 @@ class LicencePositionSubareaChangeStartControllerTest extends AbstractController
     givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
     when(licencePositionSpatialService.getBlockFeaturesGoingIntoChange(correction, licencePosition.getId(), null))
         .thenReturn(BLOCK_FEATURES);
-    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition))).thenReturn(ALREADY_OPERATED_ON);
-    when(subareaChangeStartFormValidator.hasErrors(
-        any(SubareaChangeStartForm.class), any(BindingResult.class), eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
+    when(subareaChangeStartFormValidator.hasErrors(any(UUID.class),
+        any(SubareaChangeStartForm.class), any(BindingResult.class), eq(BLOCK_FEATURES)))
         .thenReturn(false);
     var savedPositionStagedPayload = addedPositionStagedPayload(correction);
     when(subareaChangeService.commitSubareaChange(new CorrectionPosition.Executed(correction, licencePosition), BLOCK_30_1.getId()))

@@ -20,6 +20,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationError;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.SubareaEquityPositionRule;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class SubareaSetEquityOperationTest {
 
@@ -160,6 +161,19 @@ class SubareaSetEquityOperationTest {
         new BigDecimal("40.5")
     );
     assertThat(operation).isEqualTo(expected);
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var operation = new SubareaSetEquityOperation(BLOCK_FEATURE_ID,
+        SUBAREA,
+        TRANSFER_TO,
+        new BigDecimal("33.3333333333")
+    );
+
+    var result = operation.transactionValidationScope();
+
+    assertThat(result).isEqualTo(TransactionValidationScope.PER_SUBAREA);
   }
 
   private static Stream<Arguments> statesWithoutSubarea() {

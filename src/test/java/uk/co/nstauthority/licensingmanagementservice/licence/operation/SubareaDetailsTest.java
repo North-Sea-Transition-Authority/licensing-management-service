@@ -41,6 +41,14 @@ class SubareaDetailsTest {
   }
 
   @Test
+  void referenceFromKey() {
+    var uuid1 = UUID.randomUUID();
+    var uuid2 = UUID.randomUUID();
+    var key = uuid1 + ":" + uuid2;
+    assertThat(SubareaDetails.referenceFromKey(key)).isEqualTo(uuid2.toString());
+  }
+
+  @Test
   void hasDuplicateNames_whenMapDisplayNamesRepeat_thenTrue() {
     var subareas = List.of(
         new SubareaDetails(UUID.randomUUID(), "Subarea A", "A"),

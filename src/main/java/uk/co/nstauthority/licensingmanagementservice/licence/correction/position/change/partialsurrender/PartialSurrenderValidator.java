@@ -81,7 +81,7 @@ public class PartialSurrenderValidator {
 
     var form = PartialSurrenderDetailsForm.from(surrender);
     var bindingResult = new BeanPropertyBindingResult(form, "form");
-    if (partialSurrenderDetailsFormValidator.hasErrors(form, bindingResult, blockFeaturesById.values(), Set.of())) {
+    if (partialSurrenderDetailsFormValidator.hasErrors(form, bindingResult, blockFeaturesById.values(), null, null)) {
       return bindingResult.getAllErrors().stream()
           .map(DefaultMessageSourceResolvable::getDefaultMessage)
           .toList();

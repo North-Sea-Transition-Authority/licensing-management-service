@@ -5,6 +5,7 @@ import static java.util.function.Predicate.not;
 import jakarta.annotation.Nullable;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -20,12 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.GeospatialLicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionAddOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.changeoperation.LicencePositionChangeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.RemoveChange;
@@ -53,6 +56,10 @@ public class LicencePositionStagedPayloadService {
 
   public Optional<LicencePositionStagedPayload> findById(UUID licencePositionStagedPayloadId) {
     return licencePositionStagedPayloadRepository.findById(licencePositionStagedPayloadId);
+  }
+
+  public List<LicencePositionStagedPayload> findByTargetLicencePositions(List<LicencePosition> targetLicencePositions) {
+    return licencePositionStagedPayloadRepository.findByTargetLicencePositionIn(targetLicencePositions);
   }
 
   @Transactional
@@ -377,6 +384,21 @@ public class LicencePositionStagedPayloadService {
         .map(GeospatialLicenceOperation.class::cast)
         .flatMap(geospatialLicenceOperation -> geospatialLicenceOperation.featureIds().stream())
         .collect(Collectors.toSet());
+  }
+
+  public static List<LicenceOperation> getAllOperationsFromStagedPayloads(
+      Collection<LicencePositionStagedPayload> positionStagedPayloads
+  ) {
+    return positionStagedPayloads.stream()
+        .map(LicencePositionStagedPayload::getPayload)
+        .filter(Objects::nonNull)
+        .map(LicencePositionPayload::changes)
+        .flatMap(Collection::stream)
+        .filter(change -> !LicencePositionChangeType.REMOVE_CHANGE.equals(change.type()))
+        .map(LicencePositionChangeType::operations)
+        .flatMap(Collection::stream)
+        .map(LicencePositionChangeOperation::operation)
+        .toList();
   }
 
   private void saveOrDiscardRemainingChanges(

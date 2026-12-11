@@ -10,6 +10,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicenseeChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class LicenseeOperationTest {
 
@@ -69,5 +70,17 @@ class LicenseeOperationTest {
         context,
         urls
     )).isEqualTo(expectedChangeView);
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var operation = LicenceOperation.newLicenseeOperation()
+        .withLicenseesToAdd(List.of(12, 34))
+        .withLicenseesToRemove(List.of(34, 56))
+        .build();
+
+    var result = operation.transactionValidationScope();
+
+    assertThat(result).isEqualTo(TransactionValidationScope.GENERIC);
   }
 }

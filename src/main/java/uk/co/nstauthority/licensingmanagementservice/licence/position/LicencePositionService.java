@@ -55,6 +55,10 @@ public class LicencePositionService {
             "licencePosition", licencePositionId));
   }
 
+  public List<LicencePosition> findByLicenceTransaction(LicenceTransaction licenceTransaction) {
+    return licencePositionRepository.findByLicenceTransaction(licenceTransaction);
+  }
+
   public List<LicencePosition> getExecutedChronologicalLicencePositions(Licence licence) {
     return getExecutedChronologicalLicencePositions(Collections.singletonList(licence));
   }

@@ -41,6 +41,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.LicenceTransactionService;
 
 @ExtendWith(MockitoExtension.class)
 class PartialSurrenderValidatorTest {
@@ -52,6 +53,9 @@ class PartialSurrenderValidatorTest {
   private static final Feature RETAINED_AREA = FeatureTestUtil.builder().build();
   private static final LicencePositionState STATE = LicencePositionState.EMPTY.withBlock(BLOCK.getId(), List.of());
   private static final BoundingBox BOUNDING_BOX = new BoundingBox(0, 0, 1, 1);
+
+  @Mock
+  private LicenceTransactionService licenceTransactionService;
 
   @Mock
   private CommandJourneyService commandJourneyService;
@@ -73,7 +77,7 @@ class PartialSurrenderValidatorTest {
   @BeforeEach
   void setUp() {
     partialSurrenderValidator = new PartialSurrenderValidator(
-        new PartialSurrenderDetailsFormValidator(),
+        new PartialSurrenderDetailsFormValidator(licenceTransactionService),
         new BlockSurrenderTypeFormValidator(),
         partialSurrenderSelectAreasFormValidator,
         commandJourneyService,

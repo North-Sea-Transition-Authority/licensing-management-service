@@ -6,7 +6,7 @@ public enum PartialSurrenderOperationRule implements PositionValidationRule {
       "Select the licence blocks being surrendered"
   ),
   BLOCKS_ALREADY_CHANGED(
-      "Select licence blocks that do not already have a change"
+      "Select licence blocks that do not already have a change in this transaction"
   ),
   SURRENDER_TYPE_REQUIRED(
       "Select the type of surrender for this block"

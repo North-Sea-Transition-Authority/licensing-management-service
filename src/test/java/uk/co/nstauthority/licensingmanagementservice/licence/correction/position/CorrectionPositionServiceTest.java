@@ -118,6 +118,39 @@ class CorrectionPositionServiceTest {
     assertThat(result).isEmpty();
   }
 
+  @Test
+  void isLivePosition_addPositionPayloadType_isFalse() {
+    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withChangeType(LicencePositionStagedPayloadChangeType.ADD_POSITION)
+        .build();
+    var correctionPosition = CorrectionPosition.of(positionStagedPayload);
+    when(correctionStagedPayloadService.findPositionStagedPayload(correctionPosition))
+        .thenReturn(Optional.of(positionStagedPayload));
+    assertThat(correctionPositionService.isLivePosition(correctionPosition)).isFalse();
+  }
+
+  @Test
+  void isLivePosition_updatePositionPayloadType_isTrue() {
+    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
+        .build();
+    var correctionPosition = CorrectionPosition.of(positionStagedPayload);
+    when(correctionStagedPayloadService.findPositionStagedPayload(correctionPosition))
+        .thenReturn(Optional.of(positionStagedPayload));
+    assertThat(correctionPositionService.isLivePosition(correctionPosition)).isTrue();
+  }
+
+  @Test
+  void isLivePosition_noPositionPayload_isTrue() {
+    var positionStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
+        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
+        .build();
+    var correctionPosition = CorrectionPosition.of(positionStagedPayload);
+    when(correctionStagedPayloadService.findPositionStagedPayload(correctionPosition))
+        .thenReturn(Optional.empty());
+    assertThat(correctionPositionService.isLivePosition(correctionPosition)).isTrue();
+  }
+
   private static LicencePosition executedPosition(LocalDate positionDate, int positionOrder) {
     return LicencePositionTestUtil.newBuilder()
         .withLicence(LICENCE)

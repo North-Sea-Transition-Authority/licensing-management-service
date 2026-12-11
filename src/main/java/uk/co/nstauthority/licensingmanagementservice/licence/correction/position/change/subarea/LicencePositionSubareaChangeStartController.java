@@ -20,7 +20,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.LicenceBlockFeatureUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.spatial.LicencePositionSpatialService;
@@ -36,20 +36,20 @@ public class LicencePositionSubareaChangeStartController {
   private static final String PAGE_TITLE = "Subarea change";
 
   private final LicencePositionSpatialService licencePositionSpatialService;
-  private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final SubareaChangeService subareaChangeService;
   private final SubareaChangeStartFormValidator subareaChangeStartFormValidator;
+  private final CorrectionPositionService correctionPositionService;
 
   public LicencePositionSubareaChangeStartController(
       LicencePositionSpatialService licencePositionSpatialService,
-      CorrectionStagedPayloadService correctionStagedPayloadService,
       SubareaChangeService subareaChangeService,
-      SubareaChangeStartFormValidator subareaChangeStartFormValidator
+      SubareaChangeStartFormValidator subareaChangeStartFormValidator,
+      CorrectionPositionService correctionPositionService
   ) {
     this.licencePositionSpatialService = licencePositionSpatialService;
-    this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.subareaChangeService = subareaChangeService;
     this.subareaChangeStartFormValidator = subareaChangeStartFormValidator;
+    this.correctionPositionService = correctionPositionService;
   }
 
   @GetMapping("/position/{licencePositionId}/subarea-change")
@@ -71,9 +71,10 @@ public class LicencePositionSubareaChangeStartController {
       BindingResult bindingResult
   ) {
     var blockFeatures = getBlockFeatures(correctionPosition);
-    var featureIdsAlreadyOperatedOn = correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(correctionPosition);
-
-    if (subareaChangeStartFormValidator.hasErrors(form, bindingResult, blockFeatures, featureIdsAlreadyOperatedOn)) {
+    var positionIdForValidation = correctionPositionService.isLivePosition(correctionPosition)
+        ? correctionPosition.positionId()
+        : null;
+    if (subareaChangeStartFormValidator.hasErrors(positionIdForValidation, form, bindingResult, blockFeatures)) {
       return getSubareaChangeModelAndView(
           correctionPosition.correction(),
           form,

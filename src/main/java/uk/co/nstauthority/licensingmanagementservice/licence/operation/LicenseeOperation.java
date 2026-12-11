@@ -21,6 +21,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicenseeChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 public record LicenseeOperation(
     UUID id,
@@ -86,6 +87,11 @@ public record LicenseeOperation(
   @Override
   public OperationRoutes getOperationUrls() {
     return OperationRoutes.changeForm(AddPositionChangeType.LICENSEE);
+  }
+
+  @Override
+  public TransactionValidationScope transactionValidationScope() {
+    return TransactionValidationScope.GENERIC;
   }
 
   private static List<String> licenseeIdToNames(List<Integer> licenseeIds, Map<Integer, String> organisationNames) {

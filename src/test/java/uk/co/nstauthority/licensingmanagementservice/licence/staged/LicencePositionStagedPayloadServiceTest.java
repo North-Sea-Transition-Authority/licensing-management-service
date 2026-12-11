@@ -68,6 +68,16 @@ class LicencePositionStagedPayloadServiceTest {
   private ArgumentCaptor<LicencePositionStagedPayload> licencePositionStagedPayloadCaptor;
 
   @Test
+  void findByTargetLicencePositions() {
+    var payload = LicencePositionStagedPayloadTestUtil.newBuilder().build();
+    var position = LicencePositionTestUtil.newBuilder().build();
+    when(licencePositionStagedPayloadRepository.findByTargetLicencePositionIn(List.of(position)))
+        .thenReturn(List.of(payload));
+    assertThat(licencePositionStagedPayloadService.findByTargetLicencePositions(List.of(position)))
+        .isEqualTo(List.of(payload));
+  }
+
+  @Test
   void save() {
     when(licencePositionStagedPayloadRepository.save(POSITION_STAGED_PAYLOAD)).thenReturn(POSITION_STAGED_PAYLOAD);
 
@@ -696,6 +706,32 @@ class LicencePositionStagedPayloadServiceTest {
 
     verify(licencePositionStagedPayloadRepository, never()).save(any());
     verify(licencePositionStagedPayloadRepository, never()).delete(any());
+  }
+
+  @Test
+  void retrieveOperationsFromStagedPayloads_whenNoChanges_isEmpty() {
+    assertThat(LicencePositionStagedPayloadService.getAllOperationsFromStagedPayloads(List.of())).isEmpty();
+  }
+
+  @Test
+  void retrieveOperationsFromStagedPayloads_whenChanges_areFlattenedToList() {
+    var operation1 = LicenceOperation.newLicenseeOperation().build();
+    var operation2 = LicenceOperation.newAdministratorChange().withOperator(1).build();
+    var operation3 = LicenceOperation.newExplorationOperatorOperation().withOperator(2).build();
+    var changeOperation1 = LicencePositionChangeOperation.newLicencePositionUpdateOperation()
+        .withOperationId(UUID.randomUUID()).withOperation(operation1).build();
+    var changeOperation2 = LicencePositionChangeOperation.newLicencePositionUpdateOperation()
+        .withOperationId(UUID.randomUUID()).withOperation(operation2).build();
+    var changeOperation3 = LicencePositionChangeOperation.newLicencePositionUpdateOperation()
+        .withOperationId(UUID.randomUUID()).withOperation(operation3).build();
+    var changeType1 = LicencePositionChangeType.updateChangeOperations().withOperations(List.of(changeOperation1, changeOperation2)).build();
+    var changeType2 = LicencePositionChangeType.updateChangeOperations().withOperations(List.of(changeOperation3)).build();
+    var payload1 = CreateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of(changeType1)).build();
+    var payload2 = UpdateLicencePositionPayloadTestUtil.newBuilder().withChanges(List.of(changeType2)).build();
+    var stagedPayload1 = LicencePositionStagedPayloadTestUtil.newBuilder().withPayload(payload1).build();
+    var stagedPayload2 = LicencePositionStagedPayloadTestUtil.newBuilder().withPayload(payload2).build();
+    assertThat(LicencePositionStagedPayloadService.getAllOperationsFromStagedPayloads(List.of(stagedPayload1, stagedPayload2)))
+        .isEqualTo(List.of(operation1, operation2, operation3));
   }
 
   private static LicencePositionChange liveChangeWithOrder(int changeOrder) {

@@ -205,10 +205,10 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
             model().attribute("changeTypeOptions", Map.of(
                 "ADMINISTRATOR", "Licence administrator",
                 "PARTIAL_SURRENDER", "Partial surrender",
-                "SUBAREA", "Subarea change",
+                "SUBAREA", "Subarea",
                 "LICENSEE", "Licensee",
-                "SUBAREA_SET_EQUITY", "Subarea set equity change",
-                "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity change")),
+                "SUBAREA_SET_EQUITY", "Subarea set equity",
+                "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity")),
             model().attribute("subareaSetEquityChangeType", AddPositionChangeType.SUBAREA_SET_EQUITY.name()),
             model().attribute("subareaTransferEquityChangeType", AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name()),
             model().attribute("subareaOptions", SUBAREA_OPTIONS));
@@ -738,11 +738,11 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
                 Map.of(
                     "ADMINISTRATOR", "Licence administrator",
                     "PARTIAL_SURRENDER", "Partial surrender",
-                    "SUBAREA", "Subarea change",
+                    "SUBAREA", "Subarea",
                     "LICENSEE", "Licensee",
-                    "SUBAREA_SET_EQUITY", "Subarea set equity change",
-                    "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity change",
-                    "SUBAREA_END", "Subarea end change"
+                    "SUBAREA_SET_EQUITY", "Subarea set equity",
+                    "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity",
+                    "SUBAREA_END", "Subarea end"
                 )
             )
         );
@@ -814,11 +814,11 @@ class LicencePositionAddChangeControllerTest extends AbstractControllerTest {
                 Map.of(
                     "ADMINISTRATOR", "Licence administrator",
                     "PARTIAL_SURRENDER", "Partial surrender",
-                    "SUBAREA", "Subarea change",
+                    "SUBAREA", "Subarea",
                     "LICENSEE", "Licensee",
-                    "SUBAREA_SET_EQUITY", "Subarea set equity change",
-                    "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity change",
-                    "SUBAREA_END", "Subarea end change"
+                    "SUBAREA_SET_EQUITY", "Subarea set equity",
+                    "SUBAREA_TRANSFER_EQUITY", "Subarea transfer equity",
+                    "SUBAREA_END", "Subarea end"
                 )
             )
         );

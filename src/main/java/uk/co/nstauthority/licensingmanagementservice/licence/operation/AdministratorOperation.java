@@ -18,6 +18,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.AdministratorChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 public record AdministratorOperation(
     UUID id,
@@ -103,6 +104,11 @@ public record AdministratorOperation(
   @Override
   public OperationRoutes getOperationUrls() {
     return OperationRoutes.changeForm(AddPositionChangeType.ADMINISTRATOR);
+  }
+
+  @Override
+  public TransactionValidationScope transactionValidationScope() {
+    return TransactionValidationScope.GENERIC;
   }
 
   public static class Builder {

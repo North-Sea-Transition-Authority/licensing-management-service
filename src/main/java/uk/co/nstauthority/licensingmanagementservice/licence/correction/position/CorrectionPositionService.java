@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionService;
+import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
 
 @Service
 public class CorrectionPositionService {
@@ -59,4 +60,9 @@ public class CorrectionPositionService {
         .map(licencePosition -> new CorrectionPosition.Executed(licenceCorrection, licencePosition));
   }
 
+  public boolean isLivePosition(CorrectionPosition correctionPosition) {
+    return correctionStagedPayloadService.findPositionStagedPayload(correctionPosition)
+        .map(payload -> payload.getChangeType() != LicencePositionStagedPayloadChangeType.ADD_POSITION)
+        .orElse(true);
+  }
 }

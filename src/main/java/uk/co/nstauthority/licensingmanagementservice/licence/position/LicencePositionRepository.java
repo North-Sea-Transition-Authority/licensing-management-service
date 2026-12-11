@@ -27,6 +27,8 @@ public interface LicencePositionRepository extends JpaRepository<LicencePosition
 
   List<LicencePosition> findByLicenceTransactionIn(Collection<LicenceTransaction> licenceTransactions);
 
+  List<LicencePosition> findByLicenceTransaction(LicenceTransaction licenceTransaction);
+
   @Query("""
       SELECT MAX(lp.positionDateOrder)
       FROM licence_positions lp

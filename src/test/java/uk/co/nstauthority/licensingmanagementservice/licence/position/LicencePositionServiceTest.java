@@ -111,6 +111,14 @@ class LicencePositionServiceTest {
   }
 
   @Test
+  void findByLicenceTransaction() {
+    var transaction = LicenceTransactionTestUtil.newBuilder().build();
+    var position = LicencePositionTestUtil.newBuilder().build();
+    when(licencePositionRepository.findByLicenceTransaction(transaction)).thenReturn(List.of(position));
+    assertThat(licencePositionService.findByLicenceTransaction(transaction)).isEqualTo(List.of(position));
+  }
+
+  @Test
   void getExecutedChronologicalLicencePositions() {
     var executedPosition = LicencePositionTestUtil.newBuilder()
         .withLicence(LICENCE)

@@ -15,6 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionStateTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ExplorationOperatorChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class ExplorationOperatorOperationTest {
   @Test
@@ -227,5 +228,11 @@ class ExplorationOperatorOperationTest {
     var explorationOperatorOperation = LicenceOperation.newExplorationOperatorOperation().withOperator(2).build();
     assertThat(explorationOperatorOperation.changeActionHandlerType())
         .isEqualTo(ExplorationOperatorChangeActionHandler.class);
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var explorationOperatorOperation = LicenceOperation.newExplorationOperatorOperation().withOperator(2).build();
+    assertThat(explorationOperatorOperation.transactionValidationScope()).isEqualTo(TransactionValidationScope.GENERIC);
   }
 }

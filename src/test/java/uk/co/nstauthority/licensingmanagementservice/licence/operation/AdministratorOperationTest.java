@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.validation.PositionValidationContextTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionStateTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class AdministratorOperationTest {
 
@@ -72,5 +73,14 @@ class AdministratorOperationTest {
     var result = operation.organisationUnitIds();
 
     assertThat(result).containsExactly(100);
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var operation = LicenceOperation.newAdministratorChange().withOperator(100).build();
+
+    var result = operation.transactionValidationScope();
+
+    assertThat(result).isEqualTo(TransactionValidationScope.GENERIC);
   }
 }

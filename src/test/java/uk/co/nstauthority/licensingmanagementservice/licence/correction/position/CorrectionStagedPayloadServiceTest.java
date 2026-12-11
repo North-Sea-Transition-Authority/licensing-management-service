@@ -15,7 +15,6 @@ import java.time.Month;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
@@ -1148,60 +1147,6 @@ class CorrectionStagedPayloadServiceTest {
     assertThat(result).isEqualTo(POSITION_DATE);
   }
 
-  @Test
-  void blockFeatureIdsAlreadyOperatedOn_whenExecutedPosition_collectsFeatureIdsFromLiveAndStagedChanges() {
-    var liveFeatureId = UUID.randomUUID();
-    var liveChange = LicencePositionChangeTestUtil.newBuilder()
-        .withLicencePosition(LICENCE_POSITION)
-        .withChangeOrder(1)
-        .withOperations(List.of(new SubareaOperation(liveFeatureId, List.of(), List.of())))
-        .build();
-    var stagedFeatureId = UUID.randomUUID();
-    var updateStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withChangeType(LicencePositionStagedPayloadChangeType.UPDATE_POSITION)
-        .withTargetLicencePosition(LICENCE_POSITION)
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(AddChange.buildOperationsChange(
-                List.of(new SubareaOperation(stagedFeatureId, List.of(), List.of())), 2)))
-            .build())
-        .build();
-
-    when(licencePositionStagedPayloadRepository.findByLicenceCorrectionAndTargetLicencePositionAndChangeType(
-        LICENCE_CORRECTION, LICENCE_POSITION, LicencePositionStagedPayloadChangeType.UPDATE_POSITION))
-        .thenReturn(Optional.of(updateStagedPayload));
-    when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
-        .thenReturn(List.of(liveChange));
-
-    var result = correctionStagedPayloadService
-        .blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(LICENCE_CORRECTION, LICENCE_POSITION));
-
-    assertThat(result).containsExactlyInAnyOrder(liveFeatureId, stagedFeatureId);
-  }
-
-  @Test
-  void blockFeatureIdsAlreadyOperatedOn_whenStagedPositionAndChangeIdExcluded_omitsThatChangesFeatureIds() {
-    var excludedChange = AddChange.buildOperationsChange(
-        List.of(new SubareaOperation(UUID.randomUUID(), List.of(), List.of())), 1);
-    var retainedFeatureId = UUID.randomUUID();
-    var retainedChange = AddChange.buildOperationsChange(
-        List.of(new SubareaOperation(retainedFeatureId, List.of(), List.of())), 2);
-    var addStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withLicenceCorrection(LICENCE_CORRECTION)
-        .withPayload(CreateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(excludedChange, retainedChange))
-            .build())
-        .build();
-
-    when(licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForAddedPosition(
-        addStagedPayload, excludedChange.changeId()))
-        .thenReturn(Set.of(retainedFeatureId));
-
-    var result = correctionStagedPayloadService
-        .blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Staged(addStagedPayload), excludedChange.changeId());
-
-    assertThat(result).containsExactly(retainedFeatureId);
-  }
-
   private LicencePositionStagedPayload addedStagedPayloadForPosition(UUID licencePositionId) {
     return LicencePositionStagedPayloadTestUtil.newBuilder()
         .withChangeType(LicencePositionStagedPayloadChangeType.ADD_POSITION)
@@ -1496,57 +1441,6 @@ class CorrectionStagedPayloadServiceTest {
     assertThat(result).containsExactly(
         new PositionChange(liveChange.getId().toString(), 1, null, List.of(liveOperation)),
         new PositionChange(stagedChange.changeId(), 2, LicencePositionChangeType.ADD_CHANGE, List.of(stagedOperation)));
-  }
-
-  @Test
-  void blockFeatureIdsAlreadyOperatedOnForExecutedPosition_collectsFeatureIdsFromLiveAndStagedChanges() {
-    var liveFeatureId = UUID.randomUUID();
-    var liveChange = LicencePositionChangeTestUtil.newBuilder()
-        .withLicencePosition(LICENCE_POSITION)
-        .withChangeOrder(1)
-        .withOperations(List.of(new SubareaOperation(liveFeatureId, List.of(), List.of())))
-        .build();
-
-    var stagedFeatureId = UUID.randomUUID();
-    var updateStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(AddChange.buildOperationsChange(List.of(new SubareaOperation(stagedFeatureId, List.of(), List.of())), 2)))
-            .build())
-        .build();
-
-    when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
-        .thenReturn(List.of(liveChange));
-
-    var result = correctionStagedPayloadService
-        .blockFeatureIdsAlreadyOperatedOnForExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION, updateStagedPayload);
-
-    assertThat(result).containsExactlyInAnyOrder(liveFeatureId, stagedFeatureId);
-  }
-
-  @Test
-  void blockFeatureIdsAlreadyOperatedOnForExecutedPosition_whenChangeStagedForRemoval_excludesItsFeatureIds() {
-    var liveFeatureId = UUID.randomUUID();
-    var liveChange = LicencePositionChangeTestUtil.newBuilder()
-        .withLicencePosition(LICENCE_POSITION)
-        .withChangeOrder(1)
-        .withOperations(List.of(new SubareaOperation(liveFeatureId, List.of(), List.of())))
-        .build();
-
-    var removalStagedPayload = LicencePositionStagedPayloadTestUtil.newBuilder()
-        .withPayload(UpdateLicencePositionPayloadTestUtil.newBuilder()
-            .withChanges(List.of(LicencePositionChangeType.removeChange()
-                .withChangeId(liveChange.getId().toString())
-                .build()))
-            .build())
-        .build();
-
-    when(licencePositionChangeService.findByLicencePositionId(LICENCE_POSITION.getId()))
-        .thenReturn(List.of(liveChange));
-
-    var result = correctionStagedPayloadService
-        .blockFeatureIdsAlreadyOperatedOnForExecutedPosition(LICENCE_CORRECTION, LICENCE_POSITION, removalStagedPayload);
-
-    assertThat(result).isEmpty();
   }
 
   @Test

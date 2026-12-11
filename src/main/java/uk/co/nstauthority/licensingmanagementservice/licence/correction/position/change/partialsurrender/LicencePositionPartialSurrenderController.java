@@ -31,6 +31,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPositionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionStagedPayloadService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.LicencePositionAddChangeController;
@@ -62,17 +63,20 @@ public class LicencePositionPartialSurrenderController {
   private final CorrectionStagedPayloadService correctionStagedPayloadService;
   private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
   private final LicencePositionSpatialService licencePositionSpatialService;
+  private final CorrectionPositionService correctionPositionService;
 
   LicencePositionPartialSurrenderController(
       PartialSurrenderDetailsFormValidator partialSurrenderDetailsFormValidator,
       CorrectionStagedPayloadService correctionStagedPayloadService,
       PartialSurrenderCorrectionService partialSurrenderCorrectionService,
-      LicencePositionSpatialService licencePositionSpatialService
+      LicencePositionSpatialService licencePositionSpatialService,
+      CorrectionPositionService correctionPositionService
   ) {
     this.partialSurrenderDetailsFormValidator = partialSurrenderDetailsFormValidator;
     this.correctionStagedPayloadService = correctionStagedPayloadService;
     this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
     this.licencePositionSpatialService = licencePositionSpatialService;
+    this.correctionPositionService = correctionPositionService;
   }
 
   @GetMapping("/position/{licencePositionId}/partial-surrender/surrender-details")
@@ -109,10 +113,17 @@ public class LicencePositionPartialSurrenderController {
     var blockFeatures = licencePositionSpatialService
         .getBlockFeaturesGoingIntoChange(correction, correctionPosition.positionId(), stagedChangeId);
     var existing = partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload).orElse(null);
-    var featureIdsAlreadyOperatedOn =
-        correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(correctionPosition, stagedChangeId);
+    var positionIdForValidation = correctionPositionService.isLivePosition(correctionPosition)
+        ? correctionPosition.positionId()
+        : null;
 
-    if (partialSurrenderDetailsFormValidator.hasErrors(form, bindingResult, blockFeatures, featureIdsAlreadyOperatedOn)) {
+    if (partialSurrenderDetailsFormValidator.hasErrors(
+        form,
+        bindingResult,
+        blockFeatures,
+        positionIdForValidation,
+        null)
+    ) {
       return surrenderDetailsModelAndView(
           correction,
           form,
@@ -214,14 +225,14 @@ public class LicencePositionPartialSurrenderController {
         .orElse(null);
     var stagedSurrender = partialSurrenderCorrectionService.getCommittedPartialSurrender(positionStagedPayload)
         .orElse(null);
-    var featureIdsAlreadyOperatedOn = correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
-        correction,
-        licencePosition,
-        positionStagedPayload,
-        changeId
-    );
 
-    if (partialSurrenderDetailsFormValidator.hasErrors(form, bindingResult, blockFeatures, featureIdsAlreadyOperatedOn)) {
+    if (partialSurrenderDetailsFormValidator.hasErrors(
+        form,
+        bindingResult,
+        blockFeatures,
+        licencePosition.getId(),
+        change.getId())
+    ) {
       var backLinkUrl = getBackLinkUrl(positionStagedPayload, stagedSurrender,
           correctingChangeTaskListUrl(correction, licencePosition, change));
 

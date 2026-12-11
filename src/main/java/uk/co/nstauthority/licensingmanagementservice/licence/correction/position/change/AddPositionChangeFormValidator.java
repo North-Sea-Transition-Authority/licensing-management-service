@@ -5,17 +5,20 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import org.springframework.validation.ValidationUtils;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.ExplorationOperatorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenseeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.StorageOperatorOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.LicenceTransaction;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.LicenceTransactionService;
 
 @Component
 public class AddPositionChangeFormValidator {
@@ -24,15 +27,12 @@ public class AddPositionChangeFormValidator {
   private static final String SUBAREA_FIELD = "subarea";
   private static final String TRANSFER_EQUITY_SUBAREA_FIELD = "transferEquitySubarea";
 
-  private final LicencePositionChangeService licencePositionChangeService;
-  private final PartialSurrenderCorrectionService partialSurrenderCorrectionService;
+  private final LicenceTransactionService licenceTransactionService;
 
   public AddPositionChangeFormValidator(
-      LicencePositionChangeService licencePositionChangeService,
-      PartialSurrenderCorrectionService partialSurrenderCorrectionService
+      LicenceTransactionService licenceTransactionService
   ) {
-    this.licencePositionChangeService = licencePositionChangeService;
-    this.partialSurrenderCorrectionService = partialSurrenderCorrectionService;
+    this.licenceTransactionService = licenceTransactionService;
   }
 
   public boolean hasErrors(
@@ -51,22 +51,26 @@ public class AddPositionChangeFormValidator {
     }
 
     var selected = parseChangeType(form.getChangeType());
+    var subarea = form.getSubarea();
 
     if (selected == null
         || !selected.isAvailableForCorrection(correction.getLicence().getType())
         || (AddPositionChangeType.SUBAREA_END == selected && !hasRelinquishedSubareas)) {
       errors.rejectValue(CHANGE_TYPE_FIELD, "changeType.invalid", "Select the type of change to add");
-    } else if (changeAlreadyExists(selected, positionStagedPayload)) {
-      errors.rejectValue(CHANGE_TYPE_FIELD, "changeType.exists",
-          "%s has already been added to this position".formatted(selected.getDisplayName()));
     } else if (AddPositionChangeType.SUBAREA_SET_EQUITY == selected
-        && (StringUtils.isBlank(form.getSubarea()) || !subareaKeys.contains(form.getSubarea()))) {
+        && (StringUtils.isBlank(subarea) || !subareaKeys.contains(subarea))) {
       errors.rejectValue(SUBAREA_FIELD, "subarea.invalid", "Select the subarea to set equity for");
     } else if (AddPositionChangeType.SUBAREA_TRANSFER_EQUITY == selected
         && (StringUtils.isBlank(form.getTransferEquitySubarea())
         || !subareaKeys.contains(form.getTransferEquitySubarea()))) {
       errors.rejectValue(TRANSFER_EQUITY_SUBAREA_FIELD, "transferEquitySubarea.invalid",
           "Select the subarea to transfer equity for");
+    } else if (changeOnTransactionAlreadyExists(selected, positionStagedPayload)) {
+      errors.rejectValue(CHANGE_TYPE_FIELD, "changeType.exists",
+          "%s change already exists on this transaction".formatted(selected.getDisplayName()));
+    } else if (changeOnSubareaOnTransactionAlreadyExists(selected, positionStagedPayload, subarea)) {
+      errors.rejectValue(SUBAREA_FIELD, "subarea.exists",
+          "%s change already exists for this subarea on this transaction".formatted(selected.getDisplayName()));
     }
 
     return errors.hasErrors();
@@ -80,23 +84,56 @@ public class AddPositionChangeFormValidator {
     }
   }
 
-  private boolean changeAlreadyExists(AddPositionChangeType selected, LicencePositionStagedPayload positionStagedPayload) {
-    var livePositionId = positionStagedPayload.getTargetLicencePosition() != null
-        ? positionStagedPayload.getTargetLicencePosition().getId()
+  private boolean changeOnTransactionAlreadyExists(
+      AddPositionChangeType selected,
+      LicencePositionStagedPayload positionStagedPayload
+  ) {
+    LicenceTransaction transaction = positionStagedPayload.getTargetLicencePosition() != null
+        ? positionStagedPayload.getTargetLicencePosition().getLicenceTransaction()
+        : null;
+    LicenceType licenceType = positionStagedPayload.getTargetLicencePosition() != null
+        ? positionStagedPayload.getTargetLicencePosition().getLicence().getType()
         : null;
     return switch (selected) {
       case ADMINISTRATOR ->
-          licencePositionChangeService.changeExists(livePositionId, AdministratorOperation.class);
-      case SET_EQUITY -> licencePositionChangeService.changeExists(livePositionId, SetEquityOperation.class);
-      case TRANSFER_EQUITY -> licencePositionChangeService.changeExists(livePositionId, TransferEquityOperation.class);
+          licenceTransactionService.changeExistsOnTransaction(transaction, AdministratorOperation.class);
+      case LICENSEE ->
+          licenceTransactionService.changeExistsOnTransaction(transaction, LicenseeOperation.class);
+      case STORAGE_OPERATOR ->
+          licenceTransactionService.changeExistsOnTransaction(transaction, StorageOperatorOperation.class);
+      case EXPLORATION_OPERATOR ->
+          licenceTransactionService.changeExistsOnTransaction(transaction, ExplorationOperatorOperation.class);
+      case SET_EQUITY ->
+          licenceTransactionService.changeExistsOnTransaction(transaction, SetEquityOperation.class);
+      case TRANSFER_EQUITY ->
+          licenceTransactionService.changeExistsOnTransaction(transaction, TransferEquityOperation.class);
       case PARTIAL_SURRENDER ->
-          licencePositionChangeService.changeExists(livePositionId, PartialSurrenderOperation.class)
-              || partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload);
-      case SUBAREA, SUBAREA_SET_EQUITY, SUBAREA_TRANSFER_EQUITY, SUBAREA_END, SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST,
-           FIELD_OPERATOR, FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA, PRODUCING_AND_PRE_PRODUCING_AREA -> false;
-      case STORAGE_OPERATOR -> licencePositionChangeService.changeExists(livePositionId, StorageOperatorOperation.class);
-      case EXPLORATION_OPERATOR -> licencePositionChangeService.changeExists(livePositionId, ExplorationOperatorOperation.class);
-      case LICENSEE -> licencePositionChangeService.changeExists(livePositionId, LicenseeOperation.class);
+          LicenceType.CARBON_STORAGE.equals(licenceType) && licenceTransactionService.changeExistsOnTransaction(
+              transaction,
+              PartialSurrenderOperation.class);
+      //Validated elsewhere
+      case SUBAREA_SET_EQUITY, SUBAREA, SUBAREA_END, SUBAREA_TRANSFER_EQUITY -> false;
+      //Operation not implemented yet
+      case PRODUCING_AND_PRE_PRODUCING_AREA, SUBAREA_OPERATOR, SUBAREA_BENEFICIAL_INTEREST,
+           FIELD_OPERATOR, FIELD_BENEFICIAL_INTEREST, BLOCK_SUBAREA -> false;
     };
+  }
+
+  private boolean changeOnSubareaOnTransactionAlreadyExists(
+      AddPositionChangeType selected,
+      LicencePositionStagedPayload positionStagedPayload,
+      String selectedSubarea
+  ) {
+    LicenceTransaction transaction = positionStagedPayload.getTargetLicencePosition() != null
+        ? positionStagedPayload.getTargetLicencePosition().getLicenceTransaction()
+        : null;
+    if (selected.equals(AddPositionChangeType.SUBAREA_SET_EQUITY)) {
+      return licenceTransactionService
+          .changeExistsOnSubareaOnTransaction(selectedSubarea, transaction, SubareaSetEquityOperation.class);
+    } else if (selected.equals(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY)) {
+      return licenceTransactionService
+          .changeExistsOnSubareaOnTransaction(selectedSubarea, transaction, SubareaTransferEquityOperation.class);
+    }
+    return false;
   }
 }

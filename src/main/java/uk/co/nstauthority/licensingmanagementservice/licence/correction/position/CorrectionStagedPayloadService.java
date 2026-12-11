@@ -620,43 +620,6 @@ public class CorrectionStagedPayloadService {
         .orElse(false);
   }
 
-  public Set<UUID> blockFeatureIdsAlreadyOperatedOn(CorrectionPosition correctionPosition) {
-    return blockFeatureIdsAlreadyOperatedOn(correctionPosition, null);
-  }
-
-  public Set<UUID> blockFeatureIdsAlreadyOperatedOn(
-      CorrectionPosition correctionPosition,
-      @Nullable String changeIdToExclude
-  ) {
-    return switch (correctionPosition) {
-      case CorrectionPosition.Executed(var licenceCorrection, var licencePosition) ->
-          blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
-              licenceCorrection,
-              licencePosition,
-              findUpdatePositionStagedPayload(licenceCorrection, licencePosition).orElse(null),
-              changeIdToExclude
-          );
-      case CorrectionPosition.Staged(var licencePositionStagedPayload) ->
-          licencePositionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForAddedPosition(
-              licencePositionStagedPayload,
-              changeIdToExclude
-          );
-    };
-  }
-
-  public Set<UUID> blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
-      LicenceCorrection licenceCorrection,
-      LicencePosition licencePosition,
-      @Nullable LicencePositionStagedPayload updateStagedPayload
-  ) {
-    return blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
-        licenceCorrection,
-        licencePosition,
-        updateStagedPayload,
-        null
-    );
-  }
-
   public Set<UUID> blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
       LicenceCorrection licenceCorrection,
       LicencePosition licencePosition,

@@ -28,6 +28,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.PartialSurrenderChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummaryTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class PartialSurrenderOperationTest {
 
@@ -439,6 +440,23 @@ class PartialSurrenderOperationTest {
     );
 
     assertThat(details.croppedSubareaFeatureIds()).containsExactly(CROPPED_SUBAREA.featureId());
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var details = surrenderDetails(BlockSurrenderType.PARTIAL_SURRENDER).withSubareas(
+        Map.of(SECOND_FEATURE_ID, List.of(
+            SubareaSurrenderOutcome.relinquished(FIRST_SUBAREA),
+            SubareaSurrenderOutcome.cropped(SECOND_SUBAREA, CROPPED_SUBAREA),
+            SubareaSurrenderOutcome.kept(UNSCRIBED_SUBAREA)))
+    );
+
+    var operation = LicenceOperation.newPartialSurrenderOperation()
+        .withSurrenderedFeatureIds(List.of(FIRST_FEATURE_ID))
+        .withSurrenderDetails(Map.of(FIRST_FEATURE_ID, details))
+        .build();
+
+    assertThat(operation.transactionValidationScope()).isEqualTo(TransactionValidationScope.PER_BLOCK);
   }
 
   @Test

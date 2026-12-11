@@ -308,15 +308,16 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
   void submitForPosition_whenInvalid_rendersFormAndCommitsNothing() throws Exception {
     var correction = givenCorrectionAllocatedToUser();
     var licencePosition = executedPosition();
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
+    givenCorrectionPosition(correctionPosition);
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, null);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
-    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), null)).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionPositionService.isLivePosition(correctionPosition)).thenReturn(true);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null)))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -338,8 +339,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
   void submitForPosition_whenInvalidAndSurrenderAlreadyCommitted_linksBackToTaskList() throws Exception {
     var correction = givenCorrectionAllocatedToUser();
     var licencePosition = executedPosition();
+    var correctionPosition = new CorrectionPosition.Executed(correction, licencePosition);
     when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
-    givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
+    givenCorrectionPosition(correctionPosition);
     var staged = LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(BLOCK_30_1A.getId()))
         .build();
@@ -348,9 +350,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenBlockFeaturesForExecutedPosition(correction, licencePosition, BLOCK_FEATURES, stagedChangeId);
     when(correctionStagedPayloadService.getEffectivePositionDate(new CorrectionPosition.Executed(correction, licencePosition)))
         .thenReturn(POSITION_DATE);
-    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), stagedChangeId)).thenReturn(ALREADY_OPERATED_ON);
+    when(correctionPositionService.isLivePosition(correctionPosition)).thenReturn(true);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null)))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -372,9 +374,8 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     when(partialSurrenderCorrectionService.commitPartialSurrender(eq(new CorrectionPosition.Executed(correction, licencePosition)), any(PartialSurrenderOperation.class)))
         .thenReturn(updatePositionStagedPayload(correction, licencePosition));
-    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOn(new CorrectionPosition.Executed(correction, licencePosition), null)).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_1A.getId())));
@@ -637,7 +638,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON)))
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(LIVE_CHANGE.getId())))
         .thenReturn(true);
 
     mockMvc.perform(post(ReverseRouter.route(on(LicencePositionPartialSurrenderController.class)
@@ -674,7 +675,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_2.getId())));
@@ -715,7 +716,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_2.getId())));
@@ -778,7 +779,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_1A.getId())));
@@ -822,7 +823,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_1A.getId())));
@@ -861,7 +862,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_1A.getId())));
@@ -902,7 +903,7 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         LIVE_CHANGE_ID
     )).thenReturn(ALREADY_OPERATED_ON);
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_2.getId())));
@@ -931,14 +932,9 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
     givenBlockFeaturesForCorrectingChange(correction, licencePosition, BLOCK_FEATURES);
     givenNoUpdatePositionStagedPayload(correction, licencePosition);
     givenLiveSurrender(live);
-    when(correctionStagedPayloadService.blockFeatureIdsAlreadyOperatedOnForExecutedPosition(
-        correction,
-        licencePosition,
-        null,
-        LIVE_CHANGE_ID
-    )).thenReturn(ALREADY_OPERATED_ON);
+
     when(validator.hasErrors(any(PartialSurrenderDetailsForm.class), any(BindingResult.class),
-        eq(BLOCK_FEATURES), eq(ALREADY_OPERATED_ON))).thenReturn(false);
+        eq(BLOCK_FEATURES), eq(licencePosition.getId()), eq(null))).thenReturn(false);
 
     var form = new PartialSurrenderDetailsForm();
     form.setFeatureIds(new LinkedHashSet<>(List.of(BLOCK_30_1A.getId(), BLOCK_30_2.getId())));
@@ -950,8 +946,6 @@ class LicencePositionPartialSurrenderControllerTest extends AbstractControllerTe
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(correctingChangeTaskListUrl()));
 
-    verify(correctionStagedPayloadService)
-        .blockFeatureIdsAlreadyOperatedOnForExecutedPosition(correction, licencePosition, null, LIVE_CHANGE_ID);
     verify(partialSurrenderCorrectionService).correctExistingPartialSurrender(
         eq(correction), eq(licencePosition), eq(LIVE_CHANGE_ID), any(PartialSurrenderOperation.class));
   }

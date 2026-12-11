@@ -30,6 +30,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaTransferEquityChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.TransferEquityChangeHoldingView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -179,6 +180,11 @@ public record SubareaTransferEquityOperation(
           Map.of(SubareaOptionArgumentResolver.SUBAREA_KEY, subareaKey)
       );
     };
+  }
+
+  @Override
+  public TransactionValidationScope transactionValidationScope() {
+    return TransactionValidationScope.PER_SUBAREA;
   }
 
   private BigDecimal availableEquity(Map<Integer, BigDecimal> equityByOrganisationId) {

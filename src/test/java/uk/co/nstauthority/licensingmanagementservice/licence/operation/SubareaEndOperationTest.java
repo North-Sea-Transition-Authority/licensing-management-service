@@ -19,6 +19,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.SubareaEndChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummaryTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class SubareaEndOperationTest {
 
@@ -78,6 +79,15 @@ class SubareaEndOperationTest {
     var result = operation.validate(PositionValidationContextTestUtil.newBuilder().build());
 
     assertThat(result).isNull();
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var operation = new SubareaEndOperation(BLOCK_FEATURE_ID, FIRST_SUBAREA);
+
+    var result = operation.transactionValidationScope();
+
+    assertThat(result).isEqualTo(TransactionValidationScope.PER_SUBAREA);
   }
 
   @Test

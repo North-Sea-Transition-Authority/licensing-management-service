@@ -36,6 +36,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureSummary;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.feature.FeatureTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.LicencePositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 class SubareaTransferEquityOperationTest {
@@ -186,6 +187,12 @@ class SubareaTransferEquityOperationTest {
 
     assertThat(result).isEqualTo(ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
         .renderSummaryForPosition(target.correctionPosition(), subareaOption)));
+  }
+
+  @Test
+  void transactionValidationScope() {
+    assertThat(operation(BigDecimal.ONE, null).transactionValidationScope())
+        .isEqualTo(TransactionValidationScope.PER_SUBAREA);
   }
 
   private static SubareaTransferEquityOperation operation(BigDecimal equity, Boolean retainBeneficialInterest) {

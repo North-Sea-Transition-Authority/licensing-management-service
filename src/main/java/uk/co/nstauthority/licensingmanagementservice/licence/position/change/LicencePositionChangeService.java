@@ -81,6 +81,13 @@ public class LicencePositionChangeService {
     return licencePositionChange;
   }
 
+  public static List<LicenceOperation> getAllOperationsFromChanges(Collection<LicencePositionChange> positionChanges) {
+    return positionChanges.stream()
+        .filter(change -> change.getOperations() != null)
+        .flatMap(change -> change.getOperations().stream())
+        .toList();
+  }
+
   private LicencePositionChange newLicencePositionChange(
       UUID licencePositionChangeId,
       LicencePosition licencePosition,

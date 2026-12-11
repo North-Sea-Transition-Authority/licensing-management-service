@@ -181,4 +181,21 @@ class LicencePositionChangeServiceTest {
             .withStatus(LicencePositionChangeStatus.CONSENTED)
             .build());
   }
+
+  @Test
+  void getAllOperationsFromChanges_whenNoChanges_isEmpty() {
+    assertThat(LicencePositionChangeService.getAllOperationsFromChanges(List.of())).isEmpty();
+  }
+
+  @Test
+  void getAllOperationsFromChanges_whenChanges_areFlattenedToList() {
+    var operation1 = LicenceOperation.newLicenseeOperation().build();
+    var operation2 = LicenceOperation.newAdministratorChange().withOperator(1).build();
+    var operation3 = LicenceOperation.newExplorationOperatorOperation().withOperator(2).build();
+
+    var positionChange1 = LicencePositionChangeTestUtil.newBuilder().withOperations(List.of(operation1, operation2)).build();
+    var positionChange2 = LicencePositionChangeTestUtil.newBuilder().withOperations(List.of(operation3)).build();
+    assertThat(LicencePositionChangeService.getAllOperationsFromChanges(List.of(positionChange1, positionChange2)))
+        .isEqualTo(List.of(operation1, operation2, operation3));
+  }
 }

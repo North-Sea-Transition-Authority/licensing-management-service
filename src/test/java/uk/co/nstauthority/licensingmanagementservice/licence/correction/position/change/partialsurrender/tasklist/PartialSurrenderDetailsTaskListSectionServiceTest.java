@@ -32,6 +32,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePosit
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.changetypes.AddChange;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.LicenceTransactionService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListLabel;
@@ -55,6 +56,9 @@ class PartialSurrenderDetailsTaskListSectionServiceTest {
   private static final Feature OTHER_BLOCK = FeatureTestUtil.builder().build();
 
   @Mock
+  private LicenceTransactionService licenceTransactionService;
+
+  @Mock
   private PartialSurrenderCorrectionService partialSurrenderCorrectionService;
 
   @Mock
@@ -65,7 +69,7 @@ class PartialSurrenderDetailsTaskListSectionServiceTest {
   @BeforeEach
   void setUp() {
     partialSurrenderDetailsTaskListSectionService = new PartialSurrenderDetailsTaskListSectionService(
-        partialSurrenderCorrectionService, new PartialSurrenderDetailsFormValidator(), licencePositionSpatialService);
+        partialSurrenderCorrectionService, new PartialSurrenderDetailsFormValidator(licenceTransactionService), licencePositionSpatialService);
   }
 
   @Test

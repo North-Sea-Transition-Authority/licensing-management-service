@@ -9,6 +9,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 /**
  * An operation that is shown on a position as a change view.
@@ -59,4 +60,9 @@ public non-sealed interface VisibleLicenceOperation extends LicenceOperation {
   @JsonIgnore
   OperationRoutes getOperationUrls();
 
+  /**
+   * The type of transaction validation an operation undergoes, whether that is generic to a transaction,
+   * per block on a transaction or per subarea on a transaction.
+   */
+  TransactionValidationScope transactionValidationScope();
 }

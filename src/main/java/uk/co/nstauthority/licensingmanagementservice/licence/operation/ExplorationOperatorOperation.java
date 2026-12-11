@@ -18,6 +18,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ExplorationOperatorChangeView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.LicencePositionChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 /** Operation related to exploration operators on a carbon storage licence.
  *  @param operatorId id of the exploration operator, is null when a storage operator joins the licence
@@ -100,6 +101,10 @@ public record ExplorationOperatorOperation(
     return OperationRoutes.changeForm(AddPositionChangeType.EXPLORATION_OPERATOR);
   }
 
+  @Override
+  public TransactionValidationScope transactionValidationScope() {
+    return TransactionValidationScope.GENERIC;
+  }
 
   @Override
   public Class<? extends ChangeActionHandler> changeActionHandlerType() {

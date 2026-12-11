@@ -29,6 +29,8 @@ public record SubareaDetails(
     String shortName
 ) {
 
+  private static final String KEY_SEPARATOR = ":";
+
   public String displayName() {
     if (StringUtils.isBlank(name)) {
       return "Subarea %s".formatted(shortName);
@@ -40,9 +42,17 @@ public record SubareaDetails(
     return StringUtils.isBlank(name) ? shortName : "%s (%s)".formatted(name, shortName);
   }
 
+  public String reference() {
+    return featureId != null ? featureId.toString() : shortName;
+  }
+
   public String keyForBlockFeatureId(UUID blockFeatureId) {
     var subareaReference = featureId != null ? featureId.toString() : shortName;
-    return blockFeatureId + ":" + subareaReference;
+    return blockFeatureId + KEY_SEPARATOR + subareaReference;
+  }
+
+  public static String referenceFromKey(String key) {
+    return key.substring(key.indexOf(KEY_SEPARATOR) + 1);
   }
 
   public String labelForBlockName(@Nullable String blockName) {

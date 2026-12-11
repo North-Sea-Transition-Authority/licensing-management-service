@@ -15,6 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionStateTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.ChangeViewUrls;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.change.StorageOperatorChangeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.TransactionValidationScope;
 
 class StorageOperatorOperationTest {
 
@@ -137,5 +138,14 @@ class StorageOperatorOperationTest {
         context,
         urls
     )).isEqualTo(expectedChangeView);
+  }
+
+  @Test
+  void transactionValidationScope() {
+    var operation = LicenceOperation.newStorageOperatorOperation().withOperator(100).build();
+
+    var result = operation.transactionValidationScope();
+
+    assertThat(result).isEqualTo(TransactionValidationScope.GENERIC);
   }
 }

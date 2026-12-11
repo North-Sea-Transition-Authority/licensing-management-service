@@ -22,16 +22,18 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.partialsurrender.PartialSurrenderCorrectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.ExplorationOperatorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenseeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.StorageOperatorOperation;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayloadTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.transaction.LicenceTransactionService;
 import uk.co.nstauthority.licensingmanagementservice.validation.ValidatorTestingUtil;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,10 +45,7 @@ class AddPositionChangeFormValidatorTest {
   private static final boolean HAS_RELINQUISHED_SUBAREAS = true;
 
   @Mock
-  private LicencePositionChangeService licencePositionChangeService;
-
-  @Mock
-  private PartialSurrenderCorrectionService partialSurrenderCorrectionService;
+  private LicenceTransactionService licenceTransactionService;
 
   @InjectMocks
   private AddPositionChangeFormValidator addPositionChangeFormValidator;
@@ -121,9 +120,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenSetEquityAlreadyExistsForPosition_thenErrorWithMessage() {
+  void hasErrors_whenSetEquityAlreadyExistsOnTransaction_thenErrorWithMessage() {
     form.setChangeType(AddPositionChangeType.SET_EQUITY.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), SetEquityOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        SetEquityOperation.class)
+    )
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -138,13 +140,16 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Set equity has already been added to this position")));
+            Collections.singletonList("Set equity change already exists on this transaction")));
   }
 
   @Test
-  void hasErrors_whenSetEquityDoesNotExistForPosition_thenNoErrors() {
+  void hasErrors_whenSetEquityDoesNotExistOnTransaction_thenNoErrors() {
     form.setChangeType(AddPositionChangeType.SET_EQUITY.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), SetEquityOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        SetEquityOperation.class)
+    )
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -161,9 +166,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenAdministratorChangeAndNoneExistsForPosition_thenNoErrors() {
+  void hasErrors_whenAdministratorChangeAndNoneExistsOnTransaction_thenNoErrors() {
     form.setChangeType(AddPositionChangeType.ADMINISTRATOR.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), AdministratorOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        AdministratorOperation.class)
+    )
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -198,9 +206,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenAdministratorChangeAlreadyExistsForPosition_thenErrorWithMessage() {
+  void hasErrors_whenAdministratorChangeAlreadyExistsOnTransaction_thenErrorWithMessage() {
     form.setChangeType(AddPositionChangeType.ADMINISTRATOR.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), AdministratorOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        AdministratorOperation.class)
+    )
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -215,13 +226,16 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Licence administrator has already been added to this position")));
+            Collections.singletonList("Licence administrator change already exists on this transaction")));
   }
 
   @Test
-  void hasErrors_whenLicenseeChangeAndNoneExistsForPosition_thenNoErrors() {
+  void hasErrors_whenLicenseeChangeAndNoneExistsOnTransaction_thenNoErrors() {
     form.setChangeType(AddPositionChangeType.LICENSEE.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), LicenseeOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        LicenseeOperation.class)
+    )
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -238,9 +252,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenLicenseeChangeAlreadyExistsForPosition_thenErrorWithMessage() {
+  void hasErrors_whenLicenseeChangeAlreadyExistsOnTransaction_thenErrorWithMessage() {
     form.setChangeType(AddPositionChangeType.LICENSEE.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), LicenseeOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        LicenseeOperation.class)
+    )
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -255,7 +272,7 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Licensee has already been added to this position")));
+            Collections.singletonList("Licensee change already exists on this transaction")));
   }
 
   @ParameterizedTest
@@ -278,9 +295,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenStorageOperatorChangeAndNoneExistsForPosition_thenNoErrors() {
+  void hasErrors_whenStorageOperatorChangeAndNoneExistsOnTransaction_thenNoErrors() {
     form.setChangeType(AddPositionChangeType.STORAGE_OPERATOR.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), StorageOperatorOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        StorageOperatorOperation.class)
+    )
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -297,9 +317,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenStorageOperatorChangeAlreadyExistsForPosition_thenErrorWithMessage() {
+  void hasErrors_whenStorageOperatorChangeAlreadyExistsOnTransaction_thenErrorWithMessage() {
     form.setChangeType(AddPositionChangeType.STORAGE_OPERATOR.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), StorageOperatorOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        StorageOperatorOperation.class)
+    )
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -314,7 +337,7 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Storage operator has already been added to this position")));
+            Collections.singletonList("Storage operator change already exists on this transaction")));
   }
 
   @ParameterizedTest
@@ -337,9 +360,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenExplorationOperatorChangeAndNoneExistsForPosition_thenNoErrors() {
+  void hasErrors_whenExplorationOperatorChangeAndNoneExistsOnTransaction_thenNoErrors() {
     form.setChangeType(AddPositionChangeType.EXPLORATION_OPERATOR.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), ExplorationOperatorOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        ExplorationOperatorOperation.class)
+    )
         .thenReturn(false);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -356,9 +382,12 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenExplorationOperatorChangeAlreadyExistsForPosition_thenErrorWithMessage() {
+  void hasErrors_whenExplorationOperatorChangeAlreadyExistsOnTransaction_thenErrorWithMessage() {
     form.setChangeType(AddPositionChangeType.EXPLORATION_OPERATOR.name());
-    when(licencePositionChangeService.changeExists(positionStagedPayload.getTargetLicencePosition().getId(), ExplorationOperatorOperation.class))
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        ExplorationOperatorOperation.class)
+    )
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
@@ -373,7 +402,53 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Exploration operator has already been added to this position")));
+            Collections.singletonList("Exploration operator change already exists on this transaction")));
+  }
+
+  @Test
+  void hasErrors_whenTransferEquityChangeAndNoneExistsOnTransaction_thenNoErrors() {
+    form.setChangeType(AddPositionChangeType.TRANSFER_EQUITY.name());
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        TransferEquityOperation.class)
+    )
+        .thenReturn(false);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isFalse();
+    assertThat(errors.hasErrors()).isFalse();
+  }
+
+  @Test
+  void hasErrors_whenTransferEquityChangeAlreadyExistsOnTransaction_thenErrorWithMessage() {
+    form.setChangeType(AddPositionChangeType.TRANSFER_EQUITY.name());
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        TransferEquityOperation.class)
+    )
+        .thenReturn(true);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("changeType",
+            Collections.singletonList("Transfer equity change already exists on this transaction")));
   }
 
   @ParameterizedTest
@@ -397,16 +472,21 @@ class AddPositionChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_whenPartialSurrenderAlreadyExecutedOnPosition_thenErrorWithMessage() {
+  void hasErrors_whenPartialSurrenderAlreadyExistsOnPosition_thenErrorWithMessage() {
     form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
-    when(licencePositionChangeService.changeExists(
-        positionStagedPayload.getTargetLicencePosition().getId(), PartialSurrenderOperation.class))
+    var licence = LicenceTestUtil.builder().withLicenceType(LicenceType.CARBON_STORAGE).build();
+    var targetLicencePosition = LicencePositionTestUtil.newBuilder().withLicence(licence).build();
+    positionStagedPayload.setTargetLicencePosition(targetLicencePosition);
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        PartialSurrenderOperation.class)
+    )
         .thenReturn(true);
 
     var result = addPositionChangeFormValidator.hasErrors(
         form,
         errors,
-        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
         positionStagedPayload,
         Set.of(),
         NO_RELINQUISHED_SUBAREAS
@@ -415,45 +495,45 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("changeType",
-            Collections.singletonList("Partial surrender has already been added to this position")));
-  }
-
-  @Test
-  void hasErrors_whenPartialSurrenderAlreadyStagedInThisCorrection_thenErrorWithMessage() {
-    form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
-    when(licencePositionChangeService.changeExists(
-        positionStagedPayload.getTargetLicencePosition().getId(), PartialSurrenderOperation.class))
-        .thenReturn(false);
-    when(partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload)).thenReturn(true);
-
-    var result = addPositionChangeFormValidator.hasErrors(
-        form,
-        errors,
-        correctionForLicenceType(LicenceType.SEAWARD_PRODUCTION),
-        positionStagedPayload,
-        Set.of(),
-        NO_RELINQUISHED_SUBAREAS
-    );
-
-    assertThat(result).isTrue();
-    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
-        .containsOnly(entry("changeType",
-            Collections.singletonList("Partial surrender has already been added to this position")));
+            Collections.singletonList("Partial surrender change already exists on this transaction")));
   }
 
   @ParameterizedTest
-  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION", "CARBON_STORAGE"})
-  void hasErrors_whenPartialSurrenderDoesNotExistForPosition_thenNoErrors(LicenceType licenceType) {
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION"})
+  void hasErrors_whenPartialSurrenderDoesNotExistOnTransaction_thenNoErrors(LicenceType licenceType) {
     form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
-    when(licencePositionChangeService.changeExists(
-        positionStagedPayload.getTargetLicencePosition().getId(), PartialSurrenderOperation.class))
-        .thenReturn(false);
-    when(partialSurrenderCorrectionService.hasStagedPartialSurrender(positionStagedPayload)).thenReturn(false);
-
+    var licence = LicenceTestUtil.builder().withLicenceType(licenceType).build();
+    var targetLicencePosition = LicencePositionTestUtil.newBuilder().withLicence(licence).build();
+    positionStagedPayload.setTargetLicencePosition(targetLicencePosition);
     var result = addPositionChangeFormValidator.hasErrors(
         form,
         errors,
         correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isFalse();
+    assertThat(errors.hasErrors()).isFalse();
+  }
+
+  @Test
+  void hasErrors_whenPartialSurrenderDoesNotExistOnTransaction_whenCarbonStorage_thenNoErrors() {
+    form.setChangeType(AddPositionChangeType.PARTIAL_SURRENDER.name());
+    var licence = LicenceTestUtil.builder().withLicenceType(LicenceType.CARBON_STORAGE).build();
+    var targetLicencePosition = LicencePositionTestUtil.newBuilder().withLicence(licence).build();
+    positionStagedPayload.setTargetLicencePosition(targetLicencePosition);
+    when(licenceTransactionService.changeExistsOnTransaction(
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        PartialSurrenderOperation.class)
+    )
+        .thenReturn(false);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(LicenceType.CARBON_STORAGE),
         positionStagedPayload,
         Set.of(),
         NO_RELINQUISHED_SUBAREAS
@@ -536,6 +616,33 @@ class AddPositionChangeFormValidatorTest {
 
     assertThat(result).isFalse();
     assertThat(errors.hasErrors()).isFalse();
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION" })
+  void hasErrors_whenSubareaSetEquityExistsOnSubareaOnTransaction_thenErrors(LicenceType licenceType) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_SET_EQUITY.name());
+    form.setSubarea(SUBAREA_KEY);
+    when(licenceTransactionService.changeExistsOnSubareaOnTransaction(
+        SUBAREA_KEY,
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        SubareaSetEquityOperation.class)
+    )
+        .thenReturn(true);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(SUBAREA_KEY),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("subarea",
+            Collections.singletonList("Subarea set equity change already exists for this subarea on this transaction")));
   }
 
   @ParameterizedTest

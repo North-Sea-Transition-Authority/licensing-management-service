@@ -54,6 +54,22 @@ class LicencePositionLicenseeChangeUtilTest {
   }
 
   @Test
+  void populateLicenseeForm_orgIdsAreNormalised() {
+    var licenseeChangeContext = new LicenseeChangeContext(
+        List.of(1234, 1234),
+        List.of(4, 4),
+        List.of(10),
+        List.of(2),
+        Map.of(1, "org1", 2, "org2", 3, "org3", 4, "org4", 10, "org10")
+    );
+
+    var form = LicencePositionLicenseeChangeUtil.populateLicenseeForm(licenseeChangeContext);
+
+    assertThat(form.getJoiningOrganisationIds()).isEqualTo(List.of("1234", "1234"));
+    assertThat(form.getWithdrawingOrganisationIds()).isEqualTo(List.of("4", "4"));
+  }
+
+  @Test
   void licenseeChangeExists() {
     assertThat(LicencePositionLicenseeChangeUtil.licenseeChangeExists(
         List.of(licenseeAddChange()))).isTrue();

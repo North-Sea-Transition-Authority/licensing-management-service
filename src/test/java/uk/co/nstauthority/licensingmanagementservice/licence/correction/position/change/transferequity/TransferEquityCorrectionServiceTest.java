@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -251,6 +252,29 @@ class TransferEquityCorrectionServiceTest {
     assertThat(lastOp)
         .usingRecursiveComparison()
         .isEqualTo(transferEquityOp(2, 3, BigDecimal.valueOf(50), null));
+  }
+
+  @Test
+  void addTransferEquity_whenTransferringToNewOrganisation_transfersToTheNewOrganisation() {
+    var payloadBuilder = CreateLicencePositionPayloadTestUtil.newBuilder();
+    var positionStagedPayloadBuilder = LicencePositionStagedPayloadTestUtil.newBuilder().withTargetLicencePosition(null);
+    var positionStagedPayload = positionStagedPayloadBuilder.withPayload(payloadBuilder.build()).build();
+    var form = transferForm("2", "3", "50");
+    form.setTransferToNewOrganisation(true);
+    form.setNewOrganisationTransferTo("7");
+
+    transferEquityCorrectionService.addTransferEquity(positionStagedPayload, form);
+
+    var expectedPositionStagedPayload = positionStagedPayloadBuilder
+        .withPayload(payloadBuilder
+            .withChanges(List.of(AddChange.buildOperationsChange(List.of(transferEquityOp(2, 7, BigDecimal.valueOf(50), null)), 1)))
+            .build())
+        .build();
+    verify(licencePositionStagedPayloadRepository).save(assertArg(savedPositionStagedPayload ->
+        assertThat(savedPositionStagedPayload)
+            .usingRecursiveComparison()
+            .ignoringFields("payload.changes.changeId", "payload.changes.operations.operationId")
+            .isEqualTo(expectedPositionStagedPayload)));
   }
 
   @Test

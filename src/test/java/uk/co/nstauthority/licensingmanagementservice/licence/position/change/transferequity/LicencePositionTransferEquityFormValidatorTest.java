@@ -2,8 +2,10 @@ package uk.co.nstauthority.licensingmanagementservice.licence.position.change.tr
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -14,10 +16,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity.LicencePositionTransferEquityFormValidator;
 
@@ -33,13 +37,16 @@ class LicencePositionTransferEquityFormValidatorTest {
       TRANSFER_TO, TRANSFER_TO_EQUITY
   );
 
+  @Mock
+  private OrganisationUnitQueryService organisationUnitQueryService;
+
   private LicencePositionTransferEquityFormValidator validator;
   private LicencePositionTransferEquityForm form;
   private BindingResult bindingResult;
 
   @BeforeEach
   void setUp() {
-    validator = new LicencePositionTransferEquityFormValidator();
+    validator = new LicencePositionTransferEquityFormValidator(organisationUnitQueryService);
     form = new LicencePositionTransferEquityForm();
     bindingResult = new BeanPropertyBindingResult(form, "form");
   }
@@ -242,6 +249,93 @@ class LicencePositionTransferEquityFormValidatorTest {
     assertThat(bindingResult.getFieldErrors("transferTo"))
         .extracting(FieldError::getCode, FieldError::getDefaultMessage)
         .containsExactly(tuple("transferTo.notInvolved", "This organisation is not involved in this licence"));
+    assertThat(hasErrors).isTrue();
+  }
+
+  @Test
+  void hasErrors_withLicenseeIds_whenTransferringToNewOrganisationNotOnTheLicence_returnsFalse() {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferToNewOrganisation(true);
+    form.setNewOrganisationTransferTo("999");
+    form.getEquity().setInputValue("40");
+    when(organisationUnitQueryService.getOrganisationUnitSelectOption("999")).thenReturn(Map.of("999", "Org unit"));
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS, Set.of(LICENSEE_WITHOUT_EQUITY));
+
+    assertThat(hasErrors).isFalse();
+  }
+
+  @Test
+  void hasErrors_whenTransferringToNewOrganisationNotOnTheLicence_returnsFalse() {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferToNewOrganisation(true);
+    form.setNewOrganisationTransferTo("789");
+    form.getEquity().setInputValue("40");
+    when(organisationUnitQueryService.getOrganisationUnitSelectOption("789")).thenReturn(Map.of("789", "Org unit"));
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS);
+
+    assertThat(hasErrors).isFalse();
+  }
+
+  @ParameterizedTest
+  @CsvSource(delimiter = '|', nullValues = "null", value = {
+      "null|newOrganisationTransferTo.required|Select the organisation equity is being transferred to",
+      "NOT_A_NUMBER|newOrganisationTransferTo.invalid|Select a valid organisation",
+      "99999999999|newOrganisationTransferTo.invalid|Select a valid organisation"
+  })
+  void hasErrors_whenNewOrganisationInvalid_rejectsNewOrganisationOnly(
+      String newOrganisationTransferTo,
+      String expectedCode,
+      String expectedMessage
+  ) {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferToNewOrganisation(true);
+    form.setNewOrganisationTransferTo(newOrganisationTransferTo);
+    form.getEquity().setInputValue("40");
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS);
+
+    assertThat(bindingResult.getFieldErrors())
+        .extracting(FieldError::getField, FieldError::getCode, FieldError::getDefaultMessage)
+        .containsExactly(tuple("newOrganisationTransferTo", expectedCode, expectedMessage));
+    assertThat(hasErrors).isTrue();
+  }
+
+  @Test
+  void hasErrors_whenNewOrganisationDoesNotExist_rejectsNewOrganisationOnly() {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferToNewOrganisation(true);
+    form.setNewOrganisationTransferTo("999");
+    form.getEquity().setInputValue("40");
+    when(organisationUnitQueryService.getOrganisationUnitSelectOption("999")).thenReturn(Collections.emptyMap());
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS);
+
+    assertThat(bindingResult.getFieldErrors())
+        .extracting(FieldError::getField, FieldError::getCode, FieldError::getDefaultMessage)
+        .containsExactly(
+            tuple("newOrganisationTransferTo", "newOrganisationTransferTo.invalid", "Select a valid organisation"));
+    assertThat(hasErrors).isTrue();
+  }
+
+  @Test
+  void hasErrors_whenNewOrganisationSameAsTransferFrom_rejectsNewOrganisationOnly() {
+    form.setTransferFrom(String.valueOf(TRANSFER_FROM));
+    form.setTransferToNewOrganisation(true);
+    form.setNewOrganisationTransferTo(String.valueOf(TRANSFER_FROM));
+    form.getEquity().setInputValue("40");
+    when(organisationUnitQueryService.getOrganisationUnitSelectOption(String.valueOf(TRANSFER_FROM)))
+        .thenReturn(Map.of(String.valueOf(TRANSFER_FROM), "Org unit"));
+
+    var hasErrors = validator.hasErrors(form, bindingResult, SUFFICIENT_HOLDINGS);
+
+    assertThat(bindingResult.getFieldErrors())
+        .extracting(FieldError::getField, FieldError::getCode, FieldError::getDefaultMessage)
+        .containsExactly(tuple(
+            "newOrganisationTransferTo",
+            "newOrganisationTransferTo.sameAsTransferFrom",
+            "The organisation equity is transferred to must be different from the organisation it is transferred from"));
     assertThat(hasErrors).isTrue();
   }
 

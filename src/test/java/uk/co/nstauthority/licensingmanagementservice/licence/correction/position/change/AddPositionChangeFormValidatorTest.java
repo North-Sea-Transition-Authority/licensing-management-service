@@ -29,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSu
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.StorageOperatorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaSetEquityOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaTransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
@@ -778,5 +779,32 @@ class AddPositionChangeFormValidatorTest {
     assertThat(result).isTrue();
     assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
         .containsOnly(entry("transferEquitySubarea", Collections.singletonList("Select the subarea to transfer equity for")));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = LicenceType.class, names = {"SEAWARD_PRODUCTION", "LANDWARD_PRODUCTION" })
+  void hasErrors_whenSubareaTransferEquityExistsOnSubareaOnTransaction_thenErrors(LicenceType licenceType) {
+    form.setChangeType(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY.name());
+    form.setTransferEquitySubarea(SUBAREA_KEY);
+    when(licenceTransactionService.changeExistsOnSubareaOnTransaction(
+        SUBAREA_KEY,
+        positionStagedPayload.getTargetLicencePosition().getLicenceTransaction(),
+        SubareaTransferEquityOperation.class)
+    )
+        .thenReturn(true);
+
+    var result = addPositionChangeFormValidator.hasErrors(
+        form,
+        errors,
+        correctionForLicenceType(licenceType),
+        positionStagedPayload,
+        Set.of(SUBAREA_KEY),
+        NO_RELINQUISHED_SUBAREAS
+    );
+
+    assertThat(result).isTrue();
+    assertThat(ValidatorTestingUtil.getErrorsFieldsAndMessages(errors))
+        .containsOnly(entry("transferEquitySubarea",
+            Collections.singletonList("Subarea transfer equity change already exists for this subarea on this transaction")));
   }
 }

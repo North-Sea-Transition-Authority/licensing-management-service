@@ -321,7 +321,7 @@ public class TransferEquityCorrectionService {
   private TransferEquityOperation toTransferEquityOperation(LicencePositionTransferEquityForm form) {
     return LicenceOperation.newTransferEquityOperation()
         .withTransferFrom(Integer.parseInt(form.getTransferFrom()))
-        .withTransferTo(Integer.parseInt(form.getTransferTo()))
+        .withTransferTo(Integer.parseInt(form.selectedTransferTo()))
         .withEquity(form.getEquity().getAsBigDecimal().orElseThrow())
         .build();
   }

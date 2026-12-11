@@ -1,4 +1,5 @@
 <#include '../../layout/layout.ftl'>
+<#assign pageTitle = form.transferringToNewOrganisation?then("Transfer equity to a new organisation", pageTitle)/>
 
 <@defaultPage
   htmlTitle=pageTitle
@@ -8,17 +9,29 @@
 >
     <@fdsForm.htmlForm>
 
-        <@fdsSearchSelector.searchSelectorEnhanced
+        <@fdsSelect.select
         path="form.transferFrom"
         options=licenseeOptions
         labelText="Organisation equity is being transferred from"
         />
 
-        <@fdsSearchSelector.searchSelectorEnhanced
-        path="form.transferTo"
-        options=transferToOptions
-        labelText="Organisation equity is being transferred to"
-        />
+        <#if form.transferringToNewOrganisation>
+            <@fdsSearchSelector.searchSelectorRest
+            path="form.newOrganisationTransferTo"
+            restUrl=springUrl(newOrganisationSearchUrl)
+            preselectedItems=preselectedNewOrganisationTransferTo
+            labelText="Organisation equity is being transferred to"
+            />
+        <#else>
+            <@fdsSearchSelector.searchSelectorEnhanced
+            path="form.transferTo"
+            options=transferToOptions
+            labelText="Organisation equity is being transferred to"
+            />
+            <p class="govuk-body">
+                <@fdsAction.link linkText="Transfer to a new organisation" linkUrl=springUrl(transferToNewOrganisationUrl)/>
+            </p>
+        </#if>
 
         <@fdsTextInput.textInput
         path="form.equity.inputValue"

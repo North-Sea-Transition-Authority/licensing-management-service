@@ -9,14 +9,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.Errors;
 import org.springframework.validation.ValidationUtils;
 import uk.co.fivium.formlibrary.validator.decimal.DecimalInputValidator;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 
 @Service
 public class LicencePositionTransferEquityFormValidator {
 
   private static final String TRANSFER_FROM = "transferFrom";
   private static final String TRANSFER_TO = "transferTo";
+  private static final String NEW_ORGANISATION_TRANSFER_TO = "newOrganisationTransferTo";
 
   private static final BigDecimal SMALLEST_TRANSFERABLE_EQUITY = new BigDecimal("0.0000000001");
+
+  private final OrganisationUnitQueryService organisationUnitQueryService;
+
+  public LicencePositionTransferEquityFormValidator(OrganisationUnitQueryService organisationUnitQueryService) {
+    this.organisationUnitQueryService = organisationUnitQueryService;
+  }
 
   public boolean hasErrors(
       LicencePositionTransferEquityForm form,
@@ -49,11 +57,18 @@ public class LicencePositionTransferEquityFormValidator {
   ) {
     ValidationUtils.rejectIfEmptyOrWhitespace(errors, TRANSFER_FROM, "transferFrom.required",
         "Select the organisation equity is being transferred from");
-    ValidationUtils.rejectIfEmptyOrWhitespace(errors, TRANSFER_TO, "transferTo.required",
+    var transferToField = form.isTransferringToNewOrganisation() ? NEW_ORGANISATION_TRANSFER_TO : TRANSFER_TO;
+    ValidationUtils.rejectIfEmptyOrWhitespace(errors, transferToField, transferToField + ".required",
         "Select the organisation equity is being transferred to");
 
-    if (StringUtils.isNotBlank(form.getTransferFrom()) && form.getTransferFrom().equals(form.getTransferTo())) {
-      errors.rejectValue(TRANSFER_TO, "transferTo.sameAsTransferFrom",
+    if (form.isTransferringToNewOrganisation()
+        && !errors.hasFieldErrors(NEW_ORGANISATION_TRANSFER_TO)
+        && organisationUnitQueryService.getOrganisationUnitSelectOption(form.getNewOrganisationTransferTo()).isEmpty()) {
+      errors.rejectValue(NEW_ORGANISATION_TRANSFER_TO, "newOrganisationTransferTo.invalid", "Select a valid organisation");
+    }
+
+    if (StringUtils.isNotBlank(form.getTransferFrom()) && form.getTransferFrom().equals(form.selectedTransferTo())) {
+      errors.rejectValue(transferToField, transferToField + ".sameAsTransferFrom",
           "The organisation equity is transferred to must be different from the organisation it is transferred from");
     }
 
@@ -93,6 +108,10 @@ public class LicencePositionTransferEquityFormValidator {
       Errors errors,
       Map<String, BigDecimal> licenseeEquity
   ) {
+    if (form.isTransferringToNewOrganisation()) {
+      return;
+    }
+
     if (!errors.hasFieldErrors(TRANSFER_TO) && !licenseeEquity.containsKey(form.getTransferTo())) {
       errors.rejectValue(TRANSFER_TO, "transferTo.notLicensee",
           "This organisation is not an equity holder on this licence");
@@ -105,6 +124,10 @@ public class LicencePositionTransferEquityFormValidator {
       Map<Integer, BigDecimal> equityHoldings,
       Set<Integer> licenseeIds
   ) {
+    if (form.isTransferringToNewOrganisation()) {
+      return;
+    }
+
     if (!errors.hasFieldErrors(TRANSFER_TO) && !isInvolved(form.getTransferTo(), equityHoldings, licenseeIds)) {
       errors.rejectValue(TRANSFER_TO, "transferTo.notInvolved",
           "This organisation is not involved in this licence");

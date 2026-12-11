@@ -19,7 +19,10 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correct
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionLicenceIsType;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrection;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionIsNotRemovedInCorrection;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitRestController;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
+import uk.co.nstauthority.licensingmanagementservice.fds.searchselector.SearchSelectorService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
@@ -42,23 +45,39 @@ public class LicencePositionTransferEquityController {
   private final LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator;
   private final TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator;
   private final TransferEquityCorrectionService transferEquityCorrectionService;
+  private final OrganisationUnitQueryService organisationUnitQueryService;
 
   public LicencePositionTransferEquityController(
       LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator,
       TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator,
-      TransferEquityCorrectionService transferEquityCorrectionService
+      TransferEquityCorrectionService transferEquityCorrectionService,
+      OrganisationUnitQueryService organisationUnitQueryService
   ) {
     this.licencePositionTransferEquityFormValidator = licencePositionTransferEquityFormValidator;
     this.transferEquityWithdrawFormValidator = transferEquityWithdrawFormValidator;
     this.transferEquityCorrectionService = transferEquityCorrectionService;
+    this.organisationUnitQueryService = organisationUnitQueryService;
   }
 
   @GetMapping("/position/{licencePositionId}/transfer-equity")
   @LicencePositionIsNotRemovedInCorrection
   public ModelAndView renderForPosition(CorrectionPosition correctionPosition) {
     return transferEquityModelAndView(
-        correctionPosition.correction(),
+        correctionPosition,
         new LicencePositionTransferEquityForm(),
+        transferEquityCorrectionService.getEquityHoldings(correctionPosition),
+        addTransferBackLinkUrl(correctionPosition)
+    );
+  }
+
+  @GetMapping("/position/{licencePositionId}/transfer-equity/new-organisation")
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView renderNewOrganisationForPosition(CorrectionPosition correctionPosition) {
+    var form = new LicencePositionTransferEquityForm();
+    form.setTransferToNewOrganisation(true);
+    return transferEquityModelAndView(
+        correctionPosition,
+        form,
         transferEquityCorrectionService.getEquityHoldings(correctionPosition),
         addTransferBackLinkUrl(correctionPosition)
     );
@@ -72,10 +91,32 @@ public class LicencePositionTransferEquityController {
       BindingResult bindingResult,
       RedirectAttributes redirectAttributes
   ) {
+    form.setTransferToNewOrganisation(false);
+    return submitTransfer(correctionPosition, form, bindingResult, redirectAttributes);
+  }
+
+  @PostMapping("/position/{licencePositionId}/transfer-equity/new-organisation")
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView submitNewOrganisationForPosition(
+      CorrectionPosition correctionPosition,
+      @ModelAttribute("form") LicencePositionTransferEquityForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    form.setTransferToNewOrganisation(true);
+    return submitTransfer(correctionPosition, form, bindingResult, redirectAttributes);
+  }
+
+  private ModelAndView submitTransfer(
+      CorrectionPosition correctionPosition,
+      LicencePositionTransferEquityForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
     var equityHoldings = transferEquityCorrectionService.getEquityHoldings(correctionPosition);
     if (licencePositionTransferEquityFormValidator.hasErrors(form, bindingResult, equityHoldings)) {
       return transferEquityModelAndView(
-          correctionPosition.correction(),
+          correctionPosition,
           form,
           equityHoldings,
           addTransferBackLinkUrl(correctionPosition)
@@ -207,17 +248,23 @@ public class LicencePositionTransferEquityController {
   }
 
   private ModelAndView transferEquityModelAndView(
-      LicenceCorrection correction,
+      CorrectionPosition correctionPosition,
       LicencePositionTransferEquityForm form,
       Map<Integer, BigDecimal> equityHoldings,
       String backLinkUrl
   ) {
     return new ModelAndView("lms/licence/correction/transferEquity")
         .addObject("pageTitle", PAGE_TITLE)
-        .addObject("pageCaption", correction.getLicence().getLicenceReference())
+        .addObject("pageCaption", correctionPosition.correction().getLicence().getLicenceReference())
         .addObject("form", form)
         .addObject("licenseeOptions", transferEquityCorrectionService.getLicenseeOptions(equityHoldings))
         .addObject("transferToOptions", transferEquityCorrectionService.getTransferToOptions(equityHoldings))
+        .addObject("transferToNewOrganisationUrl",
+            ReverseRouter.route(on(this.getClass()).renderNewOrganisationForPosition(correctionPosition)))
+        .addObject("newOrganisationSearchUrl",
+            SearchSelectorService.route(on(OrganisationUnitRestController.class).searchOrganisationUnits(null)))
+        .addObject("preselectedNewOrganisationTransferTo",
+            organisationUnitQueryService.getOrganisationUnitSelectOption(form.getNewOrganisationTransferTo()))
         .addObject("backLinkUrl", backLinkUrl);
   }
 

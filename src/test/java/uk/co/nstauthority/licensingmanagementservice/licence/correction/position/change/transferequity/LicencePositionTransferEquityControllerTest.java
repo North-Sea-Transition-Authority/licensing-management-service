@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.transferequity;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
@@ -7,6 +8,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,6 +36,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.validation.BindingResult;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatusInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitRestController;
+import uk.co.nstauthority.licensingmanagementservice.fds.searchselector.SearchSelectorService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
@@ -64,6 +69,9 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
 
   @MockitoBean
   private TransferEquityCorrectionService transferEquityCorrectionService;
+
+  @MockitoBean
+  private OrganisationUnitQueryService organisationUnitQueryService;
 
   private static final String LICENCE_REFERENCE = "CS/2026/1";
   private static final Licence LICENCE = LicenceTestUtil.builder()
@@ -423,6 +431,81 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
   }
 
   @Test
+  void renderNewOrganisationForPosition_rendersFormOnTheNewOrganisationRoute() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = executedPosition();
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
+    givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
+    when(transferEquityCorrectionService.getEquityHoldings(new CorrectionPosition.Executed(correction, licencePosition)))
+        .thenReturn(Map.of(1, BigDecimal.valueOf(60)));
+
+    mockMvc.perform(get(executedNewOrganisationFormUrl()).with(user(regulatorUser)))
+        .andExpectAll(
+            status().isOk(),
+            view().name("lms/licence/correction/transferEquity"),
+            model().attribute("form", hasProperty("transferringToNewOrganisation", is(true))),
+            model().attribute("newOrganisationSearchUrl",
+                SearchSelectorService.route(on(OrganisationUnitRestController.class).searchOrganisationUnits(null))));
+  }
+
+  @Test
+  void submitNewOrganisationForPosition_whenValid_addsTransferOnTheNewOrganisationRoute() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = executedPosition();
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
+    givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
+    when(transferEquityCorrectionService.getCommittedTransferEquityOperations(new CorrectionPosition.Executed(correction, licencePosition)))
+        .thenReturn(List.of(transferOp(1, 7, 40, null)));
+    var equityHoldings = Map.of(1, BigDecimal.valueOf(60));
+    when(transferEquityCorrectionService.getEquityHoldings(new CorrectionPosition.Executed(correction, licencePosition)))
+        .thenReturn(equityHoldings);
+    var form = new LicencePositionTransferEquityForm();
+    form.setTransferFrom("1");
+    form.setNewOrganisationTransferTo("7");
+    form.getEquity().setInputValue("40");
+    when(validator.hasErrors(eq(form), any(BindingResult.class), eq(equityHoldings))).thenReturn(false);
+
+    var expectedForm = new LicencePositionTransferEquityForm();
+    expectedForm.setTransferFrom("1");
+    expectedForm.setTransferToNewOrganisation(true);
+    expectedForm.setNewOrganisationTransferTo("7");
+    expectedForm.getEquity().setInputValue("40");
+
+    mockMvc.perform(post(executedNewOrganisationFormUrl()).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(executedSummaryUrl()));
+
+    verify(transferEquityCorrectionService).addTransferEquity(
+        eq(new CorrectionPosition.Executed(correction, licencePosition)),
+        assertArg(actualForm -> assertThat(actualForm).usingRecursiveComparison().isEqualTo(expectedForm))
+    );
+  }
+
+  @Test
+  void submitNewOrganisationForPosition_whenInvalid_keepsTheChosenOrganisation() throws Exception {
+    var correction = givenCorrectionAllocatedToUser();
+    var licencePosition = executedPosition();
+    when(licencePositionService.getPositionForLicence(LICENCE, POSITION_ID)).thenReturn(licencePosition);
+    givenCorrectionPosition(new CorrectionPosition.Executed(correction, licencePosition));
+    var equityHoldings = Map.of(1, BigDecimal.valueOf(60));
+    when(transferEquityCorrectionService.getEquityHoldings(new CorrectionPosition.Executed(correction, licencePosition)))
+        .thenReturn(equityHoldings);
+    var form = new LicencePositionTransferEquityForm();
+    form.setNewOrganisationTransferTo("7");
+    when(validator.hasErrors(eq(form), any(BindingResult.class), eq(equityHoldings))).thenReturn(true);
+    when(organisationUnitQueryService.getOrganisationUnitSelectOption("7")).thenReturn(Map.of("7", "Org Seven"));
+
+    mockMvc.perform(post(executedNewOrganisationFormUrl()).with(user(regulatorUser)).with(csrf()).flashAttr("form", form))
+        .andExpectAll(
+            status().isOk(),
+            model().attribute("form", hasProperty("transferringToNewOrganisation", is(true))),
+            model().attribute("preselectedNewOrganisationTransferTo", Map.of("7", "Org Seven")));
+
+    verify(transferEquityCorrectionService, never())
+        .addTransferEquity(any(CorrectionPosition.class), any());
+  }
+
+  @Test
   void renderWithdrawForPosition_rendersWithdrawPageWithAllAttributes() throws Exception {
     var correction = givenCorrectionAllocatedToUser();
     var licencePosition = executedPosition();
@@ -599,6 +682,11 @@ class LicencePositionTransferEquityControllerTest extends AbstractControllerTest
   private static String executedFormUrl() {
     return ReverseRouter.route(on(LicencePositionTransferEquityController.class)
         .renderForPosition(new CorrectionPosition.Executed(CORRECTION, POSITION)));
+  }
+
+  private static String executedNewOrganisationFormUrl() {
+    return ReverseRouter.route(on(LicencePositionTransferEquityController.class)
+        .renderNewOrganisationForPosition(new CorrectionPosition.Executed(CORRECTION, POSITION)));
   }
 
   private static String executedSummaryUrl() {

@@ -20,7 +20,10 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correct
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionLicenceIsType;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.InvokingUserCanViewCorrection;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.LicencePositionIsNotRemovedInCorrection;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitRestController;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
+import uk.co.nstauthority.licensingmanagementservice.fds.searchselector.SearchSelectorService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.CorrectionPosition;
@@ -54,19 +57,22 @@ public class LicencePositionSubareaTransferEquityController {
   private final SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService;
   private final LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator;
   private final TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator;
+  private final OrganisationUnitQueryService organisationUnitQueryService;
 
   LicencePositionSubareaTransferEquityController(
       LicencePositionSpatialService licencePositionSpatialService,
       TransferEquityCorrectionService transferEquityCorrectionService,
       SubareaTransferEquityCorrectionService subareaTransferEquityCorrectionService,
       LicencePositionTransferEquityFormValidator licencePositionTransferEquityFormValidator,
-      TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator
+      TransferEquityWithdrawFormValidator transferEquityWithdrawFormValidator,
+      OrganisationUnitQueryService organisationUnitQueryService
   ) {
     this.licencePositionSpatialService = licencePositionSpatialService;
     this.transferEquityCorrectionService = transferEquityCorrectionService;
     this.subareaTransferEquityCorrectionService = subareaTransferEquityCorrectionService;
     this.licencePositionTransferEquityFormValidator = licencePositionTransferEquityFormValidator;
     this.transferEquityWithdrawFormValidator = transferEquityWithdrawFormValidator;
+    this.organisationUnitQueryService = organisationUnitQueryService;
   }
 
   @GetMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}")
@@ -83,12 +89,52 @@ public class LicencePositionSubareaTransferEquityController {
     );
   }
 
+  @GetMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/new-organisation")
+  @LicencePositionIsNotRemovedInCorrection
+  public ModelAndView renderNewOrganisationForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption
+  ) {
+    var form = new LicencePositionTransferEquityForm();
+    form.setTransferToNewOrganisation(true);
+    return transferEquityModelAndView(
+        correctionPosition,
+        subareaOption,
+        form,
+        getPositionState(correctionPosition)
+    );
+  }
+
   @PostMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}")
   @LicencePositionIsNotRemovedInCorrection
   ModelAndView submitForPosition(
       CorrectionPosition correctionPosition,
       SubareaOption subareaOption,
       @ModelAttribute("form") LicencePositionTransferEquityForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    form.setTransferToNewOrganisation(false);
+    return submitTransfer(correctionPosition, subareaOption, form, bindingResult, redirectAttributes);
+  }
+
+  @PostMapping("/position/{licencePositionId}/subarea-transfer-equity/{subareaKey}/new-organisation")
+  @LicencePositionIsNotRemovedInCorrection
+  ModelAndView submitNewOrganisationForPosition(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      @ModelAttribute("form") LicencePositionTransferEquityForm form,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes
+  ) {
+    form.setTransferToNewOrganisation(true);
+    return submitTransfer(correctionPosition, subareaOption, form, bindingResult, redirectAttributes);
+  }
+
+  private ModelAndView submitTransfer(
+      CorrectionPosition correctionPosition,
+      SubareaOption subareaOption,
+      LicencePositionTransferEquityForm form,
       BindingResult bindingResult,
       RedirectAttributes redirectAttributes
   ) {
@@ -234,6 +280,12 @@ public class LicencePositionSubareaTransferEquityController {
         .addObject("form", form)
         .addObject("licenseeOptions", transferEquityCorrectionService.getLicenseeOptions(equityHoldings))
         .addObject("transferToOptions", transferEquityCorrectionService.getTransferToOptions(equityHoldings))
+        .addObject("transferToNewOrganisationUrl",
+            ReverseRouter.route(on(this.getClass()).renderNewOrganisationForPosition(correctionPosition, subareaOption)))
+        .addObject("newOrganisationSearchUrl",
+            SearchSelectorService.route(on(OrganisationUnitRestController.class).searchOrganisationUnits(null)))
+        .addObject("preselectedNewOrganisationTransferTo",
+            organisationUnitQueryService.getOrganisationUnitSelectOption(form.getNewOrganisationTransferTo()))
         .addObject(BACK_LINK_URL, addTransferBackLinkUrl(correctionPosition, subareaOption));
   }
 
@@ -295,7 +347,7 @@ public class LicencePositionSubareaTransferEquityController {
         .withBlockFeatureId(subareaOption.feature().getId())
         .withSubarea(subareaOption.subarea())
         .withTransferFrom(Integer.parseInt(form.getTransferFrom()))
-        .withTransferTo(Integer.parseInt(form.getTransferTo()))
+        .withTransferTo(Integer.parseInt(form.selectedTransferTo()))
         .withEquity(form.getEquity().getAsBigDecimal().orElseThrow())
         .build();
   }

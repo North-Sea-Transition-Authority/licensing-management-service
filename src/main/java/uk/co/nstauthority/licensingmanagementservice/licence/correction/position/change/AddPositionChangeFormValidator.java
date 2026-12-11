@@ -9,6 +9,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.ExplorationOperatorOperation;
+import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenseeOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.PartialSurrenderOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
@@ -68,8 +69,14 @@ public class AddPositionChangeFormValidator {
     } else if (changeOnTransactionAlreadyExists(selected, positionStagedPayload)) {
       errors.rejectValue(CHANGE_TYPE_FIELD, "changeType.exists",
           "%s change already exists on this transaction".formatted(selected.getDisplayName()));
-    } else if (changeOnSubareaOnTransactionAlreadyExists(selected, positionStagedPayload, subarea)) {
+    } else if (AddPositionChangeType.SUBAREA_SET_EQUITY == selected
+        && changeOnSubareaOnTransactionAlreadyExists(subarea, positionStagedPayload, SubareaSetEquityOperation.class)) {
       errors.rejectValue(SUBAREA_FIELD, "subarea.exists",
+          "%s change already exists for this subarea on this transaction".formatted(selected.getDisplayName()));
+    } else if (AddPositionChangeType.SUBAREA_TRANSFER_EQUITY == selected
+        && changeOnSubareaOnTransactionAlreadyExists(
+            form.getTransferEquitySubarea(), positionStagedPayload, SubareaTransferEquityOperation.class)) {
+      errors.rejectValue(TRANSFER_EQUITY_SUBAREA_FIELD, "transferEquitySubarea.exists",
           "%s change already exists for this subarea on this transaction".formatted(selected.getDisplayName()));
     }
 
@@ -120,20 +127,13 @@ public class AddPositionChangeFormValidator {
   }
 
   private boolean changeOnSubareaOnTransactionAlreadyExists(
-      AddPositionChangeType selected,
+      String selectedSubarea,
       LicencePositionStagedPayload positionStagedPayload,
-      String selectedSubarea
+      Class<? extends LicenceOperation> operationType
   ) {
     LicenceTransaction transaction = positionStagedPayload.getTargetLicencePosition() != null
         ? positionStagedPayload.getTargetLicencePosition().getLicenceTransaction()
         : null;
-    if (selected.equals(AddPositionChangeType.SUBAREA_SET_EQUITY)) {
-      return licenceTransactionService
-          .changeExistsOnSubareaOnTransaction(selectedSubarea, transaction, SubareaSetEquityOperation.class);
-    } else if (selected.equals(AddPositionChangeType.SUBAREA_TRANSFER_EQUITY)) {
-      return licenceTransactionService
-          .changeExistsOnSubareaOnTransaction(selectedSubarea, transaction, SubareaTransferEquityOperation.class);
-    }
-    return false;
+    return licenceTransactionService.changeExistsOnSubareaOnTransaction(selectedSubarea, transaction, operationType);
   }
 }

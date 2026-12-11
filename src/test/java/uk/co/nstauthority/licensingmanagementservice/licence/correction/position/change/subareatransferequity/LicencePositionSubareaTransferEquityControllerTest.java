@@ -2,7 +2,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.isA;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -34,8 +33,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.validation.BindingResult;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correction.CorrectionHasStatusInterceptorRule;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitRestController;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
+import uk.co.nstauthority.licensingmanagementservice.fds.searchselector.SearchSelectorService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
@@ -113,6 +115,9 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
   @MockitoBean
   private TransferEquityWithdrawFormValidator withdrawValidator;
 
+  @MockitoBean
+  private OrganisationUnitQueryService organisationUnitQueryService;
+
   @Test
   void renderForPosition_whenSubareaGoesIntoChange_rendersFormWithSubareaHolders() throws Exception {
     givenCorrectionAllocatedToUser();
@@ -134,11 +139,98 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
             view().name("lms/licence/correction/transferEquity"),
             model().attribute("pageTitle", "Add equity transfer"),
             model().attribute("pageCaption", "P/1 - Block 30/1 - Subarea A"),
-            model().attribute("form", isA(LicencePositionTransferEquityForm.class)),
+            model().attribute("form", hasProperty("transferringToNewOrganisation", is(false))),
             model().attribute("licenseeOptions", transferFromOptions),
             model().attribute("transferToOptions", transferToOptions),
+            model().attribute("transferToNewOrganisationUrl", transferToNewOrganisationUrl()),
+            model().attribute("newOrganisationSearchUrl",
+                SearchSelectorService.route(on(OrganisationUnitRestController.class).searchOrganisationUnits(null))),
             model().attribute("backLinkUrl", ReverseRouter.route(on(LicencePositionAddChangeController.class)
                 .renderForPosition(CORRECTION_POSITION))));
+  }
+
+  @Test
+  void renderForPosition_whenTransferringToNewOrganisation_thenFormIsOnTheNewOrganisationRoute() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var holdings = Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40"), 3, BigDecimal.ZERO);
+    var positionState = LicencePositionState.EMPTY.withSubareaEquity(BLOCK_FEATURE_ID, SUBAREA, holdings);
+    when(licencePositionSpatialService.getStateGoingIntoChange(CORRECTION, POSITION_ID, null)).thenReturn(positionState);
+    var transferFromOptions = Map.of("1", "Org 1 (60%)", "2", "Org 2 (40%)");
+    var transferToOptions = Map.of("1", "Org 1 (60%)", "2", "Org 2 (40%)", "3", "Org 3 (0%)");
+    when(transferEquityCorrectionService.getLicenseeOptions(holdings)).thenReturn(transferFromOptions);
+    when(transferEquityCorrectionService.getTransferToOptions(holdings)).thenReturn(transferToOptions);
+
+    mockMvc.perform(get(transferToNewOrganisationUrl()).with(user(regulatorUser)))
+        .andExpectAll(
+            status().isOk(),
+            view().name("lms/licence/correction/transferEquity"),
+            model().attribute("pageTitle", "Add equity transfer"),
+            model().attribute("pageCaption", "P/1 - Block 30/1 - Subarea A"),
+            model().attribute("form", hasProperty("transferringToNewOrganisation", is(true))),
+            model().attribute("licenseeOptions", transferFromOptions),
+            model().attribute("transferToOptions", transferToOptions),
+            model().attribute("transferToNewOrganisationUrl", transferToNewOrganisationUrl()),
+            model().attribute("newOrganisationSearchUrl",
+                SearchSelectorService.route(on(OrganisationUnitRestController.class).searchOrganisationUnits(null))),
+            model().attribute("preselectedNewOrganisationTransferTo", Map.of()),
+            model().attribute("backLinkUrl", ReverseRouter.route(on(LicencePositionAddChangeController.class)
+                .renderForPosition(CORRECTION_POSITION))));
+  }
+
+  @Test
+  void submitForPosition_whenTransferringToNewOrganisation_addsTransferToThatOrganisation() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var holdings = Map.of(1, new BigDecimal("60"), 2, new BigDecimal("40"));
+    when(licencePositionSpatialService.getStateGoingIntoChange(CORRECTION, POSITION_ID, null))
+        .thenReturn(stateWithSubareaHoldingsAndLicensee(holdings, 3));
+    when(subareaTransferEquityCorrectionService.getCommittedSubareaTransferEquityOperations(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of());
+    var form = new LicencePositionTransferEquityForm();
+    form.setTransferFrom("1");
+    form.setTransferTo("3");
+    form.setNewOrganisationTransferTo("7");
+    form.getEquity().setInputValue("25");
+    when(validator.hasErrors(eq(form), any(BindingResult.class), eq(holdings), eq(Set.of(3)))).thenReturn(false);
+    when(subareaTransferEquityCorrectionService.getWithdrawApplicable(CORRECTION_POSITION, SUBAREA_OPTION))
+        .thenReturn(List.of(false));
+
+    mockMvc.perform(post(transferToNewOrganisationUrl())
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpect(status().is3xxRedirection());
+
+    var addedOperation = LicenceOperation.newSubareaTransferEquityOperation()
+        .withBlockFeatureId(BLOCK_FEATURE_ID)
+        .withSubarea(SUBAREA)
+        .withTransferFrom(1)
+        .withTransferTo(7)
+        .withEquity(new BigDecimal("25"))
+        .build();
+    verify(subareaTransferEquityCorrectionService)
+        .commitSubareaTransferEquity(CORRECTION_POSITION, SUBAREA_OPTION, List.of(addedOperation));
+  }
+
+  @Test
+  void submitForPosition_whenInvalidOnNewOrganisationRoute_thenKeepsTheChosenOrganisation() throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenSubareaOnPosition();
+    var holdings = Map.of(1, new BigDecimal("100"));
+    when(licencePositionSpatialService.getStateGoingIntoChange(CORRECTION, POSITION_ID, null))
+        .thenReturn(stateWithSubareaHoldingsAndLicensee(holdings, 3));
+    var form = new LicencePositionTransferEquityForm();
+    form.setNewOrganisationTransferTo("7");
+    when(validator.hasErrors(eq(form), any(BindingResult.class), eq(holdings), eq(Set.of(3)))).thenReturn(true);
+    when(organisationUnitQueryService.getOrganisationUnitSelectOption("7")).thenReturn(Map.of("7", "Org 7"));
+
+    mockMvc.perform(post(transferToNewOrganisationUrl())
+            .with(user(regulatorUser)).with(csrf())
+            .flashAttr("form", form))
+        .andExpectAll(
+            status().isOk(),
+            model().attribute("form", hasProperty("transferringToNewOrganisation", is(true))),
+            model().attribute("preselectedNewOrganisationTransferTo", Map.of("7", "Org 7")));
   }
 
   @Test
@@ -563,6 +655,11 @@ class LicencePositionSubareaTransferEquityControllerTest extends AbstractControl
   private static String withdrawUrl(int index) {
     return ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
         .renderWithdrawForPosition(CORRECTION_POSITION, SUBAREA_OPTION, index));
+  }
+
+  private static String transferToNewOrganisationUrl() {
+    return ReverseRouter.route(on(LicencePositionSubareaTransferEquityController.class)
+        .renderNewOrganisationForPosition(CORRECTION_POSITION, SUBAREA_OPTION));
   }
 
   private static String summaryUrl() {

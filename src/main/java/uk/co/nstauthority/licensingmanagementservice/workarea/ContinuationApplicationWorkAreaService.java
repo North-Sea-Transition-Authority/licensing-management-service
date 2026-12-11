@@ -174,7 +174,8 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
               .renderOverview(applicationDetail.getId(), null, null, null));
 
       default -> ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                                         .renderOverview(applicationDetail.getId(), null, null, null));
+          .renderOverview(applicationDetail.getId(), null, null,
+              ApplicationWorkAreaService.getOverviewTab(applicationDetail, openRequestsByApplicationId)));
     };
 
     var transactionDateTime = applicationDetail.getStatus() == ApplicationStatus.DRAFT

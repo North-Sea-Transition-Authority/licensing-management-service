@@ -5,6 +5,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
@@ -23,6 +24,8 @@ public class FurtherInformationRequest {
 
   @Enumerated(EnumType.STRING)
   private FurtherInformationRequestStatus status;
+
+  private Instant requestedInstant;
 
   private LocalDate deadlineDate;
 
@@ -56,6 +59,14 @@ public class FurtherInformationRequest {
 
   public void setStatus(FurtherInformationRequestStatus status) {
     this.status = status;
+  }
+
+  public Instant getRequestedInstant() {
+    return requestedInstant;
+  }
+
+  public void setRequestedInstant(Instant requestedInstant) {
+    this.requestedInstant = requestedInstant;
   }
 
   public LocalDate getDeadlineDate() {

@@ -29,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseevent.CaseEventFileController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTabService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
@@ -72,6 +73,7 @@ public class LicenceContinuationApplicationOverviewController {
   private final ContinuationDecisionSummarySectionService continuationIssuePdfSummarySectionService;
   private final RegulatorRoleService regulatorRoleService;
   private final CaseEventService caseEventService;
+  private final OverviewTabService overviewTabService;
   private final LicenceContinuationApplicationTaskListService taskListService;
 
   public LicenceContinuationApplicationOverviewController(
@@ -85,6 +87,7 @@ public class LicenceContinuationApplicationOverviewController {
       ContinuationDecisionSummarySectionService continuationIssuePdfSummarySectionService,
       RegulatorRoleService regulatorRoleService,
       CaseEventService caseEventService,
+      OverviewTabService overviewTabService,
       LicenceContinuationApplicationTaskListService taskListService
   ) {
     this.licenceContinuationService = licenceContinuationService;
@@ -97,6 +100,7 @@ public class LicenceContinuationApplicationOverviewController {
     this.continuationIssuePdfSummarySectionService = continuationIssuePdfSummarySectionService;
     this.regulatorRoleService = regulatorRoleService;
     this.caseEventService = caseEventService;
+    this.overviewTabService = overviewTabService;
     this.taskListService = taskListService;
   }
 
@@ -107,9 +111,13 @@ public class LicenceContinuationApplicationOverviewController {
       ServiceUserDetail serviceUserDetail,
       @RequestParam(name = "tab", defaultValue = DEFAULT_TAB) OverviewTab tab
   ) {
-    var availableTabs = regulatorRoleService.isRegulator(serviceUserDetail)
-        ? List.of(OverviewTab.OVERVIEW, OverviewTab.LETTER, OverviewTab.CASE_EVENTS)
-        : List.of(OverviewTab.OVERVIEW, OverviewTab.LETTER);
+    var isRegulator = regulatorRoleService.isRegulator(serviceUserDetail);
+    var overviewTabs = overviewTabService.getOverviewTabs(
+        applicationDetail.getApplication().getId(),
+        isRegulator,
+        List.of(OverviewTab.OVERVIEW, OverviewTab.LETTER)
+    );
+    var availableTabs = overviewTabs.availableTabs();
 
     if (!availableTabs.contains(tab)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -156,6 +164,10 @@ public class LicenceContinuationApplicationOverviewController {
                 null
             ))
         );
+
+    if (tab == OverviewTab.FURTHER_INFORMATION_REQUESTS) {
+      modelAndView.addObject("furtherInformationRequestsSummaryItem", overviewTabs.furtherInformationRequestsSummaryItem());
+    }
 
     if (tab == OverviewTab.CASE_EVENTS) {
       var caseEventCards = caseEventService.getCaseEventViews(

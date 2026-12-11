@@ -13,6 +13,8 @@ public interface FurtherInformationRequestRepository
 
   boolean existsByApplicationIdAndStatus(UUID applicationId, FurtherInformationRequestStatus status);
 
+  List<FurtherInformationRequest> findByApplicationIdOrderByRequestedInstantDesc(UUID applicationId);
+
   List<FurtherInformationRequest> findByApplicationIdInAndStatus(
       Collection<UUID> applicationIds,
       FurtherInformationRequestStatus status

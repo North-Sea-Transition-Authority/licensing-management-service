@@ -49,6 +49,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseevent.CaseEventFileController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.DecisionStringToTabConverter;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTabService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestSummaryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -56,13 +58,15 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.reviewandsubmit.LicenceScheduleSummarySectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.tasklist.ScheduleWorkProgrammeApplicationTaskListService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryItem;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 
 @ContextConfiguration(classes = {
     ScheduleWorkProgrammeApplicationOverviewController.class,
-    DecisionStringToTabConverter.class
+    DecisionStringToTabConverter.class,
+    OverviewTabService.class
 })
 class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractControllerTest {
 
@@ -91,6 +95,9 @@ class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractCon
 
   @MockitoBean
   private CaseEventService caseEventService;
+
+  @MockitoBean
+  private FurtherInformationRequestSummaryService furtherInformationRequestSummaryService;
 
   @MockitoBean
   private ScheduleWorkProgrammeApplicationTaskListService taskListService;
@@ -215,6 +222,43 @@ class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractCon
         .andExpect(model().attributeDoesNotExist("caseEventsSummaryItem"));
 
     verifyNoInteractions(caseEventService);
+  }
+
+  @Test
+  void renderOverview_whenApplicationHasFurtherInformationRequests_thenFirTabShowsCardsInServiceOrder() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(applicationDetail, regulatorUser);
+    when(regulatorRoleService.isRegulator(regulatorUser)).thenReturn(true);
+    var firCards = List.of(
+        SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newStringKeyValue("Status", "Open")),
+        SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newStringKeyValue("Status", "Responded"))
+    );
+    when(furtherInformationRequestSummaryService.getSummaryCardsLatestFirst(applicationDetail.getApplication().getId(), false))
+        .thenReturn(firCards);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("availableTabs", List.of(OverviewTab.OVERVIEW, OverviewTab.FURTHER_INFORMATION_REQUESTS, OverviewTab.CASE_EVENTS)))
+        .andExpect(model().attribute("selectedTab", OverviewTab.FURTHER_INFORMATION_REQUESTS))
+        .andExpect(model().attribute("furtherInformationRequestsSummaryItem", new SummaryItem("FIR", firCards)));
+  }
+
+  @Test
+  void renderOverview_whenNoFurtherInformationRequestsAndFirTabSelected_thenForbidden() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(applicationDetail, regulatorUser);
+    when(regulatorRoleService.isRegulator(regulatorUser)).thenReturn(true);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
   }
 
   @Test

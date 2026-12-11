@@ -26,6 +26,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseevent.CaseEventFileController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTabService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -61,6 +62,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
   private final ScheduleWorkProgrammeApplicationActionService applicationActionService;
   private final RegulatorRoleService regulatorRoleService;
   private final CaseEventService caseEventService;
+  private final OverviewTabService overviewTabService;
   private final ScheduleWorkProgrammeApplicationTaskListService taskListService;
 
   public ScheduleWorkProgrammeApplicationOverviewController(
@@ -70,6 +72,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
       ScheduleWorkProgrammeApplicationActionService applicationActionService,
       RegulatorRoleService regulatorRoleService,
       CaseEventService caseEventService,
+      OverviewTabService overviewTabService,
       ScheduleWorkProgrammeApplicationTaskListService taskListService
   ) {
     this.overviewService = overviewService;
@@ -78,6 +81,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
     this.applicationActionService = applicationActionService;
     this.regulatorRoleService = regulatorRoleService;
     this.caseEventService = caseEventService;
+    this.overviewTabService = overviewTabService;
     this.taskListService = taskListService;
   }
 
@@ -88,9 +92,13 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
       ServiceUserDetail serviceUserDetail,
       @RequestParam(name = "tab", defaultValue = DEFAULT_TAB) OverviewTab tab
   ) {
-    var availableTabs = regulatorRoleService.isRegulator(serviceUserDetail)
-        ? List.of(OverviewTab.OVERVIEW, OverviewTab.CASE_EVENTS)
-        : List.of(OverviewTab.OVERVIEW);
+    var isRegulator = regulatorRoleService.isRegulator(serviceUserDetail);
+    var overviewTabs = overviewTabService.getOverviewTabs(
+        applicationDetail.getApplication().getId(),
+        isRegulator,
+        List.of(OverviewTab.OVERVIEW)
+    );
+    var availableTabs = overviewTabs.availableTabs();
 
     if (!availableTabs.contains(tab)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -128,6 +136,10 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
                 null
             ))
         );
+
+    if (tab == OverviewTab.FURTHER_INFORMATION_REQUESTS) {
+      modelAndView.addObject("furtherInformationRequestsSummaryItem", overviewTabs.furtherInformationRequestsSummaryItem());
+    }
 
     if (tab == OverviewTab.CASE_EVENTS) {
       var caseEventCards = caseEventService.getCaseEventViews(

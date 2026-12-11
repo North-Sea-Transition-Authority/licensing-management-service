@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation;
 
 import jakarta.transaction.Transactional;
+import java.time.Clock;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
@@ -20,15 +21,18 @@ public class FurtherInformationRequestService {
   private final FurtherInformationRequestRepository furtherInformationRequestRepository;
   private final CaseEventService caseEventService;
   private final RequestUpdateEmailService requestUpdateEmailService;
+  private final Clock clock;
 
   FurtherInformationRequestService(
       FurtherInformationRequestRepository furtherInformationRequestRepository,
       CaseEventService caseEventService,
-      RequestUpdateEmailService requestUpdateEmailService
+      RequestUpdateEmailService requestUpdateEmailService,
+      Clock clock
   ) {
     this.furtherInformationRequestRepository = furtherInformationRequestRepository;
     this.caseEventService = caseEventService;
     this.requestUpdateEmailService = requestUpdateEmailService;
+    this.clock = clock;
   }
 
   @Transactional
@@ -38,6 +42,7 @@ public class FurtherInformationRequestService {
     var request = new FurtherInformationRequest();
     request.setApplicationId(application.getId());
     request.setStatus(FurtherInformationRequestStatus.OPEN);
+    request.setRequestedInstant(clock.instant());
     form.getUpdateDeadlineDate().getAsLocalDate().ifPresent(request::setDeadlineDate);
     request.setRequestReason(form.getUpdateReason());
 

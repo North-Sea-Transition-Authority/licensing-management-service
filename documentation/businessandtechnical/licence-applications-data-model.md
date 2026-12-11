@@ -100,7 +100,7 @@ flowchart TB
     LSD["<b>licence_schedule_details</b><br/>id · licence_schedule_id · status<br/>created_instant · created_by_wua_id · applied_instant · applied_by_wua_id<br/><i>one row per schedule version</i>"]
     APP["<b>applications</b><br/>id · application_type · licence_id · application_reference · withdrawal_reason · withdrawn_datetime<br/><i>all types — thin root; licence_id null for licence assignment</i>"]
     SA["<b>schedule_applications</b><br/>id · licence_schedule_id · submitted_licence_schedule_detail_id<br/><i>same id as the application; both current types</i>"]
-    FIR["<b>further_information_requests</b><br/>id · application_id · status · deadline_date · request_reason<br/>response · response_date · response_wua_id<br/><i>keyed on the application, both types</i>"]
+    FIR["<b>further_information_requests</b><br/>id · application_id · status · deadline_date · request_reason · requested_instant<br/>response · response_date · response_wua_id<br/><i>keyed on the application, both types</i>"]
     SWPA["<b>schedule_work_programme_applications</b><br/>id · steward_wua_id<br/><i>same id as the application; extension and amendment, once a steward is allocated</i>"]
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
@@ -1142,6 +1142,10 @@ beyond the notification service's own records.
   request belongs to the application as a whole rather than to one version.
 - `status` is `OPEN` when the row is created, with `deadline_date` and `request_reason` taken
   from the form. All three are always set.
+- `requested_instant` is the moment the request was made, set from the application clock when
+  the row is created, and never null. Rows that existed before the column was added were given
+  the time the migration ran (`now()`), so for those it is not the true request time. The
+  audit table's copy is nullable.
 - `response`, `response_date` and `response_wua_id` are null on creation. Nothing yet writes
   them or moves `status` on to `RESPONDED`, so every row currently written is `OPEN`.
 - While an application has a row with status `OPEN`, the request action is withheld from every
@@ -1340,7 +1344,7 @@ continuation applications withdrawn before the column existed; use this query fo
 `responsible_organisation_unit_id`, `update_deadline_date`, `update_reason`
 
 **`further_information_requests`**
-`id`, `application_id`, `status`, `deadline_date`, `request_reason`, `response`,
+`id`, `application_id`, `status`, `deadline_date`, `request_reason`, `requested_instant`, `response`,
 `response_date`, `response_wua_id`
 
 ### Extension and amendment

@@ -38,6 +38,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -461,7 +462,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
     assertThat(item.tagText()).isEqualTo("Further information requested");
     assertThat(item.hasNewLabel()).isFalse();
     assertThat(item.linkHeadingUrl()).isEqualTo(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null)));
+        .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)));
     assertThat(item.dataItemRows().get(0).keyValues())
         .filteredOn(keyValue -> keyValue.key().equals("Request deadline"))
         .extracting(SummaryKeyValue::summaryValueData)

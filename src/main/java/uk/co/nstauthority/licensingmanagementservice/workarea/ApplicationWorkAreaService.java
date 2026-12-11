@@ -17,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
@@ -104,6 +105,15 @@ public class ApplicationWorkAreaService {
           DateFormatUtil.convertToDisplayText(openRequest.getDeadlineDate())
       );
     }
+  }
+
+  public static OverviewTab getOverviewTab(
+      ApplicationDetail applicationDetail,
+      Map<UUID, FurtherInformationRequest> openRequestsByApplicationId
+  ) {
+    return openRequestsByApplicationId.containsKey(applicationDetail.getApplication().getId())
+        ? OverviewTab.FURTHER_INFORMATION_REQUESTS
+        : null;
   }
 
   public static boolean hasOutstandingRequest(

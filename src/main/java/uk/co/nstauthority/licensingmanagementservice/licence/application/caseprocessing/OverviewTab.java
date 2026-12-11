@@ -4,6 +4,7 @@ public enum OverviewTab {
 
   OVERVIEW("Overview", "overview", "overview"),
   LETTER("Letter", "letter", "letter"),
+  FURTHER_INFORMATION_REQUESTS("FIR", "fir", "fir"),
   CASE_EVENTS("Case events", "case-events", "case-events");
 
   private final String label;

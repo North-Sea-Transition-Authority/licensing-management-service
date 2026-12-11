@@ -35,6 +35,10 @@ extendContainerWidth=true
         <@overviewContent/>
       </#if>
 
+      <#if selectedTab.value() == "fir">
+        <@summaryDetails.summaryDetails summaryItem=furtherInformationRequestsSummaryItem/>
+      </#if>
+
       <#if selectedTab.value() == "case-events">
         <#if caseEventsSummaryItem.summaryCards()?has_content>
           <@summaryDetails.summaryDetails summaryItem=caseEventsSummaryItem/>

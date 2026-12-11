@@ -6,8 +6,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
@@ -30,6 +34,7 @@ class FurtherInformationRequestServiceTest {
 
   private static final LocalDate DEADLINE = LocalDate.of(2024, Month.APRIL, 1);
   private static final String REASON = "More detail on the work programme is needed";
+  private static final Instant NOW = Instant.parse("2024-03-01T10:15:30Z");
 
   @Mock
   private FurtherInformationRequestRepository repository;
@@ -39,6 +44,9 @@ class FurtherInformationRequestServiceTest {
 
   @Mock
   private RequestUpdateEmailService requestUpdateEmailService;
+
+  @Spy
+  private Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
   @InjectMocks
   private FurtherInformationRequestService service;
@@ -64,6 +72,7 @@ class FurtherInformationRequestServiceTest {
     var expected = new FurtherInformationRequest();
     expected.setApplicationId(applicationDetail.getScheduleWorkProgrammeApplication().getId());
     expected.setStatus(FurtherInformationRequestStatus.OPEN);
+    expected.setRequestedInstant(NOW);
     expected.setDeadlineDate(DEADLINE);
     expected.setRequestReason(REASON);
 

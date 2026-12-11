@@ -190,7 +190,8 @@ public class ScheduleAndWorkProgrammeApplicationWorkAreaService implements WorkA
       }
 
       default -> ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-          .renderOverview(applicationDetail.getId(), null, null, null));
+          .renderOverview(applicationDetail.getId(), null, null,
+              ApplicationWorkAreaService.getOverviewTab(applicationDetail, openRequestsByApplicationId)));
     };
 
     var transactionDateTime = applicationDetail.getStatus() == ApplicationStatus.DRAFT

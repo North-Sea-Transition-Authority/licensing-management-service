@@ -31,6 +31,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequest;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
@@ -737,7 +738,7 @@ class ContinuationApplicationWorkAreaServiceTest {
     assertThat(item.tagText()).isEqualTo("Further information requested");
     assertThat(item.hasNewLabel()).isFalse();
     assertThat(item.linkHeadingUrl()).isEqualTo(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-        .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, null)));
+        .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)));
     var deadlineValues = item.dataItemRows().getFirst().keyValues().stream()
         .filter(keyValue -> keyValue.key().equals("Request deadline"))
         .map(SummaryKeyValue::summaryValueData)

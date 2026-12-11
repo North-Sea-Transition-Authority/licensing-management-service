@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -281,6 +282,8 @@ class LicencePositionStagedPayloadFilterServiceTest {
   }
 
   private static OrganisationNamePeriods namePeriods(String currentName) {
-    return new OrganisationNamePeriods(currentName, List.of());
+    return OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName(currentName)
+        .build();
   }
 }

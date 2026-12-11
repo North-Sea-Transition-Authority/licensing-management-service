@@ -1,7 +1,10 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation;
 
+import static uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil.NOT_AVAILABLE;
+
 import jakarta.transaction.Transactional;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -9,12 +12,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContactRepository;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.OrganisationNameContext;
 import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
 
@@ -97,6 +102,28 @@ public class LicenceResponsibleOrganisationService {
             Map.Entry::getKey,
             Collectors.mapping(Map.Entry::getValue, Collectors.toList())
         ));
+  }
+
+  /**
+   * The current name and registered number of each of the licence's licensees, in name order.
+   */
+  public List<OrganisationNameView> getLicenseeNameViews(Licence licence) {
+    var responsibleOrganisationIds = getAllByLicenceIn(List.of(licence)).stream()
+        .map(LicenceResponsibleOrganisation::getResponsibleOrganisationId)
+        .distinct()
+        .toList();
+
+    var nameContext = OrganisationNameContext.from(
+        organisationUnitQueryService.getOrganisationNameHistoriesByIds(responsibleOrganisationIds)
+    );
+
+    return nameContext.namePeriodsByOrganisationUnitId().keySet().stream()
+        .map(organisationUnitId -> new OrganisationNameView(
+            nameContext.getNameForDate(organisationUnitId, null, NOT_AVAILABLE),
+            nameContext.getRegisteredNumber(organisationUnitId)
+        ))
+        .sorted(Comparator.comparing(OrganisationNameView::organisationName, String.CASE_INSENSITIVE_ORDER))
+        .toList();
   }
 
   private Map<Integer, Integer> getOrgUnitToGroupIdMap(Collection<Integer> orgUnitIds) {

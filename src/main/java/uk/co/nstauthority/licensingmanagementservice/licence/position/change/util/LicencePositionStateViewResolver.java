@@ -48,10 +48,10 @@ public final class LicencePositionStateViewResolver {
     var currentState = resolvedStates.currentState(currentLicencePositionId);
 
     return new LicencePositionStateView(
-        new AdministratorStateView(nameContext.getNameForDate(currentState.administratorId(), positionDate, "")),
+        new AdministratorStateView(nameContext.getDisplayNameForDate(currentState.administratorId(), positionDate, "")),
         new LicenseeStateView(buildLicensees(currentState, licenceType, nameContext, positionDate)),
-        nameContext.getNameForDate(currentState.storageOperatorId(), positionDate, ""),
-        nameContext.getNameForDate(currentState.explorationOperatorId(), positionDate, ""),
+        nameContext.getDisplayNameForDate(currentState.storageOperatorId(), positionDate, ""),
+        nameContext.getDisplayNameForDate(currentState.explorationOperatorId(), positionDate, ""),
         buildBeneficialInterests(
             currentState.equityByOrganisationId(),
             currentState.licenseeIds(),
@@ -79,6 +79,7 @@ public final class LicencePositionStateViewResolver {
         .stream()
         .map(licenseeId -> new LicenseeView(
             nameContext.getNameForDate(licenseeId, positionDate, NOT_AVAILABLE),
+            nameContext.getRegisteredNumber(licenseeId),
             getLicenseeMarker(licenseeId, licenceType, beneficialInterestHolderIds)
         ))
         .sorted(Comparator.comparing(LicenseeView::organisationName, String.CASE_INSENSITIVE_ORDER))
@@ -105,7 +106,7 @@ public final class LicencePositionStateViewResolver {
   ) {
     return equityByOrganisationId.entrySet().stream()
         .map(entry -> new BeneficialInterestView(
-            nameContext.getNameForDate(entry.getKey(), positionDate, NOT_AVAILABLE),
+            nameContext.getDisplayNameForDate(entry.getKey(), positionDate, NOT_AVAILABLE),
             entry.getValue(),
             licenseeIds.contains(entry.getKey()) ? null : OrganisationMarker.NOT_A_LICENSEE
         ))

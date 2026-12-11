@@ -23,12 +23,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFieldDuration;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
-import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.PhaseType;
 import uk.co.nstauthority.licensingmanagementservice.licence.TermType;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
@@ -106,7 +106,7 @@ class LicenceScheduleTimelineServiceTest {
 
   @Mock
   private LicenceScheduleExpiryService licenceScheduleExpiryService;
-  
+
   @Mock
   private OtherScheduleEventService otherScheduleEventService;
 
@@ -171,29 +171,26 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
-    when(licenceResponsibleOrganisationService.getResponsibleOrganisationsByLicences(List.of(licence)))
-        .thenReturn(Map.of(licence, List.of(
-            new OrganisationUnit(2, "SHELL U.K. LIMITED"),
-            new OrganisationUnit(1, "BP EXPLORATION (ALPHA) LIMITED")
-        )));
+    when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
+        .thenReturn(List.of(
+            new OrganisationNameView("BP EXPLORATION (ALPHA) LIMITED", "00123456"),
+            new OrganisationNameView("SHELL U.K. LIMITED", "00140141")
+        ));
 
     assertThat(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail))
-        .extracting(
-            TimelineSummaryCardView::licenceStartDate,
-            TimelineSummaryCardView::licenceExpiryDate,
-            TimelineSummaryCardView::showRoundIssuedOn,
-            TimelineSummaryCardView::roundIssuedOn,
-            TimelineSummaryCardView::status,
-            TimelineSummaryCardView::licenseeNames
-        )
-        .containsExactly(
+        .isEqualTo(new TimelineSummaryCardView(
             DateFormatUtil.convertToDisplayText(licenceStartDate.getStartDate()),
             DateFormatUtil.convertToDisplayText(licenceExpiryDate.getExpiryDate()),
             true,
             licence.getRoundIssuedOn(),
             LicenceStatusType.EXTANT.getDisplayName(),
-            List.of("BP EXPLORATION (ALPHA) LIMITED", "SHELL U.K. LIMITED")
-        );
+            "",
+            "",
+            List.of(
+                new OrganisationNameView("BP EXPLORATION (ALPHA) LIMITED", "00123456"),
+                new OrganisationNameView("SHELL U.K. LIMITED", "00140141")
+            )
+        ));
   }
 
   @Test
@@ -210,8 +207,8 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
-    when(licenceResponsibleOrganisationService.getResponsibleOrganisationsByLicences(List.of(licence)))
-        .thenReturn(Map.of());
+    when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
+        .thenReturn(List.of());
 
     assertThat(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail))
         .extracting(
@@ -245,8 +242,8 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
-    when(licenceResponsibleOrganisationService.getResponsibleOrganisationsByLicences(List.of(licence)))
-        .thenReturn(Map.of());
+    when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
+        .thenReturn(List.of());
 
     assertThat(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail))
         .extracting(TimelineSummaryCardView::licenceEndedDate)
@@ -264,8 +261,8 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
-    when(licenceResponsibleOrganisationService.getResponsibleOrganisationsByLicences(List.of(licence)))
-        .thenReturn(Map.of());
+    when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
+        .thenReturn(List.of());
 
     assertThat(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail))
         .extracting(TimelineSummaryCardView::licenceEndedDate)
@@ -291,8 +288,8 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
-    when(licenceResponsibleOrganisationService.getResponsibleOrganisationsByLicences(List.of(licence)))
-        .thenReturn(Map.of());
+    when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
+        .thenReturn(List.of());
 
     assertThat(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail))
         .extracting(TimelineSummaryCardView::finalTermEndDate)
@@ -311,8 +308,8 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
-    when(licenceResponsibleOrganisationService.getResponsibleOrganisationsByLicences(List.of(licence)))
-        .thenReturn(Map.of());
+    when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
+        .thenReturn(List.of());
 
     assertThat(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail))
         .extracting(TimelineSummaryCardView::finalTermEndDate)

@@ -15,6 +15,9 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +37,9 @@ class OrganisationUnitQueryServiceTest {
 
   @Mock
   private OrganisationUnitRequestCache organisationUnitRequestCache;
+
+  @Mock
+  private OrganisationUnitNameHistoryRequestCache organisationUnitNameHistoryRequestCache;
 
   @InjectMocks
   private OrganisationUnitQueryService organisationUnitQueryService;
@@ -373,6 +379,7 @@ class OrganisationUnitQueryServiceTest {
     var renamedUnit = new OrganisationUnit();
     renamedUnit.setOrganisationUnitId(1);
     renamedUnit.setName("Current Name Ltd");
+    renamedUnit.setRegisteredNumber("SC204871");
     renamedUnit.setOrganisationNameHistory(List.of(
         organisationNameHistory("Old Name Ltd", LocalDate.of(1990, Month.JANUARY, 1), LocalDate.of(2000, Month.MARCH, 3))
     ));
@@ -380,28 +387,63 @@ class OrganisationUnitQueryServiceTest {
     var neverRenamedUnit = new OrganisationUnit();
     neverRenamedUnit.setOrganisationUnitId(2);
     neverRenamedUnit.setName("Never Renamed Ltd");
+    neverRenamedUnit.setForeignRegisteredNumber("FR123");
     neverRenamedUnit.setOrganisationNameHistory(List.of());
 
-    when(organisationApi.getOrganisationUnitsByIds(
-        eq(List.of(1, 2)),
-        eq(OrganisationUnitQueryService.ORGANISATION_UNITS_NAME_HISTORY_PROJECTION_ROOT),
-        any()
-    )).thenReturn(List.of(renamedUnit, neverRenamedUnit));
+    when(organisationUnitNameHistoryRequestCache.getOrganisationUnitsByIds(List.of(1, 2)))
+        .thenReturn(List.of(renamedUnit, neverRenamedUnit));
 
     assertThat(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1, 2)))
         .isEqualTo(Map.of(
-            1, new OrganisationNamePeriods("Current Name Ltd", List.of(new OrganisationNamePeriod(
+            1, new OrganisationNamePeriods("Current Name Ltd", "SC204871", List.of(new OrganisationNamePeriod(
                 "Old Name Ltd", LocalDate.of(1990, Month.JANUARY, 1), LocalDate.of(2000, Month.MARCH, 3)
             ))),
-            2, new OrganisationNamePeriods("Never Renamed Ltd", List.of())
+            2, new OrganisationNamePeriods("Never Renamed Ltd", "FR123", List.of())
         ));
   }
 
   @Test
-  void getOrganisationNameHistoriesByIds_whenNoOrganisationUnitIds_doesNotCallTheEnergyPortal() {
-    assertThat(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of())).isEmpty();
+  void getOrganisationNameHistoriesByIds_whenUkRegisteredNumberHeld_thenUkRegisteredNumberUsed() {
+    var organisationUnit = organisationUnitWithRegisteredNumbers(" SC204871 ", "FR123");
 
-    verifyNoInteractions(organisationApi);
+    when(organisationUnitNameHistoryRequestCache.getOrganisationUnitsByIds(List.of(1)))
+        .thenReturn(List.of(organisationUnit));
+
+    var result = organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1));
+
+    assertThat(result).isEqualTo(Map.of(1, new OrganisationNamePeriods("Calder Offshore Limited", "SC204871", List.of())));
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = "  ")
+  void getOrganisationNameHistoriesByIds_whenNoUkRegisteredNumber_thenForeignRegisteredNumberUsed(
+      String registeredNumber
+  ) {
+    var organisationUnit = organisationUnitWithRegisteredNumbers(registeredNumber, " FR123 ");
+
+    when(organisationUnitNameHistoryRequestCache.getOrganisationUnitsByIds(List.of(1)))
+        .thenReturn(List.of(organisationUnit));
+
+    var result = organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1));
+
+    assertThat(result).isEqualTo(Map.of(1, new OrganisationNamePeriods("Calder Offshore Limited", "FR123", List.of())));
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = "  ")
+  void getOrganisationNameHistoriesByIds_whenNeitherRegisteredNumberHeld_thenNoRegisteredNumber(
+      String registeredNumber
+  ) {
+    var organisationUnit = organisationUnitWithRegisteredNumbers(registeredNumber, registeredNumber);
+
+    when(organisationUnitNameHistoryRequestCache.getOrganisationUnitsByIds(List.of(1)))
+        .thenReturn(List.of(organisationUnit));
+
+    var result = organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(1));
+
+    assertThat(result).isEqualTo(Map.of(1, new OrganisationNamePeriods("Calder Offshore Limited", null, List.of())));
   }
 
   @Test
@@ -433,5 +475,17 @@ class OrganisationUnitQueryServiceTest {
     organisationNameHistory.setStartDate(startDate);
     organisationNameHistory.setEndDate(endDate);
     return organisationNameHistory;
+  }
+
+  private static OrganisationUnit organisationUnitWithRegisteredNumbers(
+      String registeredNumber,
+      String foreignRegisteredNumber
+  ) {
+    return OrganisationUnit.newBuilder()
+        .organisationUnitId(1)
+        .name("Calder Offshore Limited")
+        .registeredNumber(registeredNumber)
+        .foreignRegisteredNumber(foreignRegisteredNumber)
+        .build();
   }
 }

@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 
 public record LicenseeView(
     String organisationName,
+    @Nullable String registeredNumber,
     @Nullable OrganisationMarker marker
 ) {
 }

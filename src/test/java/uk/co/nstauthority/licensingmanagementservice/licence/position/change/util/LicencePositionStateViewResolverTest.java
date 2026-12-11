@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods.OrganisationNamePeriod;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SubareaDetails;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.LicencePositionState;
@@ -90,14 +91,61 @@ class LicencePositionStateViewResolverTest {
         .isEqualTo(new LicencePositionStateView(
             new AdministratorStateView(CURRENT_ADMIN_NAME),
             new LicenseeStateView(List.of(
-                new LicenseeView("delta diff", OrganisationMarker.NO_BENEFICIAL_INTEREST),
-                new LicenseeView("echo location", OrganisationMarker.NO_BENEFICIAL_INTEREST))),
+                new LicenseeView("delta diff", null, OrganisationMarker.NO_BENEFICIAL_INTEREST),
+                new LicenseeView("echo location", null, OrganisationMarker.NO_BENEFICIAL_INTEREST))),
             CURRENT_STORAGE_OPERATOR_NAME,
             CURRENT_EXPLORATION_OPERATOR_NAME,
             List.of(
                 new BeneficialInterestView("alpha energy", new BigDecimal("35"), OrganisationMarker.NOT_A_LICENSEE),
                 new BeneficialInterestView("Bravo gas", new BigDecimal("25"), OrganisationMarker.NOT_A_LICENSEE),
                 new BeneficialInterestView("charlie oil", new BigDecimal("40"), OrganisationMarker.NOT_A_LICENSEE)
+            ),
+            List.of(),
+            List.of()
+        ));
+  }
+
+  @Test
+  void getStateView_whenOrganisationsHaveRegisteredNumbers_thenNamedWithTheirRegisteredNumbers() {
+    var currentPositionId = UUID.randomUUID();
+
+    var state = new LicencePositionState(
+        CURRENT_ADMIN_ID,
+        CURRENT_STORAGE_OPERATOR_ID,
+        CURRENT_EXPLORATION_OPERATOR_ID,
+        Set.of(11),
+        Map.of(11, new BigDecimal("60"), 1, new BigDecimal("40")),
+        Map.of(),
+        Map.of(),
+        Map.of()
+    );
+
+    var nameHistories = Map.of(
+        CURRENT_ADMIN_ID, heldSince(CURRENT_ADMIN_NAME, "SC000100"),
+        CURRENT_STORAGE_OPERATOR_ID, heldSince(CURRENT_STORAGE_OPERATOR_NAME, "SC000200"),
+        CURRENT_EXPLORATION_OPERATOR_ID, heldSince(CURRENT_EXPLORATION_OPERATOR_NAME, "SC000300"),
+        1, heldSince("alpha energy", "04418263"),
+        11, heldSince("delta diff", "09931742")
+    );
+
+    var result = LicencePositionStateViewResolver.getStateView(
+        currentPositionId,
+        LicenceType.CARBON_STORAGE,
+        resolvedStatesFor(currentPositionId, state),
+        OrganisationNameContext.from(nameHistories),
+        Map.of(),
+        POSITION_DATE
+    );
+
+    assertThat(result)
+        .isEqualTo(new LicencePositionStateView(
+            new AdministratorStateView("Current Admin Ltd (SC000100)"),
+            new LicenseeStateView(List.of(new LicenseeView("delta diff", "09931742", null))),
+            "Current Storage Operator Ltd (SC000200)",
+            "Current Exploration Operator Ltd (SC000300)",
+            List.of(
+                new BeneficialInterestView("alpha energy (04418263)", new BigDecimal("40"), OrganisationMarker.NOT_A_LICENSEE),
+                new BeneficialInterestView("delta diff (09931742)", new BigDecimal("60"), null)
             ),
             List.of(),
             List.of()
@@ -143,8 +191,8 @@ class LicencePositionStateViewResolverTest {
 
     assertThat(result.licenseeStateView())
         .isEqualTo(new LicenseeStateView(List.of(
-            new LicenseeView("Not available", null),
-            new LicenseeView("organisationOne", null))));
+            new LicenseeView("Not available", null, null),
+            new LicenseeView("organisationOne", null, null))));
   }
 
   @ParameterizedTest
@@ -167,8 +215,8 @@ class LicencePositionStateViewResolverTest {
 
     assertThat(result.licenseeStateView())
         .isEqualTo(new LicenseeStateView(List.of(
-            new LicenseeView("alpha energy", OrganisationMarker.NO_BENEFICIAL_INTEREST),
-            new LicenseeView("bravo gas", OrganisationMarker.NO_BENEFICIAL_INTEREST))));
+            new LicenseeView("alpha energy", null, OrganisationMarker.NO_BENEFICIAL_INTEREST),
+            new LicenseeView("bravo gas", null, OrganisationMarker.NO_BENEFICIAL_INTEREST))));
   }
 
   @ParameterizedTest
@@ -192,7 +240,7 @@ class LicencePositionStateViewResolverTest {
     );
 
     assertThat(result.licenseeStateView())
-        .isEqualTo(new LicenseeStateView(List.of(new LicenseeView("alpha energy", null))));
+        .isEqualTo(new LicenseeStateView(List.of(new LicenseeView("alpha energy", null, null))));
   }
 
   @Test
@@ -214,8 +262,8 @@ class LicencePositionStateViewResolverTest {
 
     assertThat(result.licenseeStateView())
         .isEqualTo(new LicenseeStateView(List.of(
-            new LicenseeView("alpha energy", null),
-            new LicenseeView("bravo gas", OrganisationMarker.NO_BENEFICIAL_INTEREST))));
+            new LicenseeView("alpha energy", null, null),
+            new LicenseeView("bravo gas", null, OrganisationMarker.NO_BENEFICIAL_INTEREST))));
   }
 
   @Test
@@ -239,8 +287,8 @@ class LicencePositionStateViewResolverTest {
 
     assertThat(result.licenseeStateView())
         .isEqualTo(new LicenseeStateView(List.of(
-            new LicenseeView("alpha energy", null),
-            new LicenseeView("bravo gas", OrganisationMarker.NO_BENEFICIAL_INTEREST))));
+            new LicenseeView("alpha energy", null, null),
+            new LicenseeView("bravo gas", null, OrganisationMarker.NO_BENEFICIAL_INTEREST))));
   }
 
   @Test
@@ -262,7 +310,7 @@ class LicencePositionStateViewResolverTest {
 
     assertThat(result.licenseeStateView())
         .isEqualTo(new LicenseeStateView(List.of(
-            new LicenseeView("alpha energy", null))));
+            new LicenseeView("alpha energy", null, null))));
   }
 
   @Test
@@ -419,24 +467,31 @@ class LicencePositionStateViewResolverTest {
     );
 
     var nameHistories = Map.of(
-        CURRENT_ADMIN_ID, new OrganisationNamePeriods("zeta admin", List.of(
-            new OrganisationNamePeriod(
-                "Zeta Holdings", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2000, Month.MARCH, 3)),
-            new OrganisationNamePeriod("zeta admin", LocalDate.of(2000, Month.MARCH, 3), null))),
-        CURRENT_STORAGE_OPERATOR_ID, new OrganisationNamePeriods("delta operator", List.of(
-            new OrganisationNamePeriod(
-                "delta holdings", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2000, Month.MARCH, 3)),
-            new OrganisationNamePeriod("delta operator", LocalDate.of(2000, Month.MARCH, 3), null))),
-        CURRENT_EXPLORATION_OPERATOR_ID, new OrganisationNamePeriods("gamma operator", List.of(
-            new OrganisationNamePeriod(
-                "gamma holdings", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2000, Month.MARCH, 3)),
-            new OrganisationNamePeriod("gamma operator", LocalDate.of(2000, Month.MARCH, 3), null))),
-        1, new OrganisationNamePeriods("Alpha Renewables", List.of(
-            new OrganisationNamePeriod("alpha energy", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2020, Month.APRIL, 4)),
-            new OrganisationNamePeriod("Alpha Renewables", LocalDate.of(2020, Month.APRIL, 4), null))),
-        11, new OrganisationNamePeriods("beta pharmaceuticals", List.of(
-            new OrganisationNamePeriod("beta financials", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2020, Month.MAY, 5)),
-            new OrganisationNamePeriod("beta pharmaceuticals", LocalDate.of(2020, Month.MAY, 5), null)))
+        CURRENT_ADMIN_ID, OrganisationNamePeriodsTestUtil.newBuilder()
+            .withCurrentName("zeta admin")
+            .withNamePeriod("Zeta Holdings", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2000, Month.MARCH, 3))
+            .withNamePeriod("zeta admin", LocalDate.of(2000, Month.MARCH, 3))
+            .build(),
+        CURRENT_STORAGE_OPERATOR_ID, OrganisationNamePeriodsTestUtil.newBuilder()
+            .withCurrentName("delta operator")
+            .withNamePeriod("delta holdings", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2000, Month.MARCH, 3))
+            .withNamePeriod("delta operator", LocalDate.of(2000, Month.MARCH, 3))
+            .build(),
+        CURRENT_EXPLORATION_OPERATOR_ID, OrganisationNamePeriodsTestUtil.newBuilder()
+            .withCurrentName("gamma operator")
+            .withNamePeriod("gamma holdings", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2000, Month.MARCH, 3))
+            .withNamePeriod("gamma operator", LocalDate.of(2000, Month.MARCH, 3))
+            .build(),
+        1, OrganisationNamePeriodsTestUtil.newBuilder()
+            .withCurrentName("Alpha Renewables")
+            .withNamePeriod("alpha energy", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2020, Month.APRIL, 4))
+            .withNamePeriod("Alpha Renewables", LocalDate.of(2020, Month.APRIL, 4))
+            .build(),
+        11, OrganisationNamePeriodsTestUtil.newBuilder()
+            .withCurrentName("beta pharmaceuticals")
+            .withNamePeriod("beta financials", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2020, Month.MAY, 5))
+            .withNamePeriod("beta pharmaceuticals", LocalDate.of(2020, Month.MAY, 5))
+            .build()
     );
 
     var result = LicencePositionStateViewResolver.getStateView(
@@ -452,22 +507,27 @@ class LicencePositionStateViewResolverTest {
         .isEqualTo(List.of(
             new OrganisationNameHistoryView(
                 "alpha energy",
+                "ORG123",
                 List.of(),
                 List.of(new NameHistoryEntryView("Alpha Renewables", "from 4 April 2020"))),
             new OrganisationNameHistoryView(
                 "beta financials",
+                "ORG123",
                 List.of(),
                 List.of(new NameHistoryEntryView("beta pharmaceuticals", "from 5 May 2020"))),
             new OrganisationNameHistoryView(
                 "delta operator",
+                "ORG123",
                 List.of(new NameHistoryEntryView("delta holdings", "to 3 March 2000")),
                 List.of()),
             new OrganisationNameHistoryView(
                 "gamma operator",
+                "ORG123",
                 List.of(new NameHistoryEntryView("gamma holdings", "to 3 March 2000")),
                 List.of()),
             new OrganisationNameHistoryView(
                 "zeta admin",
+                "ORG123",
                 List.of(new NameHistoryEntryView("Zeta Holdings", "to 3 March 2000")),
                 List.of())
         ));
@@ -708,9 +768,11 @@ class LicencePositionStateViewResolverTest {
     var state = LicencePositionState.EMPTY.withSubareaEquity(blockId, subarea, 1, new BigDecimal("100"));
 
     var nameHistories = Map.of(
-        1, new OrganisationNamePeriods("Alpha Renewables", List.of(
-            new OrganisationNamePeriod("alpha energy", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2020, Month.APRIL, 4)),
-            new OrganisationNamePeriod("Alpha Renewables", LocalDate.of(2020, Month.APRIL, 4), null)))
+        1, OrganisationNamePeriodsTestUtil.newBuilder()
+            .withCurrentName("Alpha Renewables")
+            .withNamePeriod("alpha energy", LONG_BEFORE_THE_POSITION_DATE, LocalDate.of(2020, Month.APRIL, 4))
+            .withNamePeriod("Alpha Renewables", LocalDate.of(2020, Month.APRIL, 4))
+            .build()
     );
 
     var result = LicencePositionStateViewResolver.getStateView(
@@ -725,13 +787,19 @@ class LicencePositionStateViewResolverTest {
     assertThat(result.organisationNameHistories())
         .isEqualTo(List.of(new OrganisationNameHistoryView(
             "alpha energy",
+            "ORG123",
             List.of(),
             List.of(new NameHistoryEntryView("Alpha Renewables", "from 4 April 2020")))));
   }
 
   private static OrganisationNamePeriods heldSince(String name) {
+    return heldSince(name, null);
+  }
+
+  private static OrganisationNamePeriods heldSince(String name, String registeredNumber) {
     return new OrganisationNamePeriods(
         name,
+        registeredNumber,
         List.of(new OrganisationNamePeriod(name, LONG_BEFORE_THE_POSITION_DATE, null))
     );
   }

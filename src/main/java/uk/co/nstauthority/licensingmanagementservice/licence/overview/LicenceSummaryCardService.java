@@ -2,7 +2,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.overview;
 
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenseeUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.rules.LicenceTypeRulesResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.status.LicenceStatusService;
@@ -29,7 +28,7 @@ public class LicenceSummaryCardService {
 
     return new LicenceSummaryCardView(
         status != null ? status.getDisplayName() : null,
-        LicenseeUtil.getLicenseeNames(licence, licenceResponsibleOrganisationService),
+        licenceResponsibleOrganisationService.getLicenseeNameViews(licence),
         licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType()),
         licence.getRoundIssuedOn()
     );

@@ -27,6 +27,7 @@ import uk.co.fivium.gisframework.feature.Feature;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods.OrganisationNamePeriod;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
@@ -253,6 +254,7 @@ class LicencePositionStagedPayloadViewServiceTest {
     assertThat(result.stateView().organisationNameHistories())
         .isEqualTo(List.of(new OrganisationNameHistoryView(
             "Admin Ltd",
+            "ORG123",
             List.of(),
             List.of(new NameHistoryEntryView("Admin Ltd", "from 1 January 2000"))
         )));
@@ -311,8 +313,8 @@ class LicencePositionStagedPayloadViewServiceTest {
     );
 
     assertThat(result.stateView().licenseeStateView().licensees()).isEqualTo(List.of(
-        new LicenseeView("Admin Ltd", OrganisationMarker.NO_BENEFICIAL_INTEREST),
-        new LicenseeView("Org Ltd", OrganisationMarker.NO_BENEFICIAL_INTEREST)));
+        new LicenseeView("Admin Ltd", "ORG123", OrganisationMarker.NO_BENEFICIAL_INTEREST),
+        new LicenseeView("Org Ltd", "ORG123", OrganisationMarker.NO_BENEFICIAL_INTEREST)));
   }
 
   @Test
@@ -352,13 +354,14 @@ class LicencePositionStagedPayloadViewServiceTest {
 
     assertThat(result.stateView())
         .isEqualTo(new LicencePositionStateView(
-            new AdministratorStateView("Shell UK Exploration"),
+            new AdministratorStateView("Shell UK Exploration (ORG123)"),
             new LicenseeStateView(List.of()),
             "",
             "",
             List.of(),
             List.of(new OrganisationNameHistoryView(
                 "Shell UK Exploration",
+                "ORG123",
                 List.of(),
                 List.of(new NameHistoryEntryView("Shell plc", "from 3 March 1999"))
             )),
@@ -1489,7 +1492,10 @@ class LicencePositionStagedPayloadViewServiceTest {
   }
 
   private static OrganisationNamePeriods namePeriods(String currentName, OrganisationNamePeriod... namePeriods) {
-    return new OrganisationNamePeriods(currentName, List.of(namePeriods));
+    return OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName(currentName)
+        .withNamePeriods(namePeriods)
+        .build();
   }
 
   private static OrganisationNamePeriod namePeriod(String name, LocalDate startDate, LocalDate endDate) {

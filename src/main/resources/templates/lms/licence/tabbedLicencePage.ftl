@@ -1,5 +1,6 @@
 <#include '../layout/layout.ftl'>
 <#import '../component/actions/actionItems.ftl' as actionItems>
+<#import '../macros/_organisationTable.ftl' as organisationTable>
 
 <#-- @ftlvariable name="licenceOverviewView" type="uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceOverviewView" -->
 <#-- @ftlvariable name="licenceSummaryCardView" type="uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceSummaryCardView" -->
@@ -51,11 +52,7 @@
 
 <#macro licenceSummaryCard licenceSummaryCardView>
     <#assign licenseeList>
-      <ul class="govuk-list">
-        <#list licenceSummaryCardView.licenseeNames() as licenseeName>
-          <li>${licenseeName}</li>
-        </#list>
-      </ul>
+      <@organisationTable.organisationTable organisations=licenceSummaryCardView.licensees() caption="Licensees"/>
     </#assign>
 
     <@fdsSummaryList.summaryListCard headingText="Licence details" summaryListId="licence-summary-card-list">

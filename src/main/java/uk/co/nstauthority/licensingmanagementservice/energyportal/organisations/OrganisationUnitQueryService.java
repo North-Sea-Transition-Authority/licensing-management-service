@@ -1,5 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.energyportal.organisations;
 
+import jakarta.annotation.Nullable;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -24,7 +25,8 @@ import uk.co.nstauthority.licensingmanagementservice.correlationid.CorrelationId
 public class OrganisationUnitQueryService {
 
   public static final OrganisationUnitsProjectionRoot ORGANISATION_UNITS_PROJECTION_ROOT
-      = new OrganisationUnitsProjectionRoot().organisationUnitId().name().registeredNumber().isDuplicate();
+      = new OrganisationUnitsProjectionRoot().organisationUnitId().name().registeredNumber().foreignRegisteredNumber()
+          .isDuplicate();
 
   public static final OrganisationUnitProjectionRoot ORGANISATION_UNIT_GROUPS_PROJECTION_ROOT
       = new OrganisationUnitProjectionRoot().isDuplicate().organisationUnitId().organisationGroups().organisationGroupId().root();
@@ -34,18 +36,21 @@ public class OrganisationUnitQueryService {
           .organisationGroups().organisationGroupId().name().root();
 
   public static final OrganisationUnitsProjectionRoot ORGANISATION_UNITS_NAME_HISTORY_PROJECTION_ROOT
-      = new OrganisationUnitsProjectionRoot().organisationUnitId().name()
+      = new OrganisationUnitsProjectionRoot().organisationUnitId().name().registeredNumber().foreignRegisteredNumber()
           .organisationNameHistory().name().startDate().endDate().root();
 
   private final OrganisationApi organisationApi;
   private final OrganisationUnitRequestCache organisationUnitRequestCache;
+  private final OrganisationUnitNameHistoryRequestCache organisationUnitNameHistoryRequestCache;
 
   public OrganisationUnitQueryService(
       OrganisationApi organisationApi,
-      OrganisationUnitRequestCache organisationUnitRequestCache
+      OrganisationUnitRequestCache organisationUnitRequestCache,
+      OrganisationUnitNameHistoryRequestCache organisationUnitNameHistoryRequestCache
   ) {
     this.organisationApi = organisationApi;
     this.organisationUnitRequestCache = organisationUnitRequestCache;
+    this.organisationUnitNameHistoryRequestCache = organisationUnitNameHistoryRequestCache;
   }
 
   public List<OrganisationUnitJson> getOrganisationUnitsByIds(List<Integer> organisationUnitIds) {
@@ -62,26 +67,27 @@ public class OrganisationUnitQueryService {
 
   /**
    * Returns the name each of the given organisation units currently goes by along with every name it has been known
-   * by, keyed by organisation unit id.
+   * by, keyed by organisation unit id. Within a web request each organisation unit is fetched from the Energy Portal
+   * once, however many times its names are asked for.
    */
   public Map<Integer, OrganisationNamePeriods> getOrganisationNameHistoriesByIds(Collection<Integer> organisationUnitIds) {
-    if (organisationUnitIds.isEmpty()) {
-      return Map.of();
-    }
-
-    return organisationApi.getOrganisationUnitsByIds(
-            organisationUnitIds.stream().distinct().toList(),
-            ORGANISATION_UNITS_NAME_HISTORY_PROJECTION_ROOT,
-            new RequestPurpose("Get organisation unit name histories by ids")
-        )
-        .stream()
+    return organisationUnitNameHistoryRequestCache.getOrganisationUnitsByIds(organisationUnitIds).stream()
         .collect(Collectors.toMap(
             OrganisationUnit::getOrganisationUnitId,
             organisationUnit -> OrganisationNamePeriods.from(
                 organisationUnit.getName(),
+                getRegisteredNumber(organisationUnit),
                 organisationUnit.getOrganisationNameHistory()
             )
         ));
+  }
+
+  /** The UK registered number, or the foreign registered number for an organisation that has no UK one. */
+  @Nullable
+  private static String getRegisteredNumber(OrganisationUnit organisationUnit) {
+    return Optional.ofNullable(StringUtils.trimToNull(organisationUnit.getRegisteredNumber()))
+        .or(() -> Optional.ofNullable(StringUtils.trimToNull(organisationUnit.getForeignRegisteredNumber())))
+        .orElse(null);
   }
 
   public Optional<String> getOrganisationUnitNameById(Integer responsibleOrganisationUnitId) {

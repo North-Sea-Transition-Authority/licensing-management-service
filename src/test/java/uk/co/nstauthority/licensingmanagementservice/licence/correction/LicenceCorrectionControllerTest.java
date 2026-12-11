@@ -299,7 +299,7 @@ class LicenceCorrectionControllerTest extends AbstractControllerTest {
                 new ChangeViewUrls("/correct", null, "/undo", null, null, null, null))),
         new LicencePositionStateView(
             new AdministratorStateView("Operator Ltd"),
-            new LicenseeStateView(List.of(new LicenseeView("Licensee", null))),
+            new LicenseeStateView(List.of(new LicenseeView("Licensee", null, null))),
             "",
             "",
             List.of(),

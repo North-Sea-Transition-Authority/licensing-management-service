@@ -14,6 +14,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.web.servlet.ModelAndView;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.fds.tab.FdsBackendTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -162,7 +163,12 @@ class TabbedLicencePageServiceTest {
   void hydrateModel_assertLicenceSummaryCardView() {
     var tabbedLicencePageService = serviceWithTabs(List.of(SCHEDULE_TAB, TIMELINE_TAB));
 
-    var licenceSummaryCardView = new LicenceSummaryCardView("Extant", List.of("SHELL U.K. LIMITED"), true, "Round 1");
+    var licenceSummaryCardView = new LicenceSummaryCardView(
+        "Extant",
+        List.of(new OrganisationNameView("SHELL U.K. LIMITED", "00140141")),
+        true,
+        "Round 1"
+    );
     when(licenceSummaryCardService.getLicenceSummaryCardView(LICENCE)).thenReturn(licenceSummaryCardView);
 
     var modelAndView = new ModelAndView("some/view");

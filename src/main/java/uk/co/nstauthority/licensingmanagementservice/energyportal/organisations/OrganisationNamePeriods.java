@@ -13,12 +13,14 @@ import org.apache.commons.lang3.StringUtils;
 import uk.co.fivium.energyportalapi.generated.types.OrganisationNameHistory;
 
 /**
- * The name an organisation currently goes by and the periods it was known by each of its names, as the Energy Portal
- * holds them. Periods are inclusive of their start date and exclusive of their end date, matching the convention used
- * elsewhere for schedule terms and phases, so the name held on a date is neither a previous nor a later name.
+ * The name an organisation currently goes by, its registered number and the periods it was known by each of its names,
+ * as the Energy Portal holds them. Periods are inclusive of their start date and exclusive of their end date, matching the
+ * convention used elsewhere for schedule terms and phases, so the name held on a date is neither a previous nor a later
+ * name.
  */
 public record OrganisationNamePeriods(
     @Nullable String currentName,
+    @Nullable String registeredNumber,
     List<OrganisationNamePeriod> namePeriods
 ) {
 
@@ -35,21 +37,24 @@ public record OrganisationNamePeriods(
 
   public OrganisationNamePeriods {
     currentName = StringUtils.trimToNull(currentName);
+    registeredNumber = StringUtils.trimToNull(registeredNumber);
     namePeriods = namePeriods.stream()
         .filter(period -> StringUtils.isNotBlank(period.name()) && period.startDate() != null)
         .toList();
   }
 
   public static OrganisationNamePeriods empty() {
-    return new OrganisationNamePeriods(null, List.of());
+    return new OrganisationNamePeriods(null, null, List.of());
   }
 
   public static OrganisationNamePeriods from(
       @Nullable String currentName,
+      @Nullable String registeredNumber,
       @Nullable Collection<OrganisationNameHistory> organisationNameHistory
   ) {
     return new OrganisationNamePeriods(
         currentName,
+        registeredNumber,
         CollectionUtils.emptyIfNull(organisationNameHistory).stream().map(OrganisationNamePeriod::from).toList()
     );
   }
@@ -68,6 +73,11 @@ public record OrganisationNamePeriods(
         .reduce(OrganisationNamePeriods::later)
         .map(OrganisationNamePeriod::name)
         .or(() -> Optional.ofNullable(currentName));
+  }
+
+  public Optional<String> getDisplayNameOnDate(@Nullable LocalDate date) {
+    return getNameOnDate(date)
+        .map(name -> registeredNumber == null ? name : "%s (%s)".formatted(name, registeredNumber));
   }
 
   /** The names the organisation had already stopped using by the given date, most recently held first. */

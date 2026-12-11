@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -48,6 +50,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.vie
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.LicencePositionStateView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.LicenseeStateView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.LicenseeView;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.NameHistoryEntryView;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.OrganisationMarker;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.OrganisationNameHistoryView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.state.SubareaStateView;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.filter.LicenceTimelineFilter;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.filter.LicenceTimelineFilterOptions;
@@ -88,7 +93,7 @@ class LicencePositionControllerTest extends AbstractControllerTest {
   void setUp() {
     when(licenceService.findLicenceByIdOrThrow(LICENCE_ID)).thenReturn(LICENCE);
     when(licenceSummaryCardService.getLicenceSummaryCardView(LICENCE))
-        .thenReturn(new LicenceSummaryCardView("Extant", List.of(), false, null));
+        .thenReturn(new LicenceSummaryCardView("Extant", List.of(new OrganisationNameView("Licensee Ltd", "SC204871")), false, null));
   }
 
   @Test
@@ -254,11 +259,19 @@ class LicencePositionControllerTest extends AbstractControllerTest {
         List.of(),
         new LicencePositionStateView(
             new AdministratorStateView("admin organisation"),
-            new LicenseeStateView(List.of(new LicenseeView("licenseeNames", null))),
+            new LicenseeStateView(List.of(
+                new LicenseeView("licenseeNames", "SC204871", null),
+                new LicenseeView("no number licensee", null, OrganisationMarker.NO_BENEFICIAL_INTEREST)
+            )),
             "",
             "",
             List.of(),
-            List.of(),
+            List.of(new OrganisationNameHistoryView(
+                "licenseeNames",
+                "SC204871",
+                List.of(new NameHistoryEntryView("Old licensee name", "to 3 March 1999")),
+                List.of(new NameHistoryEntryView("New licensee name", "from 22 January 2022"))
+            )),
             List.of()
         ),
         false,
@@ -283,7 +296,11 @@ class LicencePositionControllerTest extends AbstractControllerTest {
             view().name("lms/licence/position/licencePositions"),
             // the timeline tab shows the same header as every other licence tab
             model().attribute("licenceOverviewView", licenceOverviewService.getLicenceOverviewView(LICENCE)),
-            model().attribute("licencePositionPageView", pageView)
+            model().attribute("licencePositionPageView", pageView),
+            content().string(stringContainsInOrder(
+                "licenseeNames", "<td class=\"govuk-table__cell lms-organisation-table__registered-number\">SC204871</td>",
+                "no number licensee", "<td class=\"govuk-table__cell lms-organisation-table__registered-number\">-</td>"
+            ))
         );
   }
 

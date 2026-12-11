@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods.OrganisationNamePeriod;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -127,6 +128,7 @@ class LicencePositionViewServiceTest {
     assertThat(result.stateView().organisationNameHistories())
         .isEqualTo(List.of(new OrganisationNameHistoryView(
             "Admin Ltd",
+            "ORG123",
             List.of(new NameHistoryEntryView("Former Admin Ltd", "to 3 March 2000")),
             List.of(new NameHistoryEntryView("Future Admin Ltd", "from 22 January 2022"))
         )));
@@ -163,13 +165,14 @@ class LicencePositionViewServiceTest {
         ));
     assertThat(result.stateView())
         .isEqualTo(new LicencePositionStateView(
-            new AdministratorStateView("Shell Expro"),
+            new AdministratorStateView("Shell Expro (ORG123)"),
             new LicenseeStateView(List.of()),
             "",
             "",
             List.of(),
             List.of(new OrganisationNameHistoryView(
                 "Shell Expro",
+                "ORG123",
                 List.of(),
                 List.of(new NameHistoryEntryView("Shell plc", "from 22 January 2022"))
             )),
@@ -208,21 +211,23 @@ class LicencePositionViewServiceTest {
 
     assertThat(result.stateView())
         .isEqualTo(new LicencePositionStateView(
-            new AdministratorStateView("Shell Expro"),
+            new AdministratorStateView("Shell Expro (ORG123)"),
             new LicenseeStateView(List.of()),
             "",
             "",
             List.of(
-                new BeneficialInterestView("BP Exploration", new BigDecimal("40"), OrganisationMarker.NOT_A_LICENSEE),
-                new BeneficialInterestView("Shell Expro", new BigDecimal("60"), OrganisationMarker.NOT_A_LICENSEE)
+                new BeneficialInterestView("BP Exploration (ORG123)", new BigDecimal("40"), OrganisationMarker.NOT_A_LICENSEE),
+                new BeneficialInterestView("Shell Expro (ORG123)", new BigDecimal("60"), OrganisationMarker.NOT_A_LICENSEE)
             ),
             List.of(
                 new OrganisationNameHistoryView(
                     "BP Exploration",
+                    "ORG123",
                     List.of(new NameHistoryEntryView("Britoil", "to 1 January 2000")),
                     List.of(new NameHistoryEntryView("BP plc", "from 7 July 2015"))),
                 new OrganisationNameHistoryView(
                     "Shell Expro",
+                    "ORG123",
                     List.of(),
                     List.of(new NameHistoryEntryView("Shell plc", "from 22 January 2022")))
             ),
@@ -269,6 +274,7 @@ class LicencePositionViewServiceTest {
             List.of(),
             List.of(new OrganisationNameHistoryView(
                 "Shell Expro",
+                "ORG123",
                 List.of(),
                 List.of(new NameHistoryEntryView("Shell plc", "from 22 January 2022"))
             )),
@@ -281,7 +287,7 @@ class LicencePositionViewServiceTest {
                     "0.00\u00A0km²",
                     new SummaryMapView(List.of(subareaFeature.getId()), 4230, subareaFeature.getId()),
                     List.of(new BeneficialInterestView(
-                        "Shell Expro",
+                        "Shell Expro (ORG123)",
                         new BigDecimal("100"),
                         OrganisationMarker.NOT_A_LICENSEE
                     )),
@@ -334,7 +340,11 @@ class LicencePositionViewServiceTest {
                 "Subarea Alpha",
                 "0.00\u00A0km²",
                 new SummaryMapView(List.of(subareaFeature.getId()), 4230, subareaFeature.getId()),
-                List.of(new BeneficialInterestView("Shell plc", new BigDecimal("100"), OrganisationMarker.NOT_A_LICENSEE)),
+                List.of(new BeneficialInterestView(
+                    "Shell plc (ORG123)",
+                    new BigDecimal("100"),
+                    OrganisationMarker.NOT_A_LICENSEE
+                )),
                 false
             ))
         ));
@@ -370,13 +380,14 @@ class LicencePositionViewServiceTest {
         ));
     assertThat(result.stateView())
         .isEqualTo(new LicencePositionStateView(
-            new AdministratorStateView("Current Name Ltd"),
+            new AdministratorStateView("Current Name Ltd (ORG123)"),
             new LicenseeStateView(List.of()),
             "",
             "",
             List.of(),
             List.of(new OrganisationNameHistoryView(
                 "Current Name Ltd",
+                "ORG123",
                 List.of(),
                 List.of(new NameHistoryEntryView("Interim Ltd", "from 4 April 2015"))
             )),
@@ -898,7 +909,10 @@ class LicencePositionViewServiceTest {
   }
 
   private static OrganisationNamePeriods namePeriods(String currentName, OrganisationNamePeriod... namePeriods) {
-    return new OrganisationNamePeriods(currentName, List.of(namePeriods));
+    return OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName(currentName)
+        .withNamePeriods(namePeriods)
+        .build();
   }
 
   private static OrganisationNamePeriod namePeriod(String name, LocalDate startDate, LocalDate endDate) {

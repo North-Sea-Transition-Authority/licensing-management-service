@@ -1,5 +1,6 @@
 <#include '../../../layout/layout.ftl'>
 <#import 'scheduleEvents.ftl'as scheduleEvents>
+<#import '../../../macros/_organisationTable.ftl' as organisationTable>
 
 <#macro timelineSummaryCard timelineSummaryCardView updateLicenceStartDateUrl="" updateExpiryDateUrl="">
     <@fdsSummaryList.summaryListCard headingText="Schedule details" summaryListId="summary-card-list">
@@ -44,11 +45,7 @@
         </#if>
 
         <#assign licenseeList>
-          <ul class="govuk-list">
-            <#list timelineSummaryCardView.licenseeNames() as licenseeName>
-              <li>${licenseeName}</li>
-            </#list>
-          </ul>
+          <@organisationTable.organisationTable organisations=timelineSummaryCardView.licensees() caption="Licensees"/>
         </#assign>
 
         <@fdsSummaryList.summaryListRowNoAction keyText="Licensees">

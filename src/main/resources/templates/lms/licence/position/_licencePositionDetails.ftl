@@ -1,6 +1,7 @@
 <#include '../../layout/layout.ftl'>
 <#import '_positionChanges.ftl' as positionChanges>
 <#import '../../summary/summaryValue/_mapSummaryValue.ftl' as mapSummaryValue>
+<#import '../../macros/_organisationTable.ftl' as organisationTable>
 
 <#macro details licencePositionChanges licencePositionState actions={} canEdit=false isCarbonStorage=false>
     <#if canEdit>
@@ -11,12 +12,17 @@
         </@fdsAction.buttonGroup>
     </#if>
     <#if licencePositionState.licenseeStateView().licensees()?size != 0>
-      <h3 class="govuk-heading-s govuk-!-margin-bottom-0">Licensees</h3>
-      <ul class="govuk-list">
-        <#list licencePositionState.licenseeStateView().licensees() as licensee>
-          <li>${licensee.organisationName()} <@organisationMarkerTag organisation=licensee/></li>
-        </#list>
-      </ul>
+      <h3 class="govuk-heading-s govuk-!-margin-bottom-2">Licensees</h3>
+      <div class="govuk-!-margin-bottom-4">
+        <@organisationTable.organisationTable
+          organisations=licencePositionState.licenseeStateView().licensees()
+          caption="Licensees"
+          extraColumnHeading="Beneficial interest"
+          ; licensee
+        >
+          <@organisationMarkerTag organisation=licensee/>
+        </@organisationTable.organisationTable>
+      </div>
     </#if>
     <#if isCarbonStorage>
       <#if licencePositionState.explorationOperatorName()?has_content>
@@ -51,22 +57,20 @@
   <#if licencePositionState.organisationNameHistories()?has_content>
     <@fdsDetails.summaryDetails summaryTitle="Organisation name history">
       <#list licencePositionState.organisationNameHistories() as organisationNameHistory>
-        <h3 class="govuk-heading-s">${organisationNameHistory.organisationName()}</h3>
+        <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
+          ${organisationNameHistory.organisationName()}
+          <#if organisationNameHistory.registeredNumber()?has_content>
+            <span class="govuk-!-font-weight-regular govuk-!-margin-left-2">${organisationNameHistory.registeredNumber()}</span>
+          </#if>
+        </h3>
         <#if organisationNameHistory.previousNames()?has_content>
-          <p class="govuk-body govuk-!-margin-bottom-1">Previously known as</p>
-          <ul class="govuk-list govuk-list--bullet">
-            <#list organisationNameHistory.previousNames() as previousName>
-              <li>${previousName.name()} <span class="govuk-hint govuk-!-display-inline">${previousName.dateText()}</span></li>
-            </#list>
-          </ul>
+          <p class="govuk-body govuk-!-margin-bottom-2">Previously known as</p>
+          <@nameHistoryTable names=organisationNameHistory.previousNames() caption="Previously known as"
+          />
         </#if>
         <#if organisationNameHistory.laterNames()?has_content>
-          <p class="govuk-body govuk-!-margin-bottom-1">Later known as</p>
-          <ul class="govuk-list govuk-list--bullet">
-            <#list organisationNameHistory.laterNames() as laterName>
-              <li>${laterName.name()} <span class="govuk-hint govuk-!-display-inline">${laterName.dateText()}</span></li>
-            </#list>
-          </ul>
+          <p class="govuk-body govuk-!-margin-bottom-2">Later known as</p>
+          <@nameHistoryTable names=organisationNameHistory.laterNames() caption="Later known as"/>
         </#if>
       </#list>
     </@fdsDetails.summaryDetails>
@@ -128,6 +132,26 @@
       <@organisationMarkerTag organisation=beneficialInterest/>
     </div>
   </@fdsSummaryList.summaryListRowNoAction>
+</#macro>
+
+<#macro nameHistoryTable names caption>
+  <table class="govuk-table lms-organisation-table govuk-!-margin-bottom-4">
+    <caption class="govuk-table__caption govuk-visually-hidden">${caption}</caption>
+    <thead class="govuk-table__head govuk-visually-hidden">
+      <tr class="govuk-table__row">
+        <th scope="col" class="govuk-table__header">Organisation</th>
+        <th scope="col" class="govuk-table__header">Known by this name</th>
+      </tr>
+    </thead>
+    <tbody class="govuk-table__body">
+      <#list names as name>
+        <tr class="govuk-table__row">
+          <td class="govuk-table__cell">${name.name()}</td>
+          <td class="govuk-table__cell lms-organisation-table__extra govuk-hint">${name.dateText()}</td>
+        </tr>
+      </#list>
+    </tbody>
+  </table>
 </#macro>
 
 <#macro organisationMarkerTag organisation>

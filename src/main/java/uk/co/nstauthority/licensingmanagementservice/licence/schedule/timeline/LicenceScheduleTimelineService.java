@@ -21,7 +21,6 @@ import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFi
 import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFieldDurationDisplayUtil;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
-import uk.co.nstauthority.licensingmanagementservice.licence.LicenseeUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.PhaseType;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.rules.LicenceTypeRulesResolver;
@@ -140,7 +139,7 @@ public class LicenceScheduleTimelineService {
         licenceStatusService.getCurrentStatus(licence).getDisplayName(),
         licenceEndDateString,
         finalTermEndDateString,
-        LicenseeUtil.getLicenseeNames(licence, licenceResponsibleOrganisationService)
+        licenceResponsibleOrganisationService.getLicenseeNameViews(licence)
     );
   }
 

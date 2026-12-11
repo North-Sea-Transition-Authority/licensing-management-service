@@ -23,7 +23,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
@@ -101,9 +101,9 @@ class OrganisationChangeServiceTest {
   private static final String STORAGE_OPERATOR_NAME = "Storage operator org";
   private static final String EXPLORATION_OPERATOR_NAME = "Exploration operator org";
   private static final OrganisationNameContext ORGANISATION_NAME_CONTEXT = new OrganisationNameContext(Map.of(
-      1, new OrganisationNamePeriods(ADMIN_NAME, List.of()),
-      2, new OrganisationNamePeriods(STORAGE_OPERATOR_NAME, List.of()),
-      3, new OrganisationNamePeriods(EXPLORATION_OPERATOR_NAME, List.of())
+      1, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName(ADMIN_NAME).build(),
+      2, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName(STORAGE_OPERATOR_NAME).build(),
+      3, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName(EXPLORATION_OPERATOR_NAME).build()
   ));
 
   @ParameterizedTest(name = "{argumentSetName}")
@@ -610,8 +610,8 @@ class OrganisationChangeServiceTest {
     var targetPositions = List.of(targetPosition1, targetPosition2);
 
     var organisationNameContext = new OrganisationNameContext(Map.of(
-        1, new OrganisationNamePeriods("Uncorrected Previous Org Name", List.of()),
-        2, new OrganisationNamePeriods("Uncorrected Current Org Name", List.of())
+        1, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName("Uncorrected Previous Org Name").build(),
+        2, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName("Uncorrected Current Org Name").build()
     ));
 
     when(correctionStagedPayloadService.getPositionStagedPayloads(correction))

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.CorrectionMarker;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionTestUtil;
@@ -54,8 +54,8 @@ class CorrectionReviewServiceTest {
   private static final int CORRECTED_JOINING_ID = 200;
   private static final String CORRECTED_JOINING_NAME = "Corrected Org Ltd";
   private static final OrganisationNameContext NAME_CONTEXT = OrganisationNameContext.from(Map.of(
-      JOINING_ID, new OrganisationNamePeriods(JOINING_NAME, List.of()),
-      CORRECTED_JOINING_ID, new OrganisationNamePeriods(CORRECTED_JOINING_NAME, List.of())
+      JOINING_ID, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName(JOINING_NAME).build(),
+      CORRECTED_JOINING_ID, OrganisationNamePeriodsTestUtil.newBuilder().withCurrentName(CORRECTED_JOINING_NAME).build()
   ));
 
   @Mock

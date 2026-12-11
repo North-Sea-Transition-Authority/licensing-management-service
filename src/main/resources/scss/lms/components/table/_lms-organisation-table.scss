@@ -1,0 +1,26 @@
+// Organisations with their registered numbers in a column of their own. Row borders and the outer padding are dropped so
+// the table reads as a list and sits flush inside a summary list value or beneath a heading.
+.lms-organisation-table {
+  margin-bottom: 0;
+
+  .govuk-table__cell {
+    border-bottom: none;
+  }
+
+  .govuk-table__row:first-child .govuk-table__cell {
+    padding-top: 0;
+  }
+
+  .govuk-table__row:last-child .govuk-table__cell {
+    padding-bottom: 0;
+  }
+}
+
+.lms-organisation-table__registered-number {
+  white-space: nowrap;
+}
+
+.lms-organisation-table__extra {
+  padding-right: 0;
+  text-align: right;
+}

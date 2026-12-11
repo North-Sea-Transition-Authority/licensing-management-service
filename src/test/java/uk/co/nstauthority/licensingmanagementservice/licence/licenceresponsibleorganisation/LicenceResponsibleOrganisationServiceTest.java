@@ -18,10 +18,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriodsTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitJson;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitQueryService;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContact;
 import uk.co.nstauthority.licensingmanagementservice.licence.contact.LicenceContactRepository;
@@ -277,6 +280,44 @@ class LicenceResponsibleOrganisationServiceTest {
     assertThat(result.get(licence))
         .usingRecursiveComparison()
         .isEqualTo(List.of(new OrganisationUnit(100, "Org Name")));
+  }
+
+  @Test
+  void getLicenseeNameViews() {
+    var licence = LicenceTestUtil.builder().withId(1).build();
+
+    var shell = new LicenceResponsibleOrganisation();
+    shell.setLicence(licence);
+    shell.setResponsibleOrganisationId(100);
+
+    var bp = new LicenceResponsibleOrganisation();
+    bp.setLicence(licence);
+    bp.setResponsibleOrganisationId(200);
+
+    var noLongerOnThePortal = new LicenceResponsibleOrganisation();
+    noLongerOnThePortal.setLicence(licence);
+    noLongerOnThePortal.setResponsibleOrganisationId(300);
+
+    when(licenceResponsibleOrganisationRepository.findAllByLicenceIn(List.of(licence)))
+        .thenReturn(List.of(shell, bp, noLongerOnThePortal));
+    when(organisationUnitQueryService.getOrganisationNameHistoriesByIds(List.of(100, 200, 300)))
+        .thenReturn(Map.of(
+            100, OrganisationNamePeriodsTestUtil.newBuilder()
+                .withCurrentName("SHELL U.K. LIMITED")
+                .withRegisteredNumber("00140141")
+                .build(),
+            200, OrganisationNamePeriodsTestUtil.newBuilder()
+                .withCurrentName("bp exploration (alpha) limited")
+                .withRegisteredNumber("00123456")
+                .build()
+        ));
+
+    var result = licenceResponsibleOrganisationService.getLicenseeNameViews(licence);
+
+    assertThat(result).containsExactly(
+        new OrganisationNameView("bp exploration (alpha) limited", "00123456"),
+        new OrganisationNameView("SHELL U.K. LIMITED", "00140141")
+    );
   }
 
   @Test

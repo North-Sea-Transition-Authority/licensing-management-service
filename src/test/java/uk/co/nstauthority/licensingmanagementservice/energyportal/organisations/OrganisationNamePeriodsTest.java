@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import uk.co.fivium.energyportalapi.generated.types.OrganisationNameHistory;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNamePeriods.OrganisationNamePeriod;
 
@@ -17,12 +19,12 @@ class OrganisationNamePeriodsTest {
 
   @Test
   void from() {
-    var result = OrganisationNamePeriods.from(CURRENT_NAME, List.of(
+    var result = OrganisationNamePeriods.from(CURRENT_NAME, " SC204871 ", List.of(
         nameHistory("Shell Expro", LocalDate.of(1999, Month.MARCH, 3), LocalDate.of(2022, Month.JANUARY, 22)),
         nameHistory("Shell plc", LocalDate.of(2022, Month.JANUARY, 22), null)
     ));
 
-    assertThat(result).isEqualTo(new OrganisationNamePeriods(CURRENT_NAME, List.of(
+    assertThat(result).isEqualTo(new OrganisationNamePeriods(CURRENT_NAME, "SC204871", List.of(
         new OrganisationNamePeriod("Shell Expro", LocalDate.of(1999, Month.MARCH, 3), LocalDate.of(2022, Month.JANUARY, 22)),
         new OrganisationNamePeriod("Shell plc", LocalDate.of(2022, Month.JANUARY, 22), null)
     )));
@@ -30,9 +32,16 @@ class OrganisationNamePeriodsTest {
 
   @Test
   void from_whenThereIsNoNameHistory_keepsTheCurrentName() {
-    var result = OrganisationNamePeriods.from(CURRENT_NAME, null);
+    var result = OrganisationNamePeriods.from(CURRENT_NAME, null, null);
 
-    assertThat(result).isEqualTo(new OrganisationNamePeriods(CURRENT_NAME, List.of()));
+    assertThat(result).isEqualTo(new OrganisationNamePeriods(CURRENT_NAME, null, List.of()));
+  }
+
+  @Test
+  void from_whenTheRegisteredNumberIsBlank_thenNoRegisteredNumber() {
+    var result = OrganisationNamePeriods.from(CURRENT_NAME, "  ", null);
+
+    assertThat(result).isEqualTo(new OrganisationNamePeriods(CURRENT_NAME, null, List.of()));
   }
 
   @Test
@@ -142,9 +151,10 @@ class OrganisationNamePeriodsTest {
 
   @Test
   void getNameOnDate_whenNoPeriodCoversTheDateAndTheCurrentNameIsBlank_isEmpty() {
-    var namePeriods = new OrganisationNamePeriods("  ", List.of(
-        namePeriod("Started After Ltd", LocalDate.of(2020, Month.JANUARY, 1), null)
-    ));
+    var namePeriods = OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName("  ")
+        .withNamePeriod("Started After Ltd", LocalDate.of(2020, Month.JANUARY, 1))
+        .build();
 
     var result = namePeriods.getNameOnDate(POSITION_DATE);
 
@@ -154,6 +164,44 @@ class OrganisationNamePeriodsTest {
   @Test
   void getNameOnDate_whenThereIsNothingKnownAboutTheOrganisation_isEmpty() {
     var result = OrganisationNamePeriods.empty().getNameOnDate(POSITION_DATE);
+
+    assertThat(result).isEmpty();
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      value = {
+          "SC204871, Shell Expro (SC204871)",
+          "' SC204871 ', Shell Expro (SC204871)",
+          "'  ', Shell Expro",
+          "'', Shell Expro",
+          "NULL, Shell Expro"
+      },
+      nullValues = "NULL"
+  )
+  void getDisplayNameOnDate_whenANameIsHeldOnTheDate_thenFollowedByAnyRegisteredNumber(
+      String registeredNumber,
+      String expectedDisplayName
+  ) {
+    var namePeriods = OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName("Shell plc")
+        .withRegisteredNumber(registeredNumber)
+        .withNamePeriod("Shell Expro", LocalDate.of(1999, Month.MARCH, 3), LocalDate.of(2022, Month.JANUARY, 22))
+        .build();
+
+    var result = namePeriods.getDisplayNameOnDate(POSITION_DATE);
+
+    assertThat(result).contains(expectedDisplayName);
+  }
+
+  @Test
+  void getDisplayNameOnDate_whenNoNameIsHeld_thenEmpty() {
+    var namePeriods = OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName(null)
+        .withRegisteredNumber("SC204871")
+        .build();
+
+    var result = namePeriods.getDisplayNameOnDate(POSITION_DATE);
 
     assertThat(result).isEmpty();
   }
@@ -255,7 +303,10 @@ class OrganisationNamePeriodsTest {
   }
 
   private static OrganisationNamePeriods namePeriods(OrganisationNamePeriod... namePeriods) {
-    return new OrganisationNamePeriods(CURRENT_NAME, List.of(namePeriods));
+    return OrganisationNamePeriodsTestUtil.newBuilder()
+        .withCurrentName(CURRENT_NAME)
+        .withNamePeriods(namePeriods)
+        .build();
   }
 
   private static OrganisationNamePeriod namePeriod(String name, LocalDate startDate, LocalDate endDate) {

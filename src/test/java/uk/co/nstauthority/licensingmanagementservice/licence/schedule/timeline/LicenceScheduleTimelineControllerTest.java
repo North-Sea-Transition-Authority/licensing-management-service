@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
@@ -87,7 +88,8 @@ class LicenceScheduleTimelineControllerTest extends AbstractControllerTest {
     when(licenceService.findLicenceByIdOrThrow(licence.getId())).thenReturn(licence);
     when(licenceScheduleDetailService.getByIdOrThrow(licenceScheduleDetail.getId())).thenReturn(licenceScheduleDetail);
 
-    var timelineSummaryCardView = new TimelineSummaryCardView("date", "date2", true, "1", LicenceStatusType.EXTANT.getDisplayName(), "", "", List.of());
+    var timelineSummaryCardView = new TimelineSummaryCardView("date", "date2", true, "1", LicenceStatusType.EXTANT.getDisplayName(), "", "",
+        List.of(new OrganisationNameView("Licensee Ltd", "SC204871"), new OrganisationNameView("No Number Ltd", null)));
     var timelineActionViews = List.of(new TimelineActionView(LicenceScheduleTimelineAction.ADD_A_TERM, ""));
     var scheduleEventViews = List.of(new TimelineTermView(List.of(), List.of(), TermType.INITIAL, "", "", "", "", "", true, List.of(), true, true));
 
@@ -126,7 +128,11 @@ class LicenceScheduleTimelineControllerTest extends AbstractControllerTest {
         )
         .andExpect(model().attribute("deleteScheduleUrl", ReverseRouter.route(on(DeleteDraftScheduleController.class)
             .renderDeleteDraftPage(licenceScheduleDetail.getId(), null)))
-        );
+        )
+        .andExpect(content().string(stringContainsInOrder(
+            "Licensee Ltd", "<td class=\"govuk-table__cell lms-organisation-table__registered-number\">SC204871</td>",
+            "No Number Ltd", "<td class=\"govuk-table__cell lms-organisation-table__registered-number\">-</td>"
+        )));
   }
 
   @Test

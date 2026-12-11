@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.mockups.schedule;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationNameView;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.PhaseType;
 import uk.co.nstauthority.licensingmanagementservice.licence.TermType;
@@ -62,7 +63,10 @@ class LicenceScheduleMockupData {
         "Extant",
         "",
         "1 January 2046",
-        List.of("Example Energy (UK) Limited", "Example North Sea Partners Limited")
+        List.of(
+            new OrganisationNameView("Example Energy (UK) Limited", "SC204871"),
+            new OrganisationNameView("Example North Sea Partners Limited", "04418263")
+        )
     );
   }
 

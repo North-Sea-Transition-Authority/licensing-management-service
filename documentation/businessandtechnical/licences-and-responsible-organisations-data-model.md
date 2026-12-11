@@ -162,8 +162,8 @@ managed_by_lms              BOOLEAN
 ```
 
 One row per organisation responsible for a licence; a licence can have several.
-`responsible_organisation_id` is an **Energy Portal organisation unit id** — LMS stores no name
-or address for it, and those are resolved from the Portal at render time.
+`responsible_organisation_id` is an **Energy Portal organisation unit id** — LMS stores no name,
+registered number or address for it, and those are resolved from the Portal at render time.
 
 There is no surrogate key and no `id` column. Joins must use both columns.
 
@@ -464,9 +464,10 @@ by meaningful editorial changes.
    prevents a value that no longer exists.
 9. **A null `subtype` is ambiguous** — either genuinely none, or a source value LMS does not map
    (§8.2).
-10. **Organisation and user identifiers are external.** LMS stores no organisation names and no
-   user names or email addresses for them; `licence_contact.contact_email` is the only address
-   held anywhere in this document, and it belongs to the licensee, not to a person record.
+10. **Organisation and user identifiers are external.** LMS stores no organisation names or
+   registered numbers, and no user names or email addresses for them;
+   `licence_contact.contact_email` is the only address held anywhere in this document, and it
+   belongs to the licensee, not to a person record.
 11. **A contact on a non-`EXTANT` licence may be stale.** LMS users only manage contacts for
     extant licences, but a contact is never removed when a licence stops being extant. Join to
     the current status (§4) before treating a `licence_contact` row as maintained (§6).

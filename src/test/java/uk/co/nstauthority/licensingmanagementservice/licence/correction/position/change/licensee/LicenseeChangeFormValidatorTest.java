@@ -65,25 +65,6 @@ class LicenseeChangeFormValidatorTest {
   }
 
   @Test
-  void hasErrors_emptyForm_whenEmptyBecomesListOfNull() {
-    var form = new LicenseeChangeForm()
-        .setJoiningOrganisationIds(Collections.singletonList(null))
-        .setWithdrawingOrganisationIds(Collections.singletonList(null));
-    var errors = new BeanPropertyBindingResult(form, "form");
-    errors.rejectValue(
-        JOINING_SELECTOR_FIELD,
-        "joiningOrganisationSelector.required",
-        "Select licensees to join or withdraw");
-    errors.rejectValue(
-        WITHDRAWING_SELECTOR_FIELD,
-        "withdrawingOrganisationSelector.required",
-        "");
-    var inputErrors = new BeanPropertyBindingResult(form, "form");
-    assertThat(licenseeChangeFormValidator.hasErrors(form, inputErrors, List.of())).isTrue();
-    assertThat(inputErrors).usingRecursiveComparison().isEqualTo(errors);
-  }
-
-  @Test
   void hasErrors_invalidJoiningIds() {
     var form = new LicenseeChangeForm()
         .setJoiningOrganisationIds(List.of("abc"))

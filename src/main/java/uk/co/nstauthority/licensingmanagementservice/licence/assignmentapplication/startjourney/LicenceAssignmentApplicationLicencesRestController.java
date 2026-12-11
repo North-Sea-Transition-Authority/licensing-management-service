@@ -30,7 +30,7 @@ public class LicenceAssignmentApplicationLicencesRestController {
       LicenceAssignmentApplicationDetail detail,
       @RequestParam("term") String term
   ) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
 
     return searchSelectorService.search(
         term,

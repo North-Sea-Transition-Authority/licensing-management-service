@@ -39,7 +39,7 @@ public class LicenceAssignmentApplicationChangesController {
 
   @GetMapping
   public ModelAndView renderSelectChanges(LicenceAssignmentApplicationDetail detail, Licence licence) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
     var applicationLicence = licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence);
 
     var form = new LicenceAssignmentApplicationChangesForm();
@@ -57,7 +57,7 @@ public class LicenceAssignmentApplicationChangesController {
       @ModelAttribute("form") LicenceAssignmentApplicationChangesForm form,
       BindingResult bindingResult
   ) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
     var applicationLicence = licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence);
     if (!formValidator.isValid(form, bindingResult, detail.getLicenceType())) {
       return getModelAndView(detail, licence, form);

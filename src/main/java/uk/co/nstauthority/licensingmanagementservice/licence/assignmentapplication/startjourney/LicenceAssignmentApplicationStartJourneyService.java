@@ -27,7 +27,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
 
 @Service
-class LicenceAssignmentApplicationStartJourneyService {
+public class LicenceAssignmentApplicationStartJourneyService {
 
   private final IndustryRoleService industryRoleService;
   private final OrganisationUnitQueryService organisationUnitQueryService;
@@ -81,23 +81,28 @@ class LicenceAssignmentApplicationStartJourneyService {
         .toList();
   }
 
-  void verifyDraftCanBeEditedOrThrow(LicenceAssignmentApplicationDetail detail) {
+  public void verifyCanBeEditedOrThrow(
+      LicenceAssignmentApplicationDetail licenceAssignmentApplicationDetail
+  ) {
     selectApplicationTypeService.verifyApplicationTypeCanBeStarted(
-        detail.getLicenceType(),
+        licenceAssignmentApplicationDetail.getLicenceType(),
         ApplicationType.LICENCE_ASSIGNMENT_APPLICATION
     );
-    if (detail.getStatus() != ApplicationStatus.DRAFT) {
+    if (licenceAssignmentApplicationDetail.getStatus() != ApplicationStatus.DRAFT) {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN,
-          "Licence assignment application detail %s is not a draft".formatted(detail.getId())
+          "Licence assignment application detail %s is not a draft".formatted(licenceAssignmentApplicationDetail.getId())
       );
     }
     var wuaId = userDetailService.getUserDetail().wuaId();
     if (!industryRoleService.getEditorOrSubmitterOrganisationUnitIds(wuaId)
-        .contains(detail.getResponsibleOrganisationUnitId())) {
+        .contains(licenceAssignmentApplicationDetail.getResponsibleOrganisationUnitId())) {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN,
-          "wuaId %s cannot edit licence assignment application detail %s".formatted(wuaId, detail.getId())
+          "wuaId %s cannot edit licence assignment application detail %s".formatted(
+              wuaId,
+              licenceAssignmentApplicationDetail.getId()
+          )
       );
     }
   }

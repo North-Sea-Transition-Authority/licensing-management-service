@@ -96,7 +96,7 @@ class LicenceAssignmentApplicationLicencesControllerTest extends AbstractControl
   void render_whenDraftCannotBeEdited_thenNotFound() throws Exception {
     doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
         .when(licenceAssignmentApplicationStartJourneyService)
-        .verifyDraftCanBeEditedOrThrow(detail);
+        .verifyCanBeEditedOrThrow(detail);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceAssignmentApplicationLicencesController.class).render(detail)))

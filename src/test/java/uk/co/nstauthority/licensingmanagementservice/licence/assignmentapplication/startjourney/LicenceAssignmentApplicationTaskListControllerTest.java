@@ -75,7 +75,7 @@ class LicenceAssignmentApplicationTaskListControllerTest extends AbstractControl
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
     doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
         .when(licenceAssignmentApplicationStartJourneyService)
-        .verifyDraftCanBeEditedOrThrow(detail);
+        .verifyCanBeEditedOrThrow(detail);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class).render(detail, null)))

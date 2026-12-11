@@ -28,6 +28,10 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   private LocalDate plannedDate;
 
+  private Boolean hasSupportingDocuments;
+
+  private String additionalInformation;
+
   public LicenceAssignmentApplicationDetail() {
   }
 
@@ -66,5 +70,21 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   public void setPlannedDate(LocalDate plannedDate) {
     this.plannedDate = plannedDate;
+  }
+
+  public Boolean getHasSupportingDocuments() {
+    return hasSupportingDocuments;
+  }
+
+  public void setHasSupportingDocuments(Boolean hasSupportingDocuments) {
+    this.hasSupportingDocuments = hasSupportingDocuments;
+  }
+
+  public String getAdditionalInformation() {
+    return additionalInformation;
+  }
+
+  public void setAdditionalInformation(String additionalInformation) {
+    this.additionalInformation = additionalInformation;
   }
 }

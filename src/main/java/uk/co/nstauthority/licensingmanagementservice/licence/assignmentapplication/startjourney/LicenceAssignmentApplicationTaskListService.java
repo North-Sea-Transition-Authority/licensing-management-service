@@ -15,6 +15,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationController;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -35,9 +37,14 @@ class LicenceAssignmentApplicationTaskListService
   static final String REVIEW_AND_SUBMIT = "Review and submit";
 
   private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
+  private final LicenceAssignmentApplicationSupportingInformationService supportingInformationService;
 
-  LicenceAssignmentApplicationTaskListService(LicenceAssignmentApplicationService licenceAssignmentApplicationService) {
+  LicenceAssignmentApplicationTaskListService(
+      LicenceAssignmentApplicationService licenceAssignmentApplicationService,
+      LicenceAssignmentApplicationSupportingInformationService supportingInformationService
+  ) {
     this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
+    this.supportingInformationService = supportingInformationService;
   }
 
   List<TaskListSection> getSections(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
@@ -71,7 +78,15 @@ class LicenceAssignmentApplicationTaskListService
       case APPLICATION_QUESTIONS -> new TaskListSection(
           APPLICATION_QUESTIONS,
           SectionType.APPLICATION_QUESTIONS.displayOrder,
-          List.of(getNotAvailableItem(state, APPLICATION_QUESTIONS), getNotAvailableItem(state, SUPPORTING_INFORMATION))
+          List.of(
+              getNotAvailableItem(state, APPLICATION_QUESTIONS),
+              new TaskListItem(
+                  SUPPORTING_INFORMATION,
+                  TaskListLabel.notStartedOrComplete(supportingInformationService.isComplete(state.detail())),
+                  ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class)
+                      .render(state.detail()))
+              )
+          )
       );
       case SUBMIT -> new TaskListSection(
           SUBMIT,

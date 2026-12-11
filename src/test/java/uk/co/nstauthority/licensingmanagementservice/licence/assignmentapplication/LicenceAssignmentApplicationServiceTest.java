@@ -103,6 +103,15 @@ class LicenceAssignmentApplicationServiceTest {
   }
 
   @Test
+  void setSupportingInformation() {
+    licenceAssignmentApplicationService.setSupportingInformation(detail, true, "Some information");
+
+    verify(licenceAssignmentApplicationDetailRepository).save(detail);
+    assertThat(detail.getHasSupportingDocuments()).isTrue();
+    assertThat(detail.getAdditionalInformation()).isEqualTo("Some information");
+  }
+
+  @Test
   void setLicences_whenSelectionChanges_thenRemovedLicencesAndTheirChangesAreDeletedAndOrderFollowsSelection() {
     var removedLicence = licence(1);
     var keptLicence = licence(2);

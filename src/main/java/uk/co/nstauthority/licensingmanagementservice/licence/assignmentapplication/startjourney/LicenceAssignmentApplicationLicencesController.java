@@ -41,7 +41,7 @@ public class LicenceAssignmentApplicationLicencesController {
 
   @GetMapping
   public ModelAndView render(LicenceAssignmentApplicationDetail detail) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
 
     var licences = licenceAssignmentApplicationService.getLicences(detail).stream()
         .map(LicenceAssignmentApplicationLicence::getLicence)
@@ -58,7 +58,7 @@ public class LicenceAssignmentApplicationLicencesController {
       @ModelAttribute("form") LicenceAssignmentApplicationLicencesForm form,
       BindingResult bindingResult
   ) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
     var selectedLicences = licenceAssignmentApplicationStartJourneyService.getSelectableLicences(
         form.getLicenceIds(),
         detail

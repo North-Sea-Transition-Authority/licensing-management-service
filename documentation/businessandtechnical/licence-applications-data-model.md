@@ -105,7 +105,7 @@ flowchart TB
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
     LCAD["<b>licence_continuation_application_details</b><br/>id · all_licensees_permission_confirmed · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
-    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/><i>same id as the detail; licence assignment</i>"]
+    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/><i>same id as the detail; licence assignment</i>"]
     LAAL["<b>licence_assignment_application_licences</b><br/>id · application_detail_id · licence_id · display_order<br/><i>one row per licence on the application</i>"]
     LAAC["<b>licence_assignment_application_changes</b><br/>id · application_licence_id · change_type<br/><i>one row per change declared for that licence</i>"]
     ECSWP["<b>swp_external_contributor_request</b><br/><i>keyed on the application, not the detail</i>"]
@@ -191,10 +191,12 @@ A licence assignment application uses the same central rows as the other two typ
 
 ```
 licence_assignment_application_details              (same id as the application detail)
-  id                   UUID PK → application_details.id
-  licence_type         TEXT NOT NULL   one of the licence types in the table above
-  applicant_reference  TEXT NOT NULL   the applicant's own reference, not the NSTA reference
-  planned_date         DATE NOT NULL   when the applicant plans the change to take effect
+  id                        UUID PK → application_details.id
+  licence_type              TEXT NOT NULL   one of the licence types in the table above
+  applicant_reference       TEXT NOT NULL   the applicant's own reference, not the NSTA reference
+  planned_date              DATE NOT NULL   when the applicant plans the change to take effect
+  has_supporting_documents  BOOLEAN         null until the supporting information question is answered
+  additional_information    TEXT            optional free text for NSTA; null when none was given
 
 licence_assignment_application_licences             one row per licence on the application
   id                     UUID PK
@@ -1005,8 +1007,9 @@ LMS. The mapping is:
 | Continuation — additional supporting documents | application **detail** id | `CONTINUATION-ADDITIONAL-SUPPORTING-DOCUMENT` |
 | Continuation — issued letter | **application** id | `APPLICATION-CONTINUATION-LETTER` |
 | Either type — files attached to a case note | **case event** id (`case_events.id`) | `CASE-NOTE-DOCUMENT` |
+| Licence assignment — supporting documents | application **detail** id | `LICENCE-ASSIGNMENT-APPLICATION-SUPPORTING-DOCUMENT` |
 
-These seven are the only usage types LMS writes. Historic rows may still carry a usage type no
+These eight are the only usage types LMS writes. Historic rows may still carry a usage type no
 longer in the list.
 
 A final decision support paper that a correction has replaced keeps its usage id and usage type
@@ -1025,6 +1028,11 @@ table. The event's payload holds the note (JSON with `type` `case-note`, `noteTe
 Attaching files to a note is optional, so most case notes have no file rows and an empty
 `fileIds`. A note's files are linked at the moment the note is saved and are never added to or
 removed afterwards.
+
+Licence assignment supporting documents exist only while
+`licence_assignment_application_details.has_supporting_documents` is `true`: they are linked
+when the applicant saves that answer, and deleted when it is saved as `false`. A licence
+assignment application never gets a second detail version today, so these files are never copied.
 
 Files filed under an application **detail** id for supporting documents and continuation
 other requirement documents are copied, not moved, when a new detail version is created (see
@@ -1425,7 +1433,7 @@ continuation applications withdrawn before the column existed; use this query fo
 ### Licence assignment
 
 **`licence_assignment_application_details`**
-`id`, `licence_type`, `applicant_reference`, `planned_date`
+`id`, `licence_type`, `applicant_reference`, `planned_date`, `has_supporting_documents`, `additional_information`
 
 **`licence_assignment_application_licences`**
 `id`, `application_detail_id`, `licence_id`, `display_order`

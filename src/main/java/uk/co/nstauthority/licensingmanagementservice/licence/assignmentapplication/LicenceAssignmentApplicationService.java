@@ -72,6 +72,17 @@ public class LicenceAssignmentApplicationService {
     licenceAssignmentApplicationDetailRepository.save(detail);
   }
 
+  @Transactional
+  public void setSupportingInformation(
+      LicenceAssignmentApplicationDetail detail,
+      Boolean hasSupportingDocuments,
+      String additionalInformation
+  ) {
+    detail.setHasSupportingDocuments(hasSupportingDocuments);
+    detail.setAdditionalInformation(additionalInformation);
+    licenceAssignmentApplicationDetailRepository.save(detail);
+  }
+
   public Optional<LicenceAssignmentApplicationDetail> findDetailById(UUID id) {
     return licenceAssignmentApplicationDetailRepository.findById(id);
   }
@@ -107,6 +118,12 @@ public class LicenceAssignmentApplicationService {
 
   public List<AddPositionChangeType> getChangeTypes(LicenceAssignmentApplicationLicence applicationLicence) {
     return licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence(applicationLicence).stream()
+        .map(LicenceAssignmentApplicationChange::getChangeType)
+        .toList();
+  }
+
+  public List<AddPositionChangeType> getChangeTypes(LicenceAssignmentApplicationDetail detail) {
+    return licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence_ApplicationDetail(detail).stream()
         .map(LicenceAssignmentApplicationChange::getChangeType)
         .toList();
   }

@@ -20,6 +20,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationController;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -54,6 +56,9 @@ class LicenceAssignmentApplicationTaskListServiceTest {
   @Mock
   private LicenceAssignmentApplicationService licenceAssignmentApplicationService;
 
+  @Mock
+  private LicenceAssignmentApplicationSupportingInformationService supportingInformationService;
+
   @InjectMocks
   private LicenceAssignmentApplicationTaskListService licenceAssignmentApplicationTaskListService;
 
@@ -69,6 +74,7 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence))
         .thenReturn(List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR));
     when(licenceAssignmentApplicationService.getChangeTypes(secondApplicationLicence)).thenReturn(List.of());
+    when(supportingInformationService.isComplete(detail)).thenReturn(true);
 
     var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
@@ -95,7 +101,11 @@ class LicenceAssignmentApplicationTaskListServiceTest {
         )),
         new TaskListSection("Application questions", 30, List.of(
             notAvailableItem("Application questions"),
-            notAvailableItem("Supporting information")
+            new TaskListItem(
+                "Supporting information",
+                TaskListLabel.COMPLETE,
+                ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class).render(detail))
+            )
         )),
         new TaskListSection("Submit", 40, List.of(
             notAvailableItem("Review and submit")

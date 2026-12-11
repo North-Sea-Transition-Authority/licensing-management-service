@@ -74,7 +74,7 @@ class LicenceAssignmentApplicationDeleteControllerTest extends AbstractControlle
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
     doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
         .when(licenceAssignmentApplicationStartJourneyService)
-        .verifyDraftCanBeEditedOrThrow(detail);
+        .verifyCanBeEditedOrThrow(detail);
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceAssignmentApplicationDeleteController.class).renderForm(detail)))
@@ -119,7 +119,7 @@ class LicenceAssignmentApplicationDeleteControllerTest extends AbstractControlle
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
     doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
         .when(licenceAssignmentApplicationStartJourneyService)
-        .verifyDraftCanBeEditedOrThrow(detail);
+        .verifyCanBeEditedOrThrow(detail);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceAssignmentApplicationDeleteController.class).delete(detail, null)))

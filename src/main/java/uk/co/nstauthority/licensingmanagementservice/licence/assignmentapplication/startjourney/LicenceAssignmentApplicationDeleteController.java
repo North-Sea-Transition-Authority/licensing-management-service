@@ -36,7 +36,7 @@ public class LicenceAssignmentApplicationDeleteController {
 
   @GetMapping
   public ModelAndView renderForm(LicenceAssignmentApplicationDetail detail) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
 
     var taskListUrl = ReverseRouter.route(on(LicenceAssignmentApplicationTaskListController.class)
         .render(detail, null));
@@ -57,7 +57,7 @@ public class LicenceAssignmentApplicationDeleteController {
 
   @PostMapping
   public ModelAndView delete(LicenceAssignmentApplicationDetail detail, RedirectAttributes redirectAttributes) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
     licenceAssignmentApplicationService.deleteDraft(detail);
 
     NotificationBanner.newSuccessBannerWithHeader(

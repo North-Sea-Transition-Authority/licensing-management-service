@@ -30,7 +30,7 @@ public class LicenceAssignmentApplicationTaskListController {
 
   @GetMapping
   public ModelAndView render(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
 
     return new ModelAndView("lms/licence/assignmentapplication/taskList")
         .addObject("pageCaption", detail.getLicenceType().getDisplayName())
@@ -46,7 +46,7 @@ public class LicenceAssignmentApplicationTaskListController {
       LicenceAssignmentApplicationDetail detail,
       @RequestParam("section") String section
   ) {
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
 
     return new ModelAndView("lms/licence/assignmentapplication/notAvailable")
         .addObject("pageCaption", detail.getLicenceType().getDisplayName())

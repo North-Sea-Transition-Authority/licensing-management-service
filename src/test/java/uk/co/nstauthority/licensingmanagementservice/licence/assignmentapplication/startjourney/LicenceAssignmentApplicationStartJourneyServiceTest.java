@@ -145,14 +145,14 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
   }
 
   @Test
-  void verifyDraftCanBeEditedOrThrow_whenDraft_thenLicenceTypeOfDetailIsChecked() {
+  void verifyCanBeEditedOrThrow_whenDraft_thenLicenceTypeOfDetailIsChecked() {
     var detail = detail(ApplicationStatus.DRAFT);
     var user = ServiceUserDetailTestUtil.newBuilder().build();
     when(userDetailService.getUserDetail()).thenReturn(user);
     when(industryRoleService.getEditorOrSubmitterOrganisationUnitIds(user.wuaId()))
         .thenReturn(Set.of(ORGANISATION_UNIT_ID));
 
-    licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail);
+    licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail);
 
     verify(selectApplicationTypeService).verifyApplicationTypeCanBeStarted(
         LICENCE_TYPE,
@@ -162,10 +162,10 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
 
   @ParameterizedTest
   @EnumSource(value = ApplicationStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "DRAFT")
-  void verifyDraftCanBeEditedOrThrow_whenNotDraft_thenForbidden(ApplicationStatus status) {
+  void verifyCanBeEditedOrThrow_whenNotDraft_thenForbidden(ApplicationStatus status) {
     var detail = detail(status);
 
-    assertThatThrownBy(() -> licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail))
+    assertThatThrownBy(() -> licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail))
         .isInstanceOfSatisfying(
             ResponseStatusException.class,
             exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)
@@ -173,13 +173,13 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
   }
 
   @Test
-  void verifyDraftCanBeEditedOrThrow_whenUserNotInResponsibleOrganisation_thenForbidden() {
+  void verifyCanBeEditedOrThrow_whenUserNotInResponsibleOrganisation_thenForbidden() {
     var detail = detail(ApplicationStatus.DRAFT);
     var user = ServiceUserDetailTestUtil.newBuilder().build();
     when(userDetailService.getUserDetail()).thenReturn(user);
     when(industryRoleService.getEditorOrSubmitterOrganisationUnitIds(user.wuaId())).thenReturn(Set.of(20));
 
-    assertThatThrownBy(() -> licenceAssignmentApplicationStartJourneyService.verifyDraftCanBeEditedOrThrow(detail))
+    assertThatThrownBy(() -> licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail))
         .isInstanceOfSatisfying(
             ResponseStatusException.class,
             exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)

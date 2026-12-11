@@ -18,4 +18,8 @@ interface LicenceAssignmentApplicationChangeRepository
   List<LicenceAssignmentApplicationChange> findAllByApplicationLicenceIn(
       Collection<LicenceAssignmentApplicationLicence> applicationLicences
   );
+
+  List<LicenceAssignmentApplicationChange> findAllByApplicationLicence_ApplicationDetail(
+      LicenceAssignmentApplicationDetail applicationDetail
+  );
 }

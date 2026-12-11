@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.LicenceOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionStatus;
 
 @Service
 public class LicencePositionChangeService {
@@ -27,6 +28,10 @@ public class LicencePositionChangeService {
 
   public List<LicencePositionChange> findByLicencePositionIn(Collection<LicencePosition> licencePositions) {
     return licencePositionChangeRepository.findByLicencePositionIn(licencePositions);
+  }
+
+  public List<LicencePositionChange> findAllExecutedChanges() {
+    return licencePositionChangeRepository.findByLicencePosition_Status(LicencePositionStatus.EXECUTED);
   }
 
   public List<LicencePositionChange> findByLicencePositionId(UUID licencePositionId) {

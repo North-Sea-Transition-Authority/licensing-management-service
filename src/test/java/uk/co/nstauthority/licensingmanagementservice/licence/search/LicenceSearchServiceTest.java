@@ -32,7 +32,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.ChronologicalPositionService;
+import uk.co.nstauthority.licensingmanagementservice.licence.position.currentstate.LicenceCurrentStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.status.LicenceStatusService;
 import uk.co.nstauthority.licensingmanagementservice.licence.tab.TabbedLicencePageService;
 import uk.co.nstauthority.licensingmanagementservice.phasedrelease.FeatureFlagService;
@@ -89,7 +89,7 @@ class LicenceSearchServiceTest {
   private TabbedLicencePageService tabbedLicencePageService;
 
   @Mock
-  private ChronologicalPositionService chronologicalPositionService;
+  private LicenceCurrentStateService licenceCurrentStateService;
 
   @Mock
   private FeatureFlagService featureFlagService;
@@ -307,7 +307,7 @@ class LicenceSearchServiceTest {
         .isEqualTo(List.of(
             buildSearchResultItem(SEAWARD_PRODUCTION_LICENCE, List.of(ORG_UNIT_NAME_ALPHA))
         ));
-    verifyNoInteractions(chronologicalPositionService);
+    verifyNoInteractions(licenceCurrentStateService);
   }
 
   @Test
@@ -339,13 +339,8 @@ class LicenceSearchServiceTest {
     when(organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(List.of(ORG_GROUP_ID)))
         .thenReturn(List.of(new OrganisationUnitJson(ORG_UNIT_ID_ALPHA, ORG_UNIT_NAME_ALPHA)));
 
-    when(chronologicalPositionService.getInvolvedLegalEntityIdsByLicenceId(licences))
-        .thenReturn(Map.of(
-            SEAWARD_PRODUCTION_LICENCE.getId(),
-            Set.of(ORG_UNIT_ID_BETA),
-            CARBON_STORAGE_LICENCE.getId(),
-            Set.of(ORG_UNIT_ID_BETA, ORG_UNIT_ID_ALPHA)
-        ));
+    when(licenceCurrentStateService.getLicenceIdsInvolvingLegalEntities(List.of(ORG_UNIT_ID_ALPHA)))
+        .thenReturn(Set.of(CARBON_STORAGE_LICENCE.getId(), GAS_STORAGE_LICENCE.getId()));
 
     var result = licenceSearchService.getSearchResultItems(new LicenceSearchFilterForm(), serviceUserDetail);
 
@@ -388,17 +383,14 @@ class LicenceSearchServiceTest {
     var result = licenceSearchService.getSearchResultItems(new LicenceSearchFilterForm(), serviceUserDetail);
 
     assertThat(result).isEmpty();
-    verifyNoInteractions(organisationGroupQueryService, chronologicalPositionService);
+    verifyNoInteractions(organisationGroupQueryService, licenceCurrentStateService);
   }
 
   @Test
-  void getSearchResultItems_whenVisibilityByPositionEnabledAndLicenceHasNoExecutedPosition_thenLicenceNotReturned() {
+  void getSearchResultItems_whenNonRegulatorFiltersMatchNoLicencesAndVisibilityByPositionEnabled_thenReturnsNoResults() {
     var licences = List.of(SEAWARD_PRODUCTION_LICENCE, CARBON_STORAGE_LICENCE);
-
     when(licenceService.getAllLicences()).thenReturn(licences);
     when(licenceStatusService.getCurrentStatusesByLicenceId(licences)).thenReturn(statusMapFor(licences));
-    when(licenceResponsibleOrganisationService.getAllByLicenceIn(licences)).thenReturn(List.of());
-
     var team = TeamTestUtil.newBuilder()
         .withTeamType(TeamType.ORGANISATION)
         .withScopeType(ScopeType.ORGANISATION_GROUP.name())
@@ -414,17 +406,13 @@ class LicenceSearchServiceTest {
     when(featureFlagService.isEnabled(ReleasePhase.LMS2)).thenReturn(true);
     when(organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(List.of(ORG_GROUP_ID)))
         .thenReturn(List.of(new OrganisationUnitJson(ORG_UNIT_ID_ALPHA, ORG_UNIT_NAME_ALPHA)));
+    var filterForm = new LicenceSearchFilterForm();
+    filterForm.setLicenceReference("no matching reference");
 
-    when(chronologicalPositionService.getInvolvedLegalEntityIdsByLicenceId(licences))
-        .thenReturn(Map.of(CARBON_STORAGE_LICENCE.getId(), Set.of(ORG_UNIT_ID_ALPHA)));
+    var result = licenceSearchService.getSearchResultItems(filterForm, serviceUserDetail);
 
-    var result = licenceSearchService.getSearchResultItems(new LicenceSearchFilterForm(), serviceUserDetail);
-
-    assertThat(result)
-        .usingRecursiveComparison()
-        .isEqualTo(List.of(
-            buildSearchResultItem(CARBON_STORAGE_LICENCE, List.of())
-        ));
+    assertThat(result).isEmpty();
+    verifyNoInteractions(licenceCurrentStateService);
   }
 
   @Test

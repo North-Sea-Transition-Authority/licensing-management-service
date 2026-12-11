@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
@@ -59,6 +61,31 @@ public record LicencePositionState(
         .flatMap(Function.identity())
         .filter(Objects::nonNull)
         .collect(Collectors.toSet());
+  }
+
+  /**
+   * The same state with every collection in it read only, for a state shared beyond the request that resolved it.
+   */
+  public LicencePositionState asReadOnly() {
+    return new LicencePositionState(
+        administratorId,
+        storageOperatorId,
+        explorationOperatorId,
+        Collections.unmodifiableSet(licenseeIds),
+        Collections.unmodifiableMap(equityByOrganisationId),
+        withReadOnlyValues(blockFeatureIdToSubareas, Collections::unmodifiableSet),
+        withReadOnlyValues(
+            blockFeatureIdToSubareaEquity,
+            subareaEquity -> withReadOnlyValues(subareaEquity, Collections::unmodifiableMap)
+        ),
+        withReadOnlyValues(blockFeatureIdToRelinquishedSubareas, Collections::unmodifiableSet)
+    );
+  }
+
+  private static <K, V> Map<K, V> withReadOnlyValues(Map<K, V> map, UnaryOperator<V> readOnlyValue) {
+    var copy = new LinkedHashMap<K, V>();
+    map.forEach((key, value) -> copy.put(key, readOnlyValue.apply(value)));
+    return Collections.unmodifiableMap(copy);
   }
 
   public LicencePositionState withAdministratorId(Integer administratorId) {

@@ -25,6 +25,9 @@ public interface LicencePositionRepository extends JpaRepository<LicencePosition
       LicencePositionStatus status
   );
 
+  @EntityGraph("licencePosition")
+  List<LicencePosition> findByStatusOrderByPositionDateAscPositionDateOrderAsc(LicencePositionStatus status);
+
   List<LicencePosition> findByLicenceTransactionIn(Collection<LicenceTransaction> licenceTransactions);
 
   List<LicencePosition> findByLicenceTransaction(LicenceTransaction licenceTransaction);

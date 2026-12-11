@@ -75,4 +75,13 @@ public class LicencePositionService {
         LicencePositionStatus.EXECUTED
     );
   }
+
+  /**
+   * The executed positions of every licence, sorted by position date and position date order.
+   */
+  public List<LicencePosition> getAllExecutedChronologicalLicencePositions() {
+    return licencePositionRepository.findByStatusOrderByPositionDateAscPositionDateOrderAsc(
+        LicencePositionStatus.EXECUTED
+    );
+  }
 }

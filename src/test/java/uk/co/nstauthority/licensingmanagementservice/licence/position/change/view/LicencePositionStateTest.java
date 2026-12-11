@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -611,5 +615,66 @@ class LicencePositionStateTest {
     var state = LicencePositionState.EMPTY.withRelinquishedSubareas(FIRST_BLOCK_ID, List.of(FIRST_SUBAREA));
 
     assertThat(state.relinquishedSubareasOf(SECOND_BLOCK_ID)).isEmpty();
+  }
+
+  @Test
+  void asReadOnly() {
+    var blockFeatureId = UUID.randomUUID();
+    var subarea = new SubareaDetails(UUID.randomUUID(), "Subarea", "A");
+    var state = new LicencePositionState(
+        1,
+        2,
+        3,
+        new HashSet<>(Set.of(4)),
+        new HashMap<>(Map.of(4, BigDecimal.TEN)),
+        new HashMap<>(Map.of(blockFeatureId, new HashSet<>(Set.of(subarea)))),
+        new HashMap<>(Map.of(blockFeatureId, new HashMap<>(Map.of(subarea, new HashMap<>(Map.of(4, BigDecimal.TEN)))))),
+        new HashMap<>(Map.of(blockFeatureId, new HashSet<>(Set.of(subarea))))
+    );
+
+    var result = state.asReadOnly();
+
+    assertThat(result).isEqualTo(state);
+    assertThat(collectionsIn(state)).allSatisfy(collection -> assertThat(collection)
+        .isInstanceOfAny(HashMap.class, HashSet.class)
+        .isNotEqualTo(Map.of())
+        .isNotEqualTo(Set.of()));
+    assertThat(collectionsIn(result))
+        .hasSameSizeAs(collectionsIn(state))
+        .allSatisfy(collection -> assertThatThrownBy(() -> clear(collection))
+            .isInstanceOf(UnsupportedOperationException.class));
+  }
+
+  private static List<Object> collectionsIn(LicencePositionState state) {
+    var collections = new ArrayList<Object>();
+    for (var component : LicencePositionState.class.getRecordComponents()) {
+      try {
+        addCollectionsIn(component.getAccessor().invoke(state), collections);
+      } catch (ReflectiveOperationException exception) {
+        throw new IllegalStateException("Could not read %s".formatted(component.getName()), exception);
+      }
+    }
+    return collections;
+  }
+
+  private static void addCollectionsIn(Object value, List<Object> collections) {
+    if (value instanceof Collection<?> collection) {
+      collections.add(collection);
+      collection.forEach(element -> addCollectionsIn(element, collections));
+    } else if (value instanceof Map<?, ?> map) {
+      collections.add(map);
+      map.forEach((key, mapValue) -> {
+        addCollectionsIn(key, collections);
+        addCollectionsIn(mapValue, collections);
+      });
+    }
+  }
+
+  private static void clear(Object collection) {
+    if (collection instanceof Collection<?> elements) {
+      elements.clear();
+    } else {
+      ((Map<?, ?>) collection).clear();
+    }
   }
 }

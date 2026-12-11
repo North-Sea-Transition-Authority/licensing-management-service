@@ -2,7 +2,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.position;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +16,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChangeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeUtil;
-import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionStateResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.ChronologicalPosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.view.PositionChange;
 import uk.co.nstauthority.licensingmanagementservice.licence.staged.LicencePositionStagedPayload;
@@ -58,32 +56,19 @@ public class ChronologicalPositionService {
   }
 
   /**
-   * The legal entities involved in each of the given licences at its latest executed position, keyed by licence id.
-   * Positions only record what changed, so the state is folded from the licence's full executed history. A licence
-   * with no executed positions is not included.
+   * The live chronological positions of every licence with an executed position, keyed by licence id.
    */
-  public Map<Integer, Set<Integer>> getInvolvedLegalEntityIdsByLicenceId(Collection<Licence> licences) {
-    if (licences.isEmpty()) {
-      return Map.of();
-    }
+  public Map<Integer, List<ChronologicalPosition>> getAllLiveChronologicalPositionsByLicenceId() {
+    var liveChangesByPositionId = licencePositionChangeService.findAllExecutedChanges().stream()
+        .collect(Collectors.groupingBy(change -> change.getLicencePosition().getId()));
 
-    var executedPositions = licencePositionService.getExecutedChronologicalLicencePositions(licences);
-    var liveChangesByPositionId = getLiveChangesByPositionId(executedPositions);
-
-    // States are resolved per licence, as resolving positions from different licences together would fold their
-    // changes into one another
-    return executedPositions.stream()
+    return licencePositionService.getAllExecutedChronologicalLicencePositions().stream()
         .collect(Collectors.groupingBy(position -> position.getLicence().getId()))
         .entrySet()
         .stream()
         .collect(Collectors.toMap(
             Map.Entry::getKey,
-            entry -> {
-              var chronologicalPositions = getLiveChronologicalPositions(entry.getValue(), liveChangesByPositionId);
-              return LicencePositionStateResolver.resolve(chronologicalPositions)
-                  .currentState(chronologicalPositions.getLast().id())
-                  .legalEntityOrganisationUnitIds();
-            }
+            entry -> getLiveChronologicalPositions(entry.getValue(), liveChangesByPositionId)
         ));
   }
 

@@ -105,7 +105,7 @@ flowchart TB
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
     LCAD["<b>licence_continuation_application_details</b><br/>id · all_licensees_permission_confirmed · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
-    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/>contractual_effective_date · assignment_description · rationale<br/>retained_interest · master_deed_used · counterparty_deed<br/>controlling_interest_voting_arrangements · bare_beneficiaries<br/><i>same id as the detail; licence assignment</i>"]
+    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/>contractual_effective_date · assignment_description · rationale<br/>retained_interest · master_deed_used · counterparty_deed<br/>controlling_interest_voting_arrangements · bare_beneficiaries<br/>pre_emption_agreements · pre_emption_rights_invokable · pre_emption_latest_date<br/>has_suspended_wells · suspended_wells · has_pipeline_changes · pipeline_references<br/>third_party_approvals_obtained · outstanding_approvals<br/><i>same id as the detail; licence assignment</i>"]
     LAAL["<b>licence_assignment_application_licences</b><br/>id · application_detail_id · licence_id · display_order<br/><i>one row per licence on the application</i>"]
     LAAC["<b>licence_assignment_application_changes</b><br/>id · application_licence_id · change_type<br/><i>one row per change declared for that licence</i>"]
     ECSWP["<b>swp_external_contributor_request</b><br/><i>keyed on the application, not the detail</i>"]
@@ -205,6 +205,15 @@ licence_assignment_application_details              (same id as the application 
   counterparty_deed         BOOLEAN         null unless asked (see below)
   controlling_interest_voting_arrangements TEXT  null until the assignment details question is answered
   bare_beneficiaries        TEXT            null until the assignment details question is answered
+  pre_emption_agreements    BOOLEAN         null until the assignment details question is answered
+  pre_emption_rights_invokable BOOLEAN      null unless asked (see below)
+  pre_emption_latest_date   DATE            null unless asked (see below)
+  has_suspended_wells       BOOLEAN         null until the assignment details question is answered
+  suspended_wells           TEXT            null unless asked (see below)
+  has_pipeline_changes      BOOLEAN         null until the assignment details question is answered
+  pipeline_references       TEXT            null unless asked (see below); free-text PWA references
+  third_party_approvals_obtained BOOLEAN    null until the assignment details question is answered
+  outstanding_approvals     TEXT            null unless asked (see below)
 
 licence_assignment_application_licences             one row per licence on the application
   id                     UUID PK
@@ -243,6 +252,18 @@ or Seaward production and a licence on the application has a `LICENSEE` change. 
 checked whenever the page is shown, the section is saved or its completion is worked out, but the
 column is only cleared when the section is saved. So if the last `LICENSEE` change is removed, an
 earlier answer stays in `counterparty_deed` until Assignment details is saved again.
+
+The rest of the assignment details section has follow-up questions that are asked only for one
+answer to the question before them. Saving the section with any other answer sets the follow-up
+column to null:
+
+| Column | Asked when | Otherwise |
+|---|---|---|
+| `pre_emption_rights_invokable` | `pre_emption_agreements` is true | null |
+| `pre_emption_latest_date` | `pre_emption_agreements` and `pre_emption_rights_invokable` are both true | null |
+| `suspended_wells` | `has_suspended_wells` is true | null |
+| `pipeline_references` | `has_pipeline_changes` is true | null |
+| `outstanding_approvals` | `third_party_approvals_obtained` is **false** | null |
 
 ---
 
@@ -1459,7 +1480,9 @@ continuation applications withdrawn before the column existed; use this query fo
 `id`, `licence_type`, `applicant_reference`, `planned_date`, `has_supporting_documents`, `additional_information`,
 `contractual_effective_date`, `assignment_description`, `rationale`,
 `retained_interest`, `master_deed_used`, `counterparty_deed`, `controlling_interest_voting_arrangements`,
-`bare_beneficiaries`
+`bare_beneficiaries`, `pre_emption_agreements`, `pre_emption_rights_invokable`, `pre_emption_latest_date`,
+`has_suspended_wells`, `suspended_wells`, `has_pipeline_changes`, `pipeline_references`,
+`third_party_approvals_obtained`, `outstanding_approvals`
 
 **`licence_assignment_application_licences`**
 `id`, `application_detail_id`, `licence_id`, `display_order`

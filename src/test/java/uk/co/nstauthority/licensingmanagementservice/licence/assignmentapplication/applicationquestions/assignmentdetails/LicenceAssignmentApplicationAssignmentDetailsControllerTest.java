@@ -128,6 +128,17 @@ class LicenceAssignmentApplicationAssignmentDetailsControllerTest extends Abstra
                 .param("counterpartyDeed", "true")
                 .param("controllingInterestVotingArrangements.inputValue", "Voting arrangements")
                 .param("bareBeneficiaries.inputValue", "Bare beneficiaries")
+                .param("preEmptionAgreements", "true")
+                .param("preEmptionRightsInvokable", "true")
+                .param("preEmptionLatestDate.dayInput.inputValue", "31")
+                .param("preEmptionLatestDate.monthInput.inputValue", "1")
+                .param("preEmptionLatestDate.yearInput.inputValue", "2027")
+                .param("hasSuspendedWells", "true")
+                .param("suspendedWells.inputValue", "Suspended wells")
+                .param("hasPipelineChanges", "true")
+                .param("pipelineReferences.inputValue", "PWA references")
+                .param("thirdPartyApprovalsObtained", "false")
+                .param("outstandingApprovals.inputValue", "Outstanding approvals")
                 .with(user(organisationUser))
                 .with(csrf())
         )
@@ -145,6 +156,17 @@ class LicenceAssignmentApplicationAssignmentDetailsControllerTest extends Abstra
     expectedForm.setCounterpartyDeed(true);
     expectedForm.getControllingInterestVotingArrangements().setInputValue("Voting arrangements");
     expectedForm.getBareBeneficiaries().setInputValue("Bare beneficiaries");
+    expectedForm.setPreEmptionAgreements(true);
+    expectedForm.setPreEmptionRightsInvokable(true);
+    expectedForm.getPreEmptionLatestDate().getDayInput().setInputValue("31");
+    expectedForm.getPreEmptionLatestDate().getMonthInput().setInputValue("1");
+    expectedForm.getPreEmptionLatestDate().getYearInput().setInputValue("2027");
+    expectedForm.setHasSuspendedWells(true);
+    expectedForm.getSuspendedWells().setInputValue("Suspended wells");
+    expectedForm.setHasPipelineChanges(true);
+    expectedForm.getPipelineReferences().setInputValue("PWA references");
+    expectedForm.setThirdPartyApprovalsObtained(false);
+    expectedForm.getOutstandingApprovals().setInputValue("Outstanding approvals");
     assertThat(formCaptor.getValue()).usingRecursiveComparison().isEqualTo(expectedForm);
   }
 
@@ -207,7 +229,11 @@ class LicenceAssignmentApplicationAssignmentDetailsControllerTest extends Abstra
             "retainedInterest.inputValue",
             "masterDeedUsed",
             "controllingInterestVotingArrangements.inputValue",
-            "bareBeneficiaries.inputValue"
+            "bareBeneficiaries.inputValue",
+            "preEmptionAgreements",
+            "hasSuspendedWells",
+            "hasPipelineChanges",
+            "thirdPartyApprovalsObtained"
         ))
         .andReturn();
 

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 
 @ExtendWith(MockitoExtension.class)
 class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
+
+  private static final LocalDate PRE_EMPTION_LATEST_DATE = LocalDate.of(2027, 1, 31);
 
   private final LicenceAssignmentApplicationDetail detail = new LicenceAssignmentApplicationDetail(UUID.randomUUID());
 
@@ -70,6 +73,48 @@ class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
 
     verify(licenceAssignmentApplicationService).saveDetail(detail);
     assertThat(detail).usingRecursiveComparison().isEqualTo(expectedDetail(false, null));
+  }
+
+  @Test
+  void save_whenFollowUpQuestionsHidden_thenFollowUpAnswersCleared() {
+    detail.setLicenceType(LicenceType.CARBON_STORAGE);
+    setAnswers(detail, true, null);
+    var form = form(true);
+    form.setPreEmptionAgreements(false);
+    form.setHasSuspendedWells(false);
+    form.setHasPipelineChanges(false);
+    form.setThirdPartyApprovalsObtained(true);
+
+    assignmentDetailsService.save(detail, form);
+
+    var expected = expectedDetail(true, null);
+    expected.setPreEmptionAgreements(false);
+    expected.setPreEmptionRightsInvokable(null);
+    expected.setPreEmptionLatestDate(null);
+    expected.setHasSuspendedWells(false);
+    expected.setSuspendedWells(null);
+    expected.setHasPipelineChanges(false);
+    expected.setPipelineReferences(null);
+    expected.setThirdPartyApprovalsObtained(true);
+    expected.setOutstandingApprovals(null);
+    verify(licenceAssignmentApplicationService).saveDetail(detail);
+    assertThat(detail).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void save_whenPreEmptionRightsNotInvokable_thenLatestDateCleared() {
+    detail.setLicenceType(LicenceType.CARBON_STORAGE);
+    setAnswers(detail, true, null);
+    var form = form(true);
+    form.setPreEmptionRightsInvokable(false);
+
+    assignmentDetailsService.save(detail, form);
+
+    var expected = expectedDetail(true, null);
+    expected.setPreEmptionRightsInvokable(false);
+    expected.setPreEmptionLatestDate(null);
+    verify(licenceAssignmentApplicationService).saveDetail(detail);
+    assertThat(detail).usingRecursiveComparison().isEqualTo(expected);
   }
 
   @Test
@@ -158,6 +203,15 @@ class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
     target.setCounterpartyDeed(counterpartyDeed);
     target.setControllingInterestVotingArrangements("Voting arrangements");
     target.setBareBeneficiaries("Bare beneficiaries");
+    target.setPreEmptionAgreements(true);
+    target.setPreEmptionRightsInvokable(true);
+    target.setPreEmptionLatestDate(PRE_EMPTION_LATEST_DATE);
+    target.setHasSuspendedWells(true);
+    target.setSuspendedWells("Suspended wells");
+    target.setHasPipelineChanges(true);
+    target.setPipelineReferences("PWA references");
+    target.setThirdPartyApprovalsObtained(false);
+    target.setOutstandingApprovals("Outstanding approvals");
   }
 
   private static LicenceAssignmentApplicationAssignmentDetailsForm form(Boolean masterDeedUsed) {
@@ -167,6 +221,15 @@ class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
     form.setCounterpartyDeed(true);
     form.getControllingInterestVotingArrangements().setInputValue("Voting arrangements");
     form.getBareBeneficiaries().setInputValue("Bare beneficiaries");
+    form.setPreEmptionAgreements(true);
+    form.setPreEmptionRightsInvokable(true);
+    form.getPreEmptionLatestDate().setDate(PRE_EMPTION_LATEST_DATE);
+    form.setHasSuspendedWells(true);
+    form.getSuspendedWells().setInputValue("Suspended wells");
+    form.setHasPipelineChanges(true);
+    form.getPipelineReferences().setInputValue("PWA references");
+    form.setThirdPartyApprovalsObtained(false);
+    form.getOutstandingApprovals().setInputValue("Outstanding approvals");
     return form;
   }
 }

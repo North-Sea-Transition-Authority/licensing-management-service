@@ -48,6 +48,24 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   private String bareBeneficiaries;
 
+  private Boolean preEmptionAgreements;
+
+  private Boolean preEmptionRightsInvokable;
+
+  private LocalDate preEmptionLatestDate;
+
+  private Boolean hasSuspendedWells;
+
+  private String suspendedWells;
+
+  private Boolean hasPipelineChanges;
+
+  private String pipelineReferences;
+
+  private Boolean thirdPartyApprovalsObtained;
+
+  private String outstandingApprovals;
+
   public LicenceAssignmentApplicationDetail() {
   }
 
@@ -166,5 +184,77 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   public void setBareBeneficiaries(String bareBeneficiaries) {
     this.bareBeneficiaries = bareBeneficiaries;
+  }
+
+  public Boolean getPreEmptionAgreements() {
+    return preEmptionAgreements;
+  }
+
+  public void setPreEmptionAgreements(Boolean preEmptionAgreements) {
+    this.preEmptionAgreements = preEmptionAgreements;
+  }
+
+  public Boolean getPreEmptionRightsInvokable() {
+    return preEmptionRightsInvokable;
+  }
+
+  public void setPreEmptionRightsInvokable(Boolean preEmptionRightsInvokable) {
+    this.preEmptionRightsInvokable = preEmptionRightsInvokable;
+  }
+
+  public LocalDate getPreEmptionLatestDate() {
+    return preEmptionLatestDate;
+  }
+
+  public void setPreEmptionLatestDate(LocalDate preEmptionLatestDate) {
+    this.preEmptionLatestDate = preEmptionLatestDate;
+  }
+
+  public Boolean getHasSuspendedWells() {
+    return hasSuspendedWells;
+  }
+
+  public void setHasSuspendedWells(Boolean hasSuspendedWells) {
+    this.hasSuspendedWells = hasSuspendedWells;
+  }
+
+  public String getSuspendedWells() {
+    return suspendedWells;
+  }
+
+  public void setSuspendedWells(String suspendedWells) {
+    this.suspendedWells = suspendedWells;
+  }
+
+  public Boolean getHasPipelineChanges() {
+    return hasPipelineChanges;
+  }
+
+  public void setHasPipelineChanges(Boolean hasPipelineChanges) {
+    this.hasPipelineChanges = hasPipelineChanges;
+  }
+
+  public String getPipelineReferences() {
+    return pipelineReferences;
+  }
+
+  public void setPipelineReferences(String pipelineReferences) {
+    this.pipelineReferences = pipelineReferences;
+  }
+
+  public Boolean getThirdPartyApprovalsObtained() {
+    return thirdPartyApprovalsObtained;
+  }
+
+  public void setThirdPartyApprovalsObtained(Boolean thirdPartyApprovalsObtained) {
+    this.thirdPartyApprovalsObtained = thirdPartyApprovalsObtained;
+  }
+
+  public String getOutstandingApprovals() {
+    return outstandingApprovals;
+  }
+
+  public void setOutstandingApprovals(String outstandingApprovals) {
+    this.outstandingApprovals = outstandingApprovals;
   }
 }

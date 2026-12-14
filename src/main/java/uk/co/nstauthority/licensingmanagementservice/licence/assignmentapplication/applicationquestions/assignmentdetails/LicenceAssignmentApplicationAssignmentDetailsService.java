@@ -35,6 +35,23 @@ public class LicenceAssignmentApplicationAssignmentDetailsService implements Lic
     );
     detail.setControllingInterestVotingArrangements(form.getControllingInterestVotingArrangements().getInputValue());
     detail.setBareBeneficiaries(form.getBareBeneficiaries().getInputValue());
+    detail.setPreEmptionAgreements(form.getPreEmptionAgreements());
+    detail.setPreEmptionRightsInvokable(form.isPreEmptionRightsInvokableAsked() ? form.getPreEmptionRightsInvokable() : null);
+    detail.setPreEmptionLatestDate(
+        form.isPreEmptionLatestDateAsked() ? form.getPreEmptionLatestDate().getAsLocalDate().orElseThrow() : null
+    );
+    detail.setHasSuspendedWells(form.getHasSuspendedWells());
+    detail.setSuspendedWells(
+        form.isSuspendedWellsAsked() ? form.getSuspendedWells().getInputValue() : null
+    );
+    detail.setHasPipelineChanges(form.getHasPipelineChanges());
+    detail.setPipelineReferences(
+        form.isPipelineReferencesAsked() ? form.getPipelineReferences().getInputValue() : null
+    );
+    detail.setThirdPartyApprovalsObtained(form.getThirdPartyApprovalsObtained());
+    detail.setOutstandingApprovals(
+        form.isOutstandingApprovalsAsked() ? form.getOutstandingApprovals().getInputValue() : null
+    );
 
     licenceAssignmentApplicationService.saveDetail(detail);
   }

@@ -43,6 +43,79 @@
       labelText="Bare beneficiaries"
     />
 
+    <@fdsRadio.radioGroup
+      path="form.preEmptionAgreements"
+      labelText="Is this application pursuant to pre-emption agreements?"
+      hiddenContent=true
+    >
+      <@fdsRadio.radioYes path="form.preEmptionAgreements">
+        <@fdsRadio.radioGroup
+          path="form.preEmptionRightsInvokable"
+          labelText="Could any party still invoke pre-emption rights?"
+          nestingPath="form.preEmptionAgreements"
+          hiddenContent=true
+        >
+          <@fdsRadio.radioYes path="form.preEmptionRightsInvokable">
+            <@fdsDateInput.dateInput
+              dayPath="form.preEmptionLatestDate.dayInput.inputValue"
+              monthPath="form.preEmptionLatestDate.monthInput.inputValue"
+              yearPath="form.preEmptionLatestDate.yearInput.inputValue"
+              labelText="What is the latest date at which this application could be pre-empted?"
+              formId="form-pre-emption-latest-date"
+              nestingPath="form.preEmptionRightsInvokable"
+            />
+          </@fdsRadio.radioYes>
+          <@fdsRadio.radioNo path="form.preEmptionRightsInvokable"/>
+        </@fdsRadio.radioGroup>
+      </@fdsRadio.radioYes>
+      <@fdsRadio.radioNo path="form.preEmptionAgreements"/>
+    </@fdsRadio.radioGroup>
+
+    <@fdsRadio.radioGroup
+      path="form.hasSuspendedWells"
+      labelText="Are there any suspended wells on the assignment acreage?"
+      hiddenContent=true
+    >
+      <@fdsRadio.radioYes path="form.hasSuspendedWells">
+        <@fdsTextarea.textarea
+          path="form.suspendedWells.inputValue"
+          labelText="Add all suspended wells"
+          nestingPath="form.hasSuspendedWells"
+        />
+      </@fdsRadio.radioYes>
+      <@fdsRadio.radioNo path="form.hasSuspendedWells"/>
+    </@fdsRadio.radioGroup>
+
+    <@fdsRadio.radioGroup
+      path="form.hasPipelineChanges"
+      labelText="Are there any changes to pipelines covered by a Pipeline Works Authorisation (PWA)?"
+      hiddenContent=true
+    >
+      <@fdsRadio.radioYes path="form.hasPipelineChanges">
+        <@fdsTextarea.textarea
+          path="form.pipelineReferences.inputValue"
+          labelText="Provide the relevant PWA references"
+          nestingPath="form.hasPipelineChanges"
+        />
+      </@fdsRadio.radioYes>
+      <@fdsRadio.radioNo path="form.hasPipelineChanges"/>
+    </@fdsRadio.radioGroup>
+
+    <@fdsRadio.radioGroup
+      path="form.thirdPartyApprovalsObtained"
+      labelText="Have all third-party approvals been obtained?"
+      hiddenContent=true
+    >
+      <@fdsRadio.radioYes path="form.thirdPartyApprovalsObtained"/>
+      <@fdsRadio.radioNo path="form.thirdPartyApprovalsObtained">
+        <@fdsTextarea.textarea
+          path="form.outstandingApprovals.inputValue"
+          labelText="Provide the parties and approvals which are outstanding"
+          nestingPath="form.thirdPartyApprovalsObtained"
+        />
+      </@fdsRadio.radioNo>
+    </@fdsRadio.radioGroup>
+
     <@fdsAction.submitButtons
       primaryButtonText="Save and continue"
       secondaryLinkText="Cancel"

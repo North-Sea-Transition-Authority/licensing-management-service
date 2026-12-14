@@ -4,10 +4,12 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.OrganisationUnit;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrection;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionController;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.LicenceCorrectionService;
@@ -86,14 +88,21 @@ public class CorrectionWorkAreaService implements WorkAreaItemProvider {
   private SearchResultItem getCorrectionWorkAreaItem(LicenceCorrection correction, WorkAreaContext context) {
     var licence = correction.getLicence();
     var createdInstant = correction.getCreatedInstant();
+    var licensees = context.getLicensees(licence)
+        .stream()
+        .filter(Objects::nonNull)
+        .map(OrganisationUnit::organisationUnitName)
+        .filter(Objects::nonNull)
+        .toList();
 
     var dataItemRow = SummaryDataView.newBuilder()
-        .addStringValue("Correction reference", correction.getCorrectionReference())
+        .addStringValue("Licence", licence.getLicenceReference())
+        .addStringValue("Licensees", String.join(", ", licensees))
         .build();
 
     var builder = SearchResultItem.newBuilder()
         .withId(correction.getId().toString())
-        .withLinkHeadingText(String.format("%s - licence correction", licence.getLicenceReference()))
+        .withLinkHeadingText(String.format("%s - licence correction", correction.getCorrectionReference()))
         .withLinkHeadingUrl(ReverseRouter.route(on(LicenceCorrectionController.class)
             .renderCorrection(correction, null)))
         .withCaptionText(String.format("Created %s", DateFormatUtil.convertToDisplayTextWithTime(createdInstant)))

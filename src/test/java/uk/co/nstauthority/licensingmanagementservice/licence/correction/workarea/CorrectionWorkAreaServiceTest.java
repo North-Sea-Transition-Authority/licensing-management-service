@@ -85,20 +85,24 @@ class CorrectionWorkAreaServiceTest {
     var matchingId = UUID.randomUUID();
     var matching = correction(matchingId, "P1234", "COR-1", createdInstant);
     var other = correction(UUID.randomUUID(), "P9999", "COR-2", createdInstant);
+    var orgUnit1 = new OrganisationUnit(1, "licensee1");
+    var orgUnit2 = new OrganisationUnit(1, "licensee2");
 
     when(licenceCorrectionService.getAllInProgressCorrectionsForUser(user))
         .thenReturn(List.of(matching, other));
 
+    contextBuilder.withLicenseesByLicence(Map.of(matching.getLicence(), List.of(orgUnit1, orgUnit2))).build();
     var result = getAllWorkItems(filterForm("P1234"), user);
 
     var expected = SearchResultItem.newBuilder()
         .withId(matchingId.toString())
-        .withLinkHeadingText("P1234 - licence correction")
+        .withLinkHeadingText("COR-1 - licence correction")
         .withLinkHeadingUrl(ReverseRouter.route(on(LicenceCorrectionController.class)
             .renderCorrection(matching, null)))
         .withCaptionText(String.format("Created %s", DateFormatUtil.convertToDisplayTextWithTime(createdInstant)))
         .withDataItemRow(SummaryDataView.newBuilder()
-            .addStringValue("Correction reference", "COR-1")
+            .addStringValue("Licence", "P1234")
+            .addStringValue("Licensees", "licensee1, licensee2")
             .build())
         .withTransactionDatetime(createdInstant)
         .withNewLabel()

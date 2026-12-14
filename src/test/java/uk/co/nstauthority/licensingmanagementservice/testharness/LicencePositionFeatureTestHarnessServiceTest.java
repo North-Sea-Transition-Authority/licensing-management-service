@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.testharness;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
@@ -23,6 +24,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -39,6 +41,7 @@ import uk.co.fivium.gisframework.feature.Line;
 import uk.co.fivium.gisframework.feature.LineService;
 import uk.co.fivium.gisframework.feature.Polygon;
 import uk.co.fivium.gisframework.feature.PolygonService;
+import uk.co.fivium.gisframework.grpc.GrpcClientService;
 import uk.co.fivium.grpc.gis.CoordinateSystem;
 import uk.co.fivium.grpc.gis.LineNavigationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
@@ -78,9 +81,9 @@ class LicencePositionFeatureTestHarnessServiceTest {
 
   private static final UUID COMMAND_JOURNEY_ID = UUID.randomUUID();
 
-  private static final BigDecimal FEATURE_AREA = BigDecimal.valueOf(200000000);
-  private static final BigDecimal HALF_FEATURE_AREA = BigDecimal.valueOf(100000000);
-  private static final BigDecimal QUARTER_FEATURE_AREA = BigDecimal.valueOf(50000000);
+  private static final BigDecimal BLOCK_AREA = new BigDecimal("238154632.71");
+  private static final BigDecimal WESTERN_HALF_AREA = new BigDecimal("119077316.36");
+  private static final BigDecimal EASTERN_HALF_AREA = new BigDecimal("119077316.35");
 
   private static final String FIRST_ROW_SOUTHERN_LATITUDE = "54";
   private static final String FIRST_ROW_NORTHERN_LATITUDE = "54.1666666666667";
@@ -100,7 +103,6 @@ class LicencePositionFeatureTestHarnessServiceTest {
   private static final Feature BLOCK = FeatureTestUtil.builder()
       .withFeatureName("999/1")
       .withAttributes(blockAttributes(1))
-      .withFeatureArea(FEATURE_AREA)
       .build();
 
   private static final CommandJourney COMMAND_JOURNEY = commandJourney();
@@ -129,6 +131,9 @@ class LicencePositionFeatureTestHarnessServiceTest {
   @Mock
   private CommandJourneyService commandJourneyService;
 
+  @Mock
+  private GrpcClientService grpcClientService;
+
   @InjectMocks
   private LicencePositionFeatureTestHarnessService licencePositionFeatureTestHarnessService;
 
@@ -148,6 +153,11 @@ class LicencePositionFeatureTestHarnessServiceTest {
   void createAndLinkFeatures_whenNeitherProductionNorCarbonStorageLicence_thenThreeBlocksWithAWholeBlockSubareaAreCreated() {
     givenPositions(LicencePositionTestUtil.newBuilder().build());
     givenFeaturesCanBePersisted();
+    var secondBlockArea = new BigDecimal("238150347.12");
+    var thirdBlockArea = new BigDecimal("238146060.55");
+    givenShapeHasArea(BLOCK_EDGES, BLOCK_AREA);
+    givenShapeHasArea(firstRowEdges("3.9", "4.1"), secondBlockArea);
+    givenShapeHasArea(firstRowEdges("4.2", "4.4"), thirdBlockArea);
 
     licencePositionFeatureTestHarnessService.createAndLinkFeatures(LICENCE);
 
@@ -155,12 +165,12 @@ class LicencePositionFeatureTestHarnessServiceTest {
     assertThat(featureCaptor.getAllValues())
         .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
         .containsExactly(
-            expectedFeature("999/1", blockAttributes(1)),
-            expectedFeature("ALL", subareaAttributes("ALL")),
-            expectedFeature("999/2", blockAttributes(2)),
-            expectedFeature("ALL", subareaAttributes("ALL")),
-            expectedFeature("999/3", blockAttributes(3)),
-            expectedFeature("ALL", subareaAttributes("ALL"))
+            expectedFeature("999/1", blockAttributes(1), BLOCK_AREA),
+            expectedFeature("ALL", subareaAttributes("ALL"), BLOCK_AREA),
+            expectedFeature("999/2", blockAttributes(2), secondBlockArea),
+            expectedFeature("ALL", subareaAttributes("ALL"), secondBlockArea),
+            expectedFeature("999/3", blockAttributes(3), thirdBlockArea),
+            expectedFeature("ALL", subareaAttributes("ALL"), thirdBlockArea)
         );
   }
 
@@ -168,6 +178,19 @@ class LicencePositionFeatureTestHarnessServiceTest {
   void createAndLinkFeatures_whenProductionLicence_thenFourBlocksAreCreatedWithTheSecondDividedIntoThreeSubareas() {
     givenPositions(PRODUCTION_LICENCE, LicencePositionTestUtil.newBuilder().build());
     givenFeaturesCanBePersisted();
+    var secondBlockArea = new BigDecimal("238150347.12");
+    var westernSubareaArea = new BigDecimal("59537586.78");
+    var middleSubareaArea = new BigDecimal("119075173.56");
+    var easternSubareaArea = new BigDecimal("59537586.79");
+    var thirdBlockArea = new BigDecimal("238146060.55");
+    var fourthBlockArea = new BigDecimal("238141773.01");
+    givenShapeHasArea(BLOCK_EDGES, BLOCK_AREA);
+    givenShapeHasArea(firstRowEdges("3.9", "4.1"), secondBlockArea);
+    givenShapeHasArea(firstRowEdges("3.9", "3.95"), westernSubareaArea);
+    givenShapeHasArea(firstRowEdges("3.95", "4.05"), middleSubareaArea);
+    givenShapeHasArea(firstRowEdges("4.05", "4.1"), easternSubareaArea);
+    givenShapeHasArea(firstRowEdges("4.2", "4.4"), thirdBlockArea);
+    givenShapeHasArea(firstRowEdges("4.5", "4.7"), fourthBlockArea);
 
     licencePositionFeatureTestHarnessService.createAndLinkFeatures(PRODUCTION_LICENCE);
 
@@ -175,16 +198,16 @@ class LicencePositionFeatureTestHarnessServiceTest {
     assertThat(featureCaptor.getAllValues())
         .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
         .containsExactly(
-            expectedFeature("999/1", blockAttributes(1, PRODUCTION_LICENCE)),
-            expectedFeature("ALL", subareaAttributes("ALL", PRODUCTION_LICENCE)),
-            expectedFeature("999/2", blockAttributes(2, PRODUCTION_LICENCE)),
-            expectedFeature("A", subareaAttributes("A", PRODUCTION_LICENCE), QUARTER_FEATURE_AREA, null),
-            expectedFeature("B", subareaAttributes("B", PRODUCTION_LICENCE), HALF_FEATURE_AREA, null),
-            expectedFeature("C", subareaAttributes("C", PRODUCTION_LICENCE), QUARTER_FEATURE_AREA, null),
-            expectedFeature("999/3", blockAttributes(3, PRODUCTION_LICENCE)),
-            expectedFeature("ALL", subareaAttributes("ALL", PRODUCTION_LICENCE)),
-            expectedFeature("999/4", blockAttributes(4, PRODUCTION_LICENCE)),
-            expectedFeature("ALL", subareaAttributes("ALL", PRODUCTION_LICENCE))
+            expectedFeature("999/1", blockAttributes(1, PRODUCTION_LICENCE), BLOCK_AREA),
+            expectedFeature("ALL", subareaAttributes("ALL", PRODUCTION_LICENCE), BLOCK_AREA),
+            expectedFeature("999/2", blockAttributes(2, PRODUCTION_LICENCE), secondBlockArea),
+            expectedFeature("A", subareaAttributes("A", PRODUCTION_LICENCE), westernSubareaArea),
+            expectedFeature("B", subareaAttributes("B", PRODUCTION_LICENCE), middleSubareaArea),
+            expectedFeature("C", subareaAttributes("C", PRODUCTION_LICENCE), easternSubareaArea),
+            expectedFeature("999/3", blockAttributes(3, PRODUCTION_LICENCE), thirdBlockArea),
+            expectedFeature("ALL", subareaAttributes("ALL", PRODUCTION_LICENCE), thirdBlockArea),
+            expectedFeature("999/4", blockAttributes(4, PRODUCTION_LICENCE), fourthBlockArea),
+            expectedFeature("ALL", subareaAttributes("ALL", PRODUCTION_LICENCE), fourthBlockArea)
         );
   }
 
@@ -213,6 +236,7 @@ class LicencePositionFeatureTestHarnessServiceTest {
   void createAndLinkFeatures_whenCarbonStorageLicence_thenOneBlockWithNoSubareasIsCreated() {
     givenPositions(CARBON_STORAGE_LICENCE, LicencePositionTestUtil.newBuilder().build());
     givenFeaturesCanBePersisted();
+    givenShapeHasArea(BLOCK_EDGES, BLOCK_AREA);
 
     var seededFeatures = licencePositionFeatureTestHarnessService.createAndLinkFeatures(CARBON_STORAGE_LICENCE);
 
@@ -221,7 +245,7 @@ class LicencePositionFeatureTestHarnessServiceTest {
     assertThat(block)
         .usingRecursiveComparison()
         .ignoringFields("id")
-        .isEqualTo(expectedFeature("999/1", blockAttributes(1, CARBON_STORAGE_LICENCE)));
+        .isEqualTo(expectedFeature("999/1", blockAttributes(1, CARBON_STORAGE_LICENCE), BLOCK_AREA));
     assertThat(seededFeatures).isEqualTo(new SeededFeatures(List.of(block), Map.of(block.getId(), List.of())));
   }
 
@@ -348,12 +372,12 @@ class LicencePositionFeatureTestHarnessServiceTest {
     assertThat(licencePositionFeatureTestHarnessService.createAndLinkFeatures(LICENCE))
         .isEqualTo(new SeededFeatures(List.of(), Map.of()));
 
-    verifyNoInteractions(featureService, polygonService, lineService);
+    verifyNoInteractions(featureService, polygonService, lineService, grpcClientService);
   }
 
   @Test
   void clearFeatures() {
-    var seededFeatures = List.of(BLOCK, wholeBlockSubarea());
+    var seededFeatures = List.of(BLOCK, subarea("ALL"));
     when(featureService.findAllByAttribute("TEST_HARNESS_LICENCE_ID", "1")).thenReturn(seededFeatures);
 
     licencePositionFeatureTestHarnessService.clearFeatures(LICENCE);
@@ -366,14 +390,16 @@ class LicencePositionFeatureTestHarnessServiceTest {
   @Test
   void splitBlockInHalf_assertTheBlockBecomesTwoHalvesKeepingItsAttributes() {
     givenFeaturesCanBePersisted();
+    givenShapeHasArea(WESTERN_HALF_EDGES, WESTERN_HALF_AREA);
+    givenShapeHasArea(EASTERN_HALF_EDGES, EASTERN_HALF_AREA);
 
     var splitBlock = licencePositionFeatureTestHarnessService.splitBlockInHalf(COMMAND_JOURNEY, BLOCK);
 
     assertThat(List.of(splitBlock.surrenderedHalf(), splitBlock.retainedHalf()))
         .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
         .containsExactly(
-            expectedFeature("999/1a", blockAttributes(1), HALF_FEATURE_AREA, null),
-            expectedFeature("999/1b", blockAttributes(1), HALF_FEATURE_AREA, null)
+            expectedFeature("999/1a", blockAttributes(1), WESTERN_HALF_AREA),
+            expectedFeature("999/1b", blockAttributes(1), EASTERN_HALF_AREA)
         );
   }
 
@@ -391,7 +417,6 @@ class LicencePositionFeatureTestHarnessServiceTest {
     givenFeaturesCanBePersisted();
     var block = FeatureTestUtil.builder()
         .withAttributes(blockAttributes(12))
-        .withFeatureArea(FEATURE_AREA)
         .build();
 
     licencePositionFeatureTestHarnessService.splitBlockInHalf(COMMAND_JOURNEY, block);
@@ -419,21 +444,23 @@ class LicencePositionFeatureTestHarnessServiceTest {
   @Test
   void cropSubareaAcrossTheMiddle() {
     givenFeaturesCanBePersisted();
-    var subarea = subarea("B", HALF_FEATURE_AREA);
+    var croppedArea = new BigDecimal("59538658.18");
+    givenShapeHasArea(firstRowEdges("3.7", "3.75"), croppedArea);
+    var subarea = subarea("B");
 
     var croppedSubarea = licencePositionFeatureTestHarnessService.cropSubareaAcrossTheMiddle(subarea, BLOCK, SURRENDER_DATE);
 
     assertThat(croppedSubarea)
         .usingRecursiveComparison()
         .ignoringFields("id")
-        .isEqualTo(expectedFeature("B", subareaAttributes("B"), QUARTER_FEATURE_AREA, SURRENDER_DATE));
+        .isEqualTo(expectedFeature("B", subareaAttributes("B"), croppedArea, SURRENDER_DATE));
     verifyShapesSaved(List.of(firstRowEdges("3.7", "3.75")));
     verifySubareaEnded(subarea, DAY_BEFORE_SURRENDER);
   }
 
   @Test
   void relinquishSubarea() {
-    var subarea = wholeBlockSubarea();
+    var subarea = subarea("ALL");
 
     licencePositionFeatureTestHarnessService.relinquishSubarea(subarea, SURRENDER_DATE);
 
@@ -443,8 +470,9 @@ class LicencePositionFeatureTestHarnessServiceTest {
   @Test
   void mergeSubareasOnRetainedHalf() {
     givenFeaturesCanBePersisted();
-    var croppedSubarea = subarea("B", QUARTER_FEATURE_AREA);
-    var keptSubarea = subarea("C", QUARTER_FEATURE_AREA);
+    givenShapeHasArea(EASTERN_HALF_EDGES, EASTERN_HALF_AREA);
+    var croppedSubarea = subarea("B");
+    var keptSubarea = subarea("C");
 
     var mergedSubarea = licencePositionFeatureTestHarnessService.mergeSubareasOnRetainedHalf(
         List.of(croppedSubarea, keptSubarea), BLOCK, SUBAREA_CHANGE_DATE);
@@ -455,7 +483,7 @@ class LicencePositionFeatureTestHarnessServiceTest {
         .isEqualTo(expectedFeature(
             "BC",
             subareaAttributes("BC"),
-            HALF_FEATURE_AREA,
+            EASTERN_HALF_AREA,
             SUBAREA_CHANGE_DATE
         ));
     verifyShapesSaved(List.of(EASTERN_HALF_EDGES));
@@ -466,15 +494,16 @@ class LicencePositionFeatureTestHarnessServiceTest {
   @Test
   void strataSplitSubarea() {
     givenFeaturesCanBePersisted();
-    var subarea = wholeBlockSubarea();
+    givenShapeHasArea(BLOCK_EDGES, BLOCK_AREA);
+    var subarea = subarea("ALL");
 
     var strata = licencePositionFeatureTestHarnessService.strataSplitSubarea(subarea, BLOCK, -3000, SUBAREA_CHANGE_DATE);
 
     assertThat(strata)
         .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
         .containsExactly(
-            expectedFeature("ABOVE", subareaAttributes("ABOVE"), FEATURE_AREA, SUBAREA_CHANGE_DATE),
-            expectedFeature("BELOW", subareaAttributes("BELOW"), FEATURE_AREA, SUBAREA_CHANGE_DATE)
+            expectedFeature("ABOVE", subareaAttributes("ABOVE"), BLOCK_AREA, SUBAREA_CHANGE_DATE),
+            expectedFeature("BELOW", subareaAttributes("BELOW"), BLOCK_AREA, SUBAREA_CHANGE_DATE)
         );
     verifyShapesSaved(List.of(BLOCK_EDGES, BLOCK_EDGES));
     assertThat(polygonCaptor.getAllValues())
@@ -489,15 +518,17 @@ class LicencePositionFeatureTestHarnessServiceTest {
   @Test
   void splitSubareaInHalf() {
     givenFeaturesCanBePersisted();
-    var subarea = wholeBlockSubarea();
+    givenShapeHasArea(WESTERN_HALF_EDGES, WESTERN_HALF_AREA);
+    givenShapeHasArea(EASTERN_HALF_EDGES, EASTERN_HALF_AREA);
+    var subarea = subarea("ALL");
 
     var subareaHalves = licencePositionFeatureTestHarnessService.splitSubareaInHalf(subarea, BLOCK, SUBAREA_CHANGE_DATE);
 
     assertThat(subareaHalves)
         .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
         .containsExactly(
-            expectedFeature("A", subareaAttributes("A"), HALF_FEATURE_AREA, SUBAREA_CHANGE_DATE),
-            expectedFeature("B", subareaAttributes("B"), HALF_FEATURE_AREA, SUBAREA_CHANGE_DATE)
+            expectedFeature("A", subareaAttributes("A"), WESTERN_HALF_AREA, SUBAREA_CHANGE_DATE),
+            expectedFeature("B", subareaAttributes("B"), EASTERN_HALF_AREA, SUBAREA_CHANGE_DATE)
         );
     verifyShapesSaved(List.of(WESTERN_HALF_EDGES, EASTERN_HALF_EDGES));
     verifySubareaEnded(subarea, DAY_BEFORE_SUBAREA_CHANGE);
@@ -508,6 +539,19 @@ class LicencePositionFeatureTestHarnessServiceTest {
       invocation.getArgument(0, Feature.class).setId(UUID.randomUUID());
       return null;
     }).when(featureService).saveFeature(any(Feature.class));
+  }
+
+  private void givenShapeHasArea(
+      List<String> edges,
+      BigDecimal area
+  ) {
+    when(grpcClientService.calculateArea(
+        ArgumentMatchers.<CoordinateSystem>eq(CoordinateSystem.ED50),
+        argThat(polygons -> polygons.stream()
+            .map(polygonLines -> polygonLines.stream().map(Line::getEsriJson).toList())
+            .toList()
+            .equals(List.of(edges)))
+    )).thenReturn(area);
   }
 
   private void givenPositions(LicencePosition... licencePositions) {
@@ -578,26 +622,19 @@ class LicencePositionFeatureTestHarnessServiceTest {
     );
   }
 
-  private static Feature wholeBlockSubarea() {
-    return subarea("ALL", FEATURE_AREA);
-  }
-
-  private static Feature subarea(
-      String subareaName,
-      BigDecimal featureArea
-  ) {
+  private static Feature subarea(String subareaName) {
     return FeatureTestUtil.builder()
         .withFeatureName(subareaName)
         .withAttributes(subareaAttributes(subareaName))
-        .withFeatureArea(featureArea)
         .build();
   }
 
   private static Feature expectedFeature(
       String featureName,
-      Map<String, String> attributes
+      Map<String, String> attributes,
+      BigDecimal featureArea
   ) {
-    return expectedFeature(featureName, attributes, FEATURE_AREA, null);
+    return expectedFeature(featureName, attributes, featureArea, null);
   }
 
   private static Feature expectedFeature(

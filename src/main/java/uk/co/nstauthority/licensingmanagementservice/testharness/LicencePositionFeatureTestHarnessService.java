@@ -2,7 +2,6 @@ package uk.co.nstauthority.licensingmanagementservice.testharness;
 
 import jakarta.annotation.Nullable;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,6 +27,7 @@ import uk.co.fivium.gisframework.feature.Line;
 import uk.co.fivium.gisframework.feature.LineService;
 import uk.co.fivium.gisframework.feature.Polygon;
 import uk.co.fivium.gisframework.feature.PolygonService;
+import uk.co.fivium.gisframework.grpc.GrpcClientService;
 import uk.co.fivium.grpc.gis.CoordinateSystem;
 import uk.co.fivium.grpc.gis.LineNavigationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
@@ -65,9 +65,6 @@ class LicencePositionFeatureTestHarnessService {
 
   private static final CoordinateSystem COORDINATE_SYSTEM = CoordinateSystem.ED50;
   private static final int RING_NUMBER = 1;
-
-  // Nominal - the harness does not ask the node server to calculate the square's real area.
-  private static final BigDecimal FEATURE_AREA = BigDecimal.valueOf(200000000);
 
   private static final String LINE_TEMPLATE =
       "{\"spatialReference\":{\"wkid\":4230},\"paths\":[[[%s,%s],[%s,%s]]]}";
@@ -111,6 +108,7 @@ class LicencePositionFeatureTestHarnessService {
   private final OperatorCommandService operatorCommandService;
   private final FeatureJourneyStateService featureJourneyStateService;
   private final CommandJourneyService commandJourneyService;
+  private final GrpcClientService grpcClientService;
 
   LicencePositionFeatureTestHarnessService(
       FeatureService featureService,
@@ -120,7 +118,8 @@ class LicencePositionFeatureTestHarnessService {
       LicencePositionChangeService licencePositionChangeService,
       OperatorCommandService operatorCommandService,
       FeatureJourneyStateService featureJourneyStateService,
-      CommandJourneyService commandJourneyService
+      CommandJourneyService commandJourneyService,
+      GrpcClientService grpcClientService
   ) {
     this.featureService = featureService;
     this.polygonService = polygonService;
@@ -130,6 +129,7 @@ class LicencePositionFeatureTestHarnessService {
     this.operatorCommandService = operatorCommandService;
     this.featureJourneyStateService = featureJourneyStateService;
     this.commandJourneyService = commandJourneyService;
+    this.grpcClientService = grpcClientService;
   }
 
   /**
@@ -209,7 +209,6 @@ class LicencePositionFeatureTestHarnessService {
       var block = createShape(
           blockFeatureName(blockNumber),
           blockAttributes(blockNumber, harnessLicenceId),
-          FEATURE_AREA,
           blockShape
       );
       blocks.add(block);
@@ -219,7 +218,6 @@ class LicencePositionFeatureTestHarnessService {
         subareas.add(createSubarea(
             division.name(),
             harnessLicenceId,
-            areaOf(FEATURE_AREA, division),
             division.shapeWithin(blockShape)
         ));
       }
@@ -262,8 +260,8 @@ class LicencePositionFeatureTestHarnessService {
    * features and the block itself is deactivated, so the surrender journey's map and select-areas pages read back the
    * halves rather than the whole block.
    *
-   * <p>The node server calculates neither the halves' geometry nor their area here - the block is a fixed rectangle,
-   * so both halves are known up front.</p>
+   * <p>The node server does not calculate the halves' geometry here - the block is a fixed rectangle, so both halves
+   * are known up front.</p>
    */
   @Transactional
   public SplitBlock splitBlockInHalf(CommandJourney commandJourney, Feature block) {
@@ -299,7 +297,6 @@ class LicencePositionFeatureTestHarnessService {
     var croppedSubarea = createShape(
         subarea.getFeatureName(),
         Map.copyOf(subarea.getAttributes()),
-        areaOf(block.getFeatureArea(), croppedDivision),
         croppedDivision.shapeWithin(blockShapeOf(block))
     );
 
@@ -350,7 +347,6 @@ class LicencePositionFeatureTestHarnessService {
     var mergedSubarea = createSubarea(
         subareas.stream().map(Feature::getFeatureName).collect(Collectors.joining()),
         harnessLicenceIdOf(subareas.getFirst()),
-        subareas.stream().map(Feature::getFeatureArea).reduce(BigDecimal.ZERO, BigDecimal::add),
         blockShapeOf(block).easternHalf()
     );
 
@@ -362,7 +358,7 @@ class LicencePositionFeatureTestHarnessService {
 
   /**
    * Splits a subarea at a depth into the strata above and below it, as a subarea change splitting its strata would.
-   * Both strata keep the subarea's footprint, and so its area.
+   * Both strata keep the subarea's footprint.
    * The original subarea ends the day before the change and both strata, the shallower one first, start on the date of
    * the change.
    *
@@ -379,7 +375,6 @@ class LicencePositionFeatureTestHarnessService {
     var shallowStratum = createSubarea(
         ABOVE_SUBAREA_NAME,
         harnessLicenceIdOf(subarea),
-        subarea.getFeatureArea(),
         blockShape,
         null,
         depth
@@ -387,7 +382,6 @@ class LicencePositionFeatureTestHarnessService {
     var deepStratum = createSubarea(
         BELOW_SUBAREA_NAME,
         harnessLicenceIdOf(subarea),
-        subarea.getFeatureArea(),
         blockShape,
         depth,
         null
@@ -409,7 +403,6 @@ class LicencePositionFeatureTestHarnessService {
     var subareaHalf = createSubarea(
         subareaName,
         harnessLicenceIdOf(subarea),
-        subarea.getFeatureArea().divide(BigDecimal.TWO),
         half
     );
     startSubarea(subareaHalf, startDate);
@@ -434,14 +427,6 @@ class LicencePositionFeatureTestHarnessService {
     featureService.saveFeature(subarea);
   }
 
-  // Nominal, like the block's own area
-  private static BigDecimal areaOf(
-      BigDecimal blockArea,
-      SubareaDivision division
-  ) {
-    return blockArea.multiply(division.share()).setScale(0, RoundingMode.HALF_UP);
-  }
-
   // a split output keeps the attributes of the shape it came from, and is named after it with a suffix
   private Feature createHalfBlock(
       Feature block,
@@ -451,7 +436,6 @@ class LicencePositionFeatureTestHarnessService {
     return createShape(
         block.getFeatureName() + suffix,
         Map.copyOf(block.getAttributes()),
-        block.getFeatureArea().divide(BigDecimal.TWO),
         half
     );
   }
@@ -536,10 +520,6 @@ class LicencePositionFeatureTestHarnessService {
     static final SubareaDivision WHOLE_BLOCK = new SubareaDivision(WHOLE_BLOCK_SUBAREA_NAME, BigDecimal.ZERO, BigDecimal.ONE);
     static final SubareaDivision ACROSS_THE_MIDDLE = new SubareaDivision("B", QUARTER, THREE_QUARTERS);
 
-    BigDecimal share() {
-      return easternShare.subtract(westernShare);
-    }
-
     SubareaDivision withinEasternHalf() {
       return new SubareaDivision(name, westernShare.max(HALF), easternShare);
     }
@@ -577,25 +557,22 @@ class LicencePositionFeatureTestHarnessService {
   private Feature createShape(
       String featureName,
       Map<String, String> attributes,
-      BigDecimal featureArea,
       Rectangle shape
   ) {
-    return createShape(featureName, attributes, featureArea, shape, null, null);
+    return createShape(featureName, attributes, shape, null, null);
   }
 
   private Feature createSubarea(
       String subareaName,
       String harnessLicenceId,
-      BigDecimal featureArea,
       Rectangle shape
   ) {
-    return createSubarea(subareaName, harnessLicenceId, featureArea, shape, null, null);
+    return createSubarea(subareaName, harnessLicenceId, shape, null, null);
   }
 
   private Feature createSubarea(
       String subareaName,
       String harnessLicenceId,
-      BigDecimal featureArea,
       Rectangle shape,
       @Nullable Long startDepth,
       @Nullable Long endDepth
@@ -603,7 +580,6 @@ class LicencePositionFeatureTestHarnessService {
     return createShape(
         subareaName,
         subareaAttributes(subareaName, harnessLicenceId),
-        featureArea,
         shape,
         startDepth,
         endDepth
@@ -612,7 +588,8 @@ class LicencePositionFeatureTestHarnessService {
 
   /**
    * Creates the shape as a feature, its single polygon and the four lines of that polygon's only ring.
-   * None of this needs the node server - the lines are built here rather than by an ArcGIS operation.
+   * The lines are built here rather than by an ArcGIS operation, but the node server calculates the feature's area from
+   * them, as it would for a feature drawn on the map.
    *
    * @param startDepth the depth the polygon starts at, or null from the surface
    * @param endDepth   the depth the polygon ends at, or null for no lower limit
@@ -620,15 +597,16 @@ class LicencePositionFeatureTestHarnessService {
   private Feature createShape(
       String featureName,
       Map<String, String> attributes,
-      BigDecimal featureArea,
       Rectangle shape,
       @Nullable Long startDepth,
       @Nullable Long endDepth
   ) {
+    var lines = lines(shape.edges());
+
     var feature = new Feature();
     feature.setFeatureName(featureName);
     feature.setCoordinateSystem(COORDINATE_SYSTEM);
-    feature.setFeatureArea(featureArea);
+    feature.setFeatureArea(grpcClientService.calculateArea(COORDINATE_SYSTEM, List.of(lines)));
     feature.setAttributes(attributes);
     featureService.saveFeature(feature);
 
@@ -639,16 +617,16 @@ class LicencePositionFeatureTestHarnessService {
     polygon.setEndDepth(endDepth);
     polygonService.savePolygon(polygon);
 
-    lineService.saveLines(lines(polygon, shape.edges()));
+    lines.forEach(line -> line.setPolygon(polygon));
+    lineService.saveLines(lines);
 
     return feature;
   }
 
-  private List<Line> lines(Polygon polygon, List<String> edges) {
+  private static List<Line> lines(List<String> edges) {
     return IntStream.rangeClosed(1, edges.size())
         .mapToObj(displayOrder -> {
           var line = new Line();
-          line.setPolygon(polygon);
           line.setEsriJson(edges.get(displayOrder - 1));
           line.setNavigationType(LineNavigationType.LOXODROME);
           line.setRingNumber(RING_NUMBER);

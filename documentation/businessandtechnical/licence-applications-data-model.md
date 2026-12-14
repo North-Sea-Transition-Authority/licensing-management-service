@@ -105,7 +105,7 @@ flowchart TB
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
     LCAD["<b>licence_continuation_application_details</b><br/>id · all_licensees_permission_confirmed · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
-    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/>contractual_effective_date · assignment_description · rationale<br/>retained_interest · master_deed_used · counterparty_deed<br/>controlling_interest_voting_arrangements · bare_beneficiaries<br/>pre_emption_agreements · pre_emption_rights_invokable · pre_emption_latest_date<br/>has_suspended_wells · suspended_wells · has_pipeline_changes · pipeline_references<br/>third_party_approvals_obtained · outstanding_approvals<br/><i>same id as the detail; licence assignment</i>"]
+    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/>contractual_effective_date · assignment_description · rationale<br/>retained_interest · master_deed_used · counterparty_deed<br/>controlling_interest_voting_arrangements · bare_beneficiaries<br/>pre_emption_agreements · pre_emption_rights_invokable · pre_emption_latest_date<br/>has_suspended_wells · suspended_wells · has_pipeline_changes · pipeline_references<br/>third_party_approvals_obtained · outstanding_approvals<br/>work_programme_completed · remaining_obligations<br/><i>same id as the detail; licence assignment</i>"]
     LAAL["<b>licence_assignment_application_licences</b><br/>id · application_detail_id · licence_id · display_order<br/><i>one row per licence on the application</i>"]
     LAAC["<b>licence_assignment_application_changes</b><br/>id · application_licence_id · change_type<br/><i>one row per change declared for that licence</i>"]
     ECSWP["<b>swp_external_contributor_request</b><br/><i>keyed on the application, not the detail</i>"]
@@ -214,6 +214,8 @@ licence_assignment_application_details              (same id as the application 
   pipeline_references       TEXT            null unless asked (see below); free-text PWA references
   third_party_approvals_obtained BOOLEAN    null until the assignment details question is answered
   outstanding_approvals     TEXT            null unless asked (see below)
+  work_programme_completed  BOOLEAN         null until the work programme details question is answered
+  remaining_obligations     TEXT            null unless asked (see below)
 
 licence_assignment_application_licences             one row per licence on the application
   id                     UUID PK
@@ -240,11 +242,11 @@ changes declared yet.
 
 The application question answers are columns on `licence_assignment_application_details`. Not
 every question is asked on every application. The supporting information question is always
-asked. The transaction background and assignment details sections are asked only once at least one
-change is selected on any licence. The three transaction background columns
+asked. The transaction background, assignment details and work programme details sections are asked
+only once at least one change is selected on any licence. The three transaction background columns
 (`contractual_effective_date`, `assignment_description`, `rationale`) are always saved together. If
-the selected changes are later removed, both sections are hidden but their answers are **kept**, so
-a row can hold answers to either section with no change rows. A null in these columns means the
+the selected changes are later removed, these sections are hidden but their answers are **kept**, so
+a row can hold answers to any of them with no change rows. A null in these columns means the
 question has not been answered, whether or not it was ever shown.
 
 `counterparty_deed` is asked only when `master_deed_used` is false, the licence type is Landward
@@ -253,9 +255,9 @@ checked whenever the page is shown, the section is saved or its completion is wo
 column is only cleared when the section is saved. So if the last `LICENSEE` change is removed, an
 earlier answer stays in `counterparty_deed` until Assignment details is saved again.
 
-The rest of the assignment details section has follow-up questions that are asked only for one
-answer to the question before them. Saving the section with any other answer sets the follow-up
-column to null:
+The rest of the assignment details section, and the work programme details section, have follow-up
+questions that are asked only for one answer to the question before them. Saving the section with
+any other answer sets the follow-up column to null:
 
 | Column | Asked when | Otherwise |
 |---|---|---|
@@ -264,6 +266,7 @@ column to null:
 | `suspended_wells` | `has_suspended_wells` is true | null |
 | `pipeline_references` | `has_pipeline_changes` is true | null |
 | `outstanding_approvals` | `third_party_approvals_obtained` is **false** | null |
+| `remaining_obligations` | `work_programme_completed` is **false** | null |
 
 ---
 
@@ -1482,7 +1485,7 @@ continuation applications withdrawn before the column existed; use this query fo
 `retained_interest`, `master_deed_used`, `counterparty_deed`, `controlling_interest_voting_arrangements`,
 `bare_beneficiaries`, `pre_emption_agreements`, `pre_emption_rights_invokable`, `pre_emption_latest_date`,
 `has_suspended_wells`, `suspended_wells`, `has_pipeline_changes`, `pipeline_references`,
-`third_party_approvals_obtained`, `outstanding_approvals`
+`third_party_approvals_obtained`, `outstanding_approvals`, `work_programme_completed`, `remaining_obligations`
 
 **`licence_assignment_application_licences`**
 `id`, `application_detail_id`, `licence_id`, `display_order`

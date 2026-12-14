@@ -66,6 +66,10 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   private String outstandingApprovals;
 
+  private Boolean workProgrammeCompleted;
+
+  private String remainingObligations;
+
   public LicenceAssignmentApplicationDetail() {
   }
 
@@ -256,5 +260,21 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   public void setOutstandingApprovals(String outstandingApprovals) {
     this.outstandingApprovals = outstandingApprovals;
+  }
+
+  public Boolean getWorkProgrammeCompleted() {
+    return workProgrammeCompleted;
+  }
+
+  public void setWorkProgrammeCompleted(Boolean workProgrammeCompleted) {
+    this.workProgrammeCompleted = workProgrammeCompleted;
+  }
+
+  public String getRemainingObligations() {
+    return remainingObligations;
+  }
+
+  public void setRemainingObligations(String remainingObligations) {
+    this.remainingObligations = remainingObligations;
   }
 }

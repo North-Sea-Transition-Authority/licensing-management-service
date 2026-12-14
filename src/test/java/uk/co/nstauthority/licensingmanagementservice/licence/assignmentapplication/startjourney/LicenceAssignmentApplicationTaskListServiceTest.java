@@ -64,6 +64,9 @@ class LicenceAssignmentApplicationTaskListServiceTest {
   @Mock
   private LicenceAssignmentApplicationQuestionTask assignmentDetailsTask;
 
+  @Mock
+  private LicenceAssignmentApplicationQuestionTask workProgrammeTask;
+
   private LicenceAssignmentApplicationTaskListService licenceAssignmentApplicationTaskListService;
 
   @BeforeEach
@@ -72,9 +75,10 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     when(transactionBackgroundTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.TRANSACTION_BACKGROUND);
     when(supportingInformationTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.SUPPORTING_INFORMATION);
     when(assignmentDetailsTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.ASSIGNMENT_DETAILS);
+    when(workProgrammeTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.WORK_PROGRAMME_DETAILS);
     licenceAssignmentApplicationTaskListService = new LicenceAssignmentApplicationTaskListService(
         licenceAssignmentApplicationService,
-        List.of(supportingInformationTask, transactionBackgroundTask, assignmentDetailsTask)
+        List.of(supportingInformationTask, workProgrammeTask, transactionBackgroundTask, assignmentDetailsTask)
     );
   }
 
@@ -91,6 +95,8 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     when(supportingInformationTask.getUrl(detail)).thenReturn("/supporting-information");
     when(assignmentDetailsTask.isComplete(detail)).thenReturn(false);
     when(assignmentDetailsTask.getUrl(detail)).thenReturn("/assignment-details");
+    when(workProgrammeTask.isComplete(detail)).thenReturn(true);
+    when(workProgrammeTask.getUrl(detail)).thenReturn("/work-programme");
 
     var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
@@ -126,6 +132,7 @@ class LicenceAssignmentApplicationTaskListServiceTest {
                 TaskListLabel.NOT_COMPLETE,
                 "/assignment-details"
             ),
+            new TaskListItem("Work programme details", TaskListLabel.COMPLETE, "/work-programme"),
             new TaskListItem("Supporting information", TaskListLabel.COMPLETE, "/supporting-information")
         )),
         new TaskListSection("Submit", 40, List.of(

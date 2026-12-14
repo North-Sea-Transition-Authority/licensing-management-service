@@ -9,6 +9,7 @@ public enum LicenceAssignmentApplicationQuestionCategory {
 
   TRANSACTION_BACKGROUND("Transaction background and legal arrangements"),
   ASSIGNMENT_DETAILS("Assignment details"),
+  WORK_PROGRAMME_DETAILS("Work programme details"),
   SUPPORTING_INFORMATION("Supporting information");
 
   private final String displayName;
@@ -23,7 +24,7 @@ public enum LicenceAssignmentApplicationQuestionCategory {
 
   public boolean isApplicable(Collection<AddPositionChangeType> changeTypes) {
     return switch (this) {
-      case TRANSACTION_BACKGROUND, ASSIGNMENT_DETAILS -> !changeTypes.isEmpty();
+      case TRANSACTION_BACKGROUND, ASSIGNMENT_DETAILS, WORK_PROGRAMME_DETAILS -> !changeTypes.isEmpty();
       case SUPPORTING_INFORMATION -> true;
     };
   }

@@ -105,7 +105,7 @@ flowchart TB
     AD["<b>application_details</b><br/>id · application_id · application_type · version_number · status<br/><i>one row per application version, all types</i>"]
     SWPAD["<b>schedule_work_programme_application_details</b><br/>id · all_licensees_permission_confirmed · decision_date<br/><i>same id as the detail; extension and amendment</i>"]
     LCAD["<b>licence_continuation_application_details</b><br/>id · all_licensees_permission_confirmed · current/next term and phase ids<br/><i>same id as the detail; continuation</i>"]
-    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/><i>same id as the detail; licence assignment</i>"]
+    LAAD["<b>licence_assignment_application_details</b><br/>id · licence_type · applicant_reference · planned_date<br/>has_supporting_documents · additional_information<br/>contractual_effective_date · assignment_description · rationale<br/><i>same id as the detail; licence assignment</i>"]
     LAAL["<b>licence_assignment_application_licences</b><br/>id · application_detail_id · licence_id · display_order<br/><i>one row per licence on the application</i>"]
     LAAC["<b>licence_assignment_application_changes</b><br/>id · application_licence_id · change_type<br/><i>one row per change declared for that licence</i>"]
     ECSWP["<b>swp_external_contributor_request</b><br/><i>keyed on the application, not the detail</i>"]
@@ -197,6 +197,9 @@ licence_assignment_application_details              (same id as the application 
   planned_date              DATE NOT NULL   when the applicant plans the change to take effect
   has_supporting_documents  BOOLEAN         null until the supporting information question is answered
   additional_information    TEXT            optional free text for NSTA; null when none was given
+  contractual_effective_date DATE           null until the transaction background question is answered
+  assignment_description    TEXT            null until the transaction background question is answered
+  rationale                 TEXT            null until the transaction background question is answered
 
 licence_assignment_application_licences             one row per licence on the application
   id                     UUID PK
@@ -220,6 +223,15 @@ under the same id, rows for licences taken off are **physically deleted** togeth
 `licence_assignment_application_changes` rows, and new licences get new rows. Changing the
 selected changes for a licence works the same way. A licence with no change rows has had no
 changes declared yet.
+
+The application question answers are columns on `licence_assignment_application_details`. Not
+every question is asked on every application. The supporting information question is always
+asked. The transaction background question is asked only once at least one change is selected on
+any licence, and its three columns (`contractual_effective_date`, `assignment_description`,
+`rationale`) are always saved together. If the selected changes are later removed, the question is
+hidden but its answers are **kept**, so a row can hold transaction background answers with no
+change rows. A null in these columns means the question has not been answered, whether or not it
+was ever shown.
 
 ---
 
@@ -1433,7 +1445,8 @@ continuation applications withdrawn before the column existed; use this query fo
 ### Licence assignment
 
 **`licence_assignment_application_details`**
-`id`, `licence_type`, `applicant_reference`, `planned_date`, `has_supporting_documents`, `additional_information`
+`id`, `licence_type`, `applicant_reference`, `planned_date`, `has_supporting_documents`, `additional_information`,
+`contractual_effective_date`, `assignment_description`, `rationale`
 
 **`licence_assignment_application_licences`**
 `id`, `application_detail_id`, `licence_id`, `display_order`

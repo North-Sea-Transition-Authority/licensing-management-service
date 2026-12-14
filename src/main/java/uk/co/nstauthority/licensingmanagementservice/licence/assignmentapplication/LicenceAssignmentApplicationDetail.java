@@ -32,6 +32,12 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   private String additionalInformation;
 
+  private LocalDate contractualEffectiveDate;
+
+  private String assignmentDescription;
+
+  private String rationale;
+
   public LicenceAssignmentApplicationDetail() {
   }
 
@@ -86,5 +92,29 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   public void setAdditionalInformation(String additionalInformation) {
     this.additionalInformation = additionalInformation;
+  }
+
+  public LocalDate getContractualEffectiveDate() {
+    return contractualEffectiveDate;
+  }
+
+  public void setContractualEffectiveDate(LocalDate contractualEffectiveDate) {
+    this.contractualEffectiveDate = contractualEffectiveDate;
+  }
+
+  public String getAssignmentDescription() {
+    return assignmentDescription;
+  }
+
+  public void setAssignmentDescription(String assignmentDescription) {
+    this.assignmentDescription = assignmentDescription;
+  }
+
+  public String getRationale() {
+    return rationale;
+  }
+
+  public void setRationale(String rationale) {
+    this.rationale = rationale;
   }
 }

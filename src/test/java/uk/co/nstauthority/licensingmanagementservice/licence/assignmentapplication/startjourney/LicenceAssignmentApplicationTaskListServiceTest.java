@@ -9,7 +9,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
@@ -20,8 +19,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationController;
-import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionCategory;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -57,14 +56,22 @@ class LicenceAssignmentApplicationTaskListServiceTest {
   private LicenceAssignmentApplicationService licenceAssignmentApplicationService;
 
   @Mock
-  private LicenceAssignmentApplicationSupportingInformationService supportingInformationService;
+  private LicenceAssignmentApplicationQuestionTask transactionBackgroundTask;
 
-  @InjectMocks
+  @Mock
+  private LicenceAssignmentApplicationQuestionTask supportingInformationTask;
+
   private LicenceAssignmentApplicationTaskListService licenceAssignmentApplicationTaskListService;
 
   @BeforeEach
   void setUp() {
     detail.setLicenceType(LICENCE_TYPE);
+    when(transactionBackgroundTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.TRANSACTION_BACKGROUND);
+    when(supportingInformationTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.SUPPORTING_INFORMATION);
+    licenceAssignmentApplicationTaskListService = new LicenceAssignmentApplicationTaskListService(
+        licenceAssignmentApplicationService,
+        List.of(supportingInformationTask, transactionBackgroundTask)
+    );
   }
 
   @Test
@@ -74,7 +81,10 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence))
         .thenReturn(List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR));
     when(licenceAssignmentApplicationService.getChangeTypes(secondApplicationLicence)).thenReturn(List.of());
-    when(supportingInformationService.isComplete(detail)).thenReturn(true);
+    when(transactionBackgroundTask.isComplete(detail)).thenReturn(true);
+    when(transactionBackgroundTask.getUrl(detail)).thenReturn("/transaction-background");
+    when(supportingInformationTask.isComplete(detail)).thenReturn(true);
+    when(supportingInformationTask.getUrl(detail)).thenReturn("/supporting-information");
 
     var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
@@ -100,12 +110,12 @@ class LicenceAssignmentApplicationTaskListServiceTest {
             )
         )),
         new TaskListSection("Application questions", 30, List.of(
-            notAvailableItem("Application questions"),
             new TaskListItem(
-                "Supporting information",
+                "Transaction background and legal arrangements",
                 TaskListLabel.COMPLETE,
-                ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class).render(detail))
-            )
+                "/transaction-background"
+            ),
+            new TaskListItem("Supporting information", TaskListLabel.COMPLETE, "/supporting-information")
         )),
         new TaskListSection("Submit", 40, List.of(
             notAvailableItem("Review and submit")
@@ -122,6 +132,22 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
     assertThat(result.get(1)).isEqualTo(new TaskListSection("P1", 20, List.of(notAvailableItem("Licensee"))));
+  }
+
+  @Test
+  void getSections_whenNoChangesSelected_thenOnlySupportingInformationQuestion() {
+    when(licenceAssignmentApplicationService.getLicences(detail)).thenReturn(List.of(firstApplicationLicence));
+    when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence)).thenReturn(List.of());
+    when(supportingInformationTask.isComplete(detail)).thenReturn(false);
+    when(supportingInformationTask.getUrl(detail)).thenReturn("/supporting-information");
+
+    var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
+
+    assertThat(result.get(2)).isEqualTo(
+        new TaskListSection("Application questions", 30, List.of(
+            new TaskListItem("Supporting information", TaskListLabel.NOT_COMPLETE, "/supporting-information")
+        ))
+    );
   }
 
   @Test

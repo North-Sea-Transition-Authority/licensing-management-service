@@ -1,5 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation;
 
+import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
+
 import java.util.EnumSet;
 import java.util.Set;
 import org.apache.commons.lang3.BooleanUtils;
@@ -11,10 +13,13 @@ import uk.co.fivium.fileuploadlibrary.FileUploadLibraryUtils;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionCategory;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Service
-public class LicenceAssignmentApplicationSupportingInformationService {
+public class LicenceAssignmentApplicationSupportingInformationService implements LicenceAssignmentApplicationQuestionTask {
 
   private static final Set<AddPositionChangeType> OPERATOR_CHANGE_TYPES = EnumSet.of(
       AddPositionChangeType.SUBAREA_OPERATOR,
@@ -68,9 +73,20 @@ public class LicenceAssignmentApplicationSupportingInformationService {
     }
   }
 
+  @Override
+  public LicenceAssignmentApplicationQuestionCategory getCategory() {
+    return LicenceAssignmentApplicationQuestionCategory.SUPPORTING_INFORMATION;
+  }
+
+  @Override
   public boolean isComplete(LicenceAssignmentApplicationDetail detail) {
     var form = getForm(detail);
     return formValidator.isValid(form, new BeanPropertyBindingResult(form, "form"));
+  }
+
+  @Override
+  public String getUrl(LicenceAssignmentApplicationDetail detail) {
+    return ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class).render(detail));
   }
 
   boolean hasOperatorChange(LicenceAssignmentApplicationDetail detail) {

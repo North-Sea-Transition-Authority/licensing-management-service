@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
@@ -15,8 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationController;
-import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.supportinginformation.LicenceAssignmentApplicationSupportingInformationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -32,19 +32,20 @@ class LicenceAssignmentApplicationTaskListService
   static final String LICENCES_ON_THIS_APPLICATION = "Licences on this application";
   static final String SELECT_CHANGES_FIRST = "Select the changes you are making to this licence first";
   static final String APPLICATION_QUESTIONS = "Application questions";
-  static final String SUPPORTING_INFORMATION = "Supporting information";
   static final String SUBMIT = "Submit";
   static final String REVIEW_AND_SUBMIT = "Review and submit";
 
   private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
-  private final LicenceAssignmentApplicationSupportingInformationService supportingInformationService;
+  private final List<LicenceAssignmentApplicationQuestionTask> questionTasks;
 
   LicenceAssignmentApplicationTaskListService(
       LicenceAssignmentApplicationService licenceAssignmentApplicationService,
-      LicenceAssignmentApplicationSupportingInformationService supportingInformationService
+      List<LicenceAssignmentApplicationQuestionTask> questionTasks
   ) {
     this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
-    this.supportingInformationService = supportingInformationService;
+    this.questionTasks = questionTasks.stream()
+        .sorted(Comparator.comparing(LicenceAssignmentApplicationQuestionTask::getCategory))
+        .toList();
   }
 
   List<TaskListSection> getSections(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
@@ -75,19 +76,7 @@ class LicenceAssignmentApplicationTaskListService
     return Optional.of(switch (section.type()) {
       case TAILOR_YOUR_APPLICATION -> getTailorSection(state);
       case LICENCE -> getLicenceSection(state, section.licence());
-      case APPLICATION_QUESTIONS -> new TaskListSection(
-          APPLICATION_QUESTIONS,
-          SectionType.APPLICATION_QUESTIONS.displayOrder,
-          List.of(
-              getNotAvailableItem(state, APPLICATION_QUESTIONS),
-              new TaskListItem(
-                  SUPPORTING_INFORMATION,
-                  TaskListLabel.notStartedOrComplete(supportingInformationService.isComplete(state.detail())),
-                  ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class)
-                      .render(state.detail()))
-              )
-          )
-      );
+      case APPLICATION_QUESTIONS -> getApplicationQuestionsSection(state);
       case SUBMIT -> new TaskListSection(
           SUBMIT,
           SectionType.SUBMIT.displayOrder,
@@ -132,6 +121,26 @@ class LicenceAssignmentApplicationTaskListService
     return new TaskListSection(licence.getLicenceReference(), SectionType.LICENCE.displayOrder, items);
   }
 
+  private TaskListSection getApplicationQuestionsSection(TaskListState taskListState) {
+    var changeTypes = taskListState.allChangeTypes();
+    var items = questionTasks.stream()
+        .filter(questionTask -> questionTask.getCategory().isApplicable(changeTypes))
+        .map(questionTask -> getQuestionItem(taskListState.detail(), questionTask))
+        .toList();
+    return new TaskListSection(APPLICATION_QUESTIONS, SectionType.APPLICATION_QUESTIONS.displayOrder, items);
+  }
+
+  private TaskListItem getQuestionItem(
+      LicenceAssignmentApplicationDetail detail,
+      LicenceAssignmentApplicationQuestionTask questionTask
+  ) {
+    return new TaskListItem(
+        questionTask.getCategory().getDisplayName(),
+        TaskListLabel.notStartedOrComplete(questionTask.isComplete(detail)),
+        questionTask.getUrl(detail)
+    );
+  }
+
   private TaskListItem getNotAvailableItem(TaskListState state, String text) {
     return new TaskListItem(
         text,
@@ -165,6 +174,12 @@ class LicenceAssignmentApplicationTaskListService
 
     List<AddPositionChangeType> changeTypesFor(Licence licence) {
       return changeTypesByLicenceId.getOrDefault(licence.getId(), List.of());
+    }
+
+    Set<AddPositionChangeType> allChangeTypes() {
+      return changeTypesByLicenceId.values().stream()
+          .flatMap(List::stream)
+          .collect(Collectors.toSet());
     }
   }
 }

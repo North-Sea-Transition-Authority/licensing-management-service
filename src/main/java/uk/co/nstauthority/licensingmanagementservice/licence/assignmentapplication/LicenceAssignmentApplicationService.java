@@ -83,6 +83,11 @@ public class LicenceAssignmentApplicationService {
     licenceAssignmentApplicationDetailRepository.save(detail);
   }
 
+  @Transactional
+  public void saveDetail(LicenceAssignmentApplicationDetail detail) {
+    licenceAssignmentApplicationDetailRepository.save(detail);
+  }
+
   public Optional<LicenceAssignmentApplicationDetail> findDetailById(UUID id) {
     return licenceAssignmentApplicationDetailRepository.findById(id);
   }

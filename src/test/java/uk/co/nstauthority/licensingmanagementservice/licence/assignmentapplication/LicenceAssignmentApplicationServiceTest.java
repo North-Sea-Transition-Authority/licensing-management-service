@@ -112,6 +112,13 @@ class LicenceAssignmentApplicationServiceTest {
   }
 
   @Test
+  void saveDetail() {
+    licenceAssignmentApplicationService.saveDetail(detail);
+
+    verify(licenceAssignmentApplicationDetailRepository).save(detail);
+  }
+
+  @Test
   void setLicences_whenSelectionChanges_thenRemovedLicencesAndTheirChangesAreDeletedAndOrderFollowsSelection() {
     var removedLicence = licence(1);
     var keptLicence = licence(2);

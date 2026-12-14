@@ -38,6 +38,16 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   private String rationale;
 
+  private String retainedInterest;
+
+  private Boolean masterDeedUsed;
+
+  private Boolean counterpartyDeed;
+
+  private String controllingInterestVotingArrangements;
+
+  private String bareBeneficiaries;
+
   public LicenceAssignmentApplicationDetail() {
   }
 
@@ -116,5 +126,45 @@ public class LicenceAssignmentApplicationDetail extends ApplicationDetail {
 
   public void setRationale(String rationale) {
     this.rationale = rationale;
+  }
+
+  public String getRetainedInterest() {
+    return retainedInterest;
+  }
+
+  public void setRetainedInterest(String retainedInterest) {
+    this.retainedInterest = retainedInterest;
+  }
+
+  public Boolean getMasterDeedUsed() {
+    return masterDeedUsed;
+  }
+
+  public void setMasterDeedUsed(Boolean masterDeedUsed) {
+    this.masterDeedUsed = masterDeedUsed;
+  }
+
+  public Boolean getCounterpartyDeed() {
+    return counterpartyDeed;
+  }
+
+  public void setCounterpartyDeed(Boolean counterpartyDeed) {
+    this.counterpartyDeed = counterpartyDeed;
+  }
+
+  public String getControllingInterestVotingArrangements() {
+    return controllingInterestVotingArrangements;
+  }
+
+  public void setControllingInterestVotingArrangements(String controllingInterestVotingArrangements) {
+    this.controllingInterestVotingArrangements = controllingInterestVotingArrangements;
+  }
+
+  public String getBareBeneficiaries() {
+    return bareBeneficiaries;
+  }
+
+  public void setBareBeneficiaries(String bareBeneficiaries) {
+    this.bareBeneficiaries = bareBeneficiaries;
   }
 }

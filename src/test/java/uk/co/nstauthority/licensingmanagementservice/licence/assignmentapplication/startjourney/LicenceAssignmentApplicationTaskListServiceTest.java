@@ -61,6 +61,9 @@ class LicenceAssignmentApplicationTaskListServiceTest {
   @Mock
   private LicenceAssignmentApplicationQuestionTask supportingInformationTask;
 
+  @Mock
+  private LicenceAssignmentApplicationQuestionTask assignmentDetailsTask;
+
   private LicenceAssignmentApplicationTaskListService licenceAssignmentApplicationTaskListService;
 
   @BeforeEach
@@ -68,9 +71,10 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     detail.setLicenceType(LICENCE_TYPE);
     when(transactionBackgroundTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.TRANSACTION_BACKGROUND);
     when(supportingInformationTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.SUPPORTING_INFORMATION);
+    when(assignmentDetailsTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.ASSIGNMENT_DETAILS);
     licenceAssignmentApplicationTaskListService = new LicenceAssignmentApplicationTaskListService(
         licenceAssignmentApplicationService,
-        List.of(supportingInformationTask, transactionBackgroundTask)
+        List.of(supportingInformationTask, transactionBackgroundTask, assignmentDetailsTask)
     );
   }
 
@@ -85,6 +89,8 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     when(transactionBackgroundTask.getUrl(detail)).thenReturn("/transaction-background");
     when(supportingInformationTask.isComplete(detail)).thenReturn(true);
     when(supportingInformationTask.getUrl(detail)).thenReturn("/supporting-information");
+    when(assignmentDetailsTask.isComplete(detail)).thenReturn(false);
+    when(assignmentDetailsTask.getUrl(detail)).thenReturn("/assignment-details");
 
     var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
 
@@ -114,6 +120,11 @@ class LicenceAssignmentApplicationTaskListServiceTest {
                 "Transaction background and legal arrangements",
                 TaskListLabel.COMPLETE,
                 "/transaction-background"
+            ),
+            new TaskListItem(
+                "Assignment details",
+                TaskListLabel.NOT_COMPLETE,
+                "/assignment-details"
             ),
             new TaskListItem("Supporting information", TaskListLabel.COMPLETE, "/supporting-information")
         )),

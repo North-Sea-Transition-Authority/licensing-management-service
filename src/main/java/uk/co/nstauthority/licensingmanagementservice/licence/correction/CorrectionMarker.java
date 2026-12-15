@@ -14,7 +14,7 @@ public enum CorrectionMarker {
   CHANGE_CORRECTED("Corrected change", "govuk-tag--blue"),
   CHANGE_MOVED_FROM("Moved from", "govuk-tag--purple"),
   CHANGE_MOVED_TO("Moved to", "govuk-tag--pink"),
-  CHANGE_REMOVED("Removed", "govuk-tag--red");
+  CHANGE_REMOVED("Change removed", "govuk-tag--red");
 
   private final String label;
   private final String tagClass;

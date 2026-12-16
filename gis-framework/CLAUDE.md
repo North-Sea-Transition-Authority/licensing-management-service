@@ -11,7 +11,8 @@ GIS capability — feature persistence, geometry operations, and map UI — to c
 It is an included Gradle subproject but is designed to be separable, so it must **never depend on
 `uk.co.nstauthority.licensingmanagementservice`**. LMS depends on this package, not the reverse. Keep APIs
 generic and GIS-oriented; compose LMS-specific behaviour outside this package. An ArchUnit test guards
-this boundary.
+this boundary. The one coupling is configuration only: the GIS migration's Oracle datasource binds LMS's
+`pears.datasource.*` properties (see GIS migration below).
 
 ## Architecture
 
@@ -186,8 +187,11 @@ commit.
 
 A one-off port of the legacy Oracle GIS schema into `Feature`/`Polygon`/`Line`. Everything is gated behind
 `@Profile("gis-migration")` and `oracle/` uses a separate datasource (`OracleDatasourceConfiguration`,
-`ojdbc11`). Requires `ORACLE_DB_URL`, `ORACLE_DB_USERNAME` and `ORACLE_DB_PASSWORD`; ordinary unit tests
-must never need Oracle connectivity. Keep migration code inside these packages.
+`ojdbc11`). That datasource takes its URL, password and driver from `pears.datasource.*`, and the `gis-migration`
+profile only sets `spring.datasource.oracle.username` and `spring.jpa.oracle.properties.hibernate.default_schema`
+(LMS's `config/application-gis-migration.properties`). The Oracle dialect is set in code and must stay set:
+without it Hibernate connects at startup to detect the dialect. Ordinary unit tests must never need Oracle
+connectivity. Keep migration code inside these packages.
 
 Driven by `GisMigrationEndpoint`, an Actuator endpoint: `POST /actuator/gismigration` runs the pipeline,
 `DELETE` clears the GIS tables down. The Oracle PL/SQL preprocessing scripts in `migration/oracle-scripts`

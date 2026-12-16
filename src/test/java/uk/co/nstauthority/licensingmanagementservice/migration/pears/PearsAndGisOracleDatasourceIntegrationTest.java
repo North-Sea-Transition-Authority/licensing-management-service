@@ -3,19 +3,20 @@ package uk.co.nstauthority.licensingmanagementservice.migration.pears;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.SQLException;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.co.nstauthority.licensingmanagementservice.util.IntegrationTest;
 
 /**
- * PEARS and the gis-framework GIS migration each connect to their own Oracle schema with their own
- * credentials, so each needs its own datasource. Both once named their beans {@code oracleDataSource}
+ * The gis-framework GIS migration builds its Oracle datasource from the {@code pears.datasource} properties,
+ * but logs in as its own user, so each needs its own datasource. Both once named their beans {@code oracleDataSource}
  * and {@code oracleDataSourceProperties}, which stopped the application starting whenever PEARS
  * credentials and the {@code gis-migration} profile were present together.
  *
@@ -34,11 +35,7 @@ import uk.co.nstauthority.licensingmanagementservice.util.IntegrationTest;
     "pears.datasource.url=jdbc:postgresql://pears.invalid:5432/pears",
     "pears.datasource.username=pears-never-connected-to",
     "pears.datasource.password=never-connected-to",
-    "pears.datasource.driver-class-name=org.postgresql.Driver",
-    "spring.datasource.oracle.url=jdbc:postgresql://gis.invalid:5432/gis",
-    "spring.datasource.oracle.username=gis-never-connected-to",
-    "spring.datasource.oracle.password=never-connected-to",
-    "spring.datasource.oracle.driver-class-name=org.postgresql.Driver"
+    "pears.datasource.driver-class-name=org.postgresql.Driver"
 })
 class PearsAndGisOracleDatasourceIntegrationTest {
 
@@ -46,15 +43,15 @@ class PearsAndGisOracleDatasourceIntegrationTest {
   private ApplicationContext applicationContext;
 
   @Test
-  void pearsAndGisMigrationEachBindTheirOwnDatasourceProperties() {
-    var pearsProperties = applicationContext.getBean("pearsDataSourceProperties", DataSourceProperties.class);
-    var gisOracleProperties = applicationContext.getBean("oracleDataSourceProperties", DataSourceProperties.class);
+  void gisMigrationReusesThePearsUrlAndPasswordWithItsOwnUsername() throws SQLException {
+    var pearsDataSource = applicationContext.getBean("pearsDataSource", DataSource.class).unwrap(HikariDataSource.class);
+    var gisOracleDataSource = applicationContext.getBean("oracleDataSource", DataSource.class).unwrap(HikariDataSource.class);
 
-    assertThat(List.of(pearsProperties, gisOracleProperties))
-        .extracting(DataSourceProperties::getUrl, DataSourceProperties::getUsername)
+    assertThat(List.of(pearsDataSource, gisOracleDataSource))
+        .extracting(HikariDataSource::getJdbcUrl, HikariDataSource::getUsername, HikariDataSource::getPassword)
         .containsExactly(
-            tuple("jdbc:postgresql://pears.invalid:5432/pears", "pears-never-connected-to"),
-            tuple("jdbc:postgresql://gis.invalid:5432/gis", "gis-never-connected-to")
+            tuple("jdbc:postgresql://pears.invalid:5432/pears", "pears-never-connected-to", "never-connected-to"), // trufflehog:ignore
+            tuple("jdbc:postgresql://pears.invalid:5432/pears", "LMS_GIS_MIGRATION", "never-connected-to")// trufflehog:ignore
         );
   }
 

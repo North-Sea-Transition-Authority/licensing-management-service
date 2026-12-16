@@ -121,11 +121,4 @@ Disable Run advanced checks after a commit is done, so the commit is blocked if 
 ## Production
 
 - In your IntelliJ run configuration for the Spring app, include `production` in your active profiles
-- The following environment variables are required when using this profile:
-
-| Environment Variable | Description                                                                                                                                     |
-|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Migration**        |                                                                                                                                                 |
-| `ORACLE_DB_URL`      | The url to connect to the oracle database. This is needed for the GIS data migration. e.g.  `jdbc:oracle:thin:@db-ogadev1.sb2.dev:1521:ogadev1` |
-| `ORACLE_DB_USERNAME` | The username for the user to access the oracle GIS schema.                                                                                      |
-| `ORACLE_DB_PASSWORD` | The password for the user to access the oracle GIS schema.                                                                                      |
+- Include `gis-migration` in your active profiles to connect with the Oracle DB using the LMS PEARS connection details.  

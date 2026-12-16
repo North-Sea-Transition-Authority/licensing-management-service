@@ -2,7 +2,9 @@ package uk.co.fivium.gisframework.migration.oracle;
 
 import java.util.Objects;
 import javax.sql.DataSource;
+import org.hibernate.dialect.OracleDialect;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.hibernate.autoconfigure.HibernateProperties;
 import org.springframework.boot.hibernate.autoconfigure.HibernateSettings;
@@ -29,16 +31,21 @@ import org.springframework.transaction.PlatformTransactionManager;
 // https://docs.spring.io/spring-boot/how-to/data-access.html#howto.data-access.use-multiple-entity-managers
 class OracleDatasourceConfiguration {
 
+  // same database and password as PEARS, logging in as the GIS migration user
   @Bean(defaultCandidate = false)
-  @ConfigurationProperties("spring.datasource.oracle")
+  @ConfigurationProperties("pears.datasource")
   DataSourceProperties oracleDataSourceProperties() {
     return new DataSourceProperties();
   }
 
   @Bean(defaultCandidate = false)
-  DataSource oracleDataSource(@Qualifier("oracleDataSourceProperties") DataSourceProperties oracleDataSourceProperties) {
+  DataSource oracleDataSource(
+      @Qualifier("oracleDataSourceProperties") DataSourceProperties oracleDataSourceProperties,
+      @Value("${spring.datasource.oracle.username}") String oracleUsername
+  ) {
     return oracleDataSourceProperties
         .initializeDataSourceBuilder()
+        .username(oracleUsername)
         .build();
   }
 
@@ -58,8 +65,11 @@ class OracleDatasourceConfiguration {
         new HibernateSettings()
     );
 
+    var jpaVendorAdapter = new HibernateJpaVendorAdapter();
+    jpaVendorAdapter.setDatabasePlatform(OracleDialect.class.getName());
+
     var builder = new EntityManagerFactoryBuilder(
-        new HibernateJpaVendorAdapter(),
+        jpaVendorAdapter,
         dataSource -> jpaPropertiesMap,
         null
     );

@@ -405,7 +405,7 @@ the Energy Portal has that LMS does not map", and the two are indistinguishable 
 | `EXPIRED` | Expired | all licence types |
 | `SPLIT_AND_TERMINATED` | Split and terminated | **carbon storage only** |
 
-`SPLIT_AND_TERMINATED` on a licence of any other type is anomalous.
+'Add a new licence' rejects `SPLIT_AND_TERMINATED` for any other licence type, and 'Edit licence details' doesn't offer it, so `SPLIT_AND_TERMINATED` on a licence of any other type is anomalous.
 
 ---
 

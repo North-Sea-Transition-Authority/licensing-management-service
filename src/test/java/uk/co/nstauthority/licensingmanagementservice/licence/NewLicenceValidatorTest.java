@@ -162,6 +162,36 @@ class NewLicenceValidatorTest {
   }
 
   @Test
+  void isValid_whenSplitAndTerminatedForCarbonStorage_thenValid() {
+    var form = validForm();
+    form.setLicenceStatus(LicenceStatusType.SPLIT_AND_TERMINATED);
+
+    var bindingResult = ValidatorTestingUtil.getBindingResult(form);
+
+    assertThat(newLicenceValidator.isValid(form, bindingResult)).isTrue();
+  }
+
+  @Test
+  void isValid_whenSplitAndTerminatedForOtherLicenceType_thenStatusNotApplicable() {
+    var validator = new NewLicenceValidator(
+        licenceService,
+        clock,
+        FeatureFlagServiceTestUtil.withProfiles(ReleasePhase.FUTURE.getRequiredProfiles())
+    );
+    var form = validForm();
+    form.setLicenceType(LicenceType.GAS_STORAGE);
+    form.setLicenceStatus(LicenceStatusType.SPLIT_AND_TERMINATED);
+
+    var bindingResult = ValidatorTestingUtil.getBindingResult(form);
+
+    assertThat(validator.isValid(form, bindingResult)).isFalse();
+
+    assertThat(bindingResult.getFieldErrors())
+        .extracting(FieldError::getField, FieldError::getDefaultMessage)
+        .containsExactly(tuple("licenceStatus", "Select a status that applies to a gas storage licence"));
+  }
+
+  @Test
   void isValid_invalidForm_noLicenceStatusDate() {
     var form = validForm();
     form.setLicenceStatusDate(new ThreeFieldDateInput(

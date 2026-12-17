@@ -49,6 +49,12 @@ public class NewLicenceValidator {
         "Select the status of the licence"
     );
 
+    if (form.getLicenceType() != null && form.getLicenceStatus() != null
+        && !form.getLicenceStatus().getApplicableLicenceTypes().contains(form.getLicenceType())) {
+      errors.rejectValue("licenceStatus", "licenceStatus.notApplicable",
+          "Select a status that applies to a %s licence".formatted(form.getLicenceType().getDisplayName().toLowerCase()));
+    }
+
     ThreeFieldDateInputValidator.builder()
         .emptyInputErrorMessage("Enter the date the licence entered this status")
         .mustBeBeforeOrEqualTo(LocalDate.now(clock))

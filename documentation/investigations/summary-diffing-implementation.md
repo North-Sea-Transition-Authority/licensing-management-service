@@ -10,11 +10,11 @@ Let a user viewing an application overview page tick "Show differences from prev
 
 In scope:
 
-- Diffing of `SIMPLE_SUMMARY` (key/values), `FILES_SUMMARY`, and `TABLE_SUMMARY` cards, plus files inside simple cards (`FILE_VALUE`).
+- Diffing of `SIMPLE_SUMMARY` (key/values), `FILES_SUMMARY`, `TABLE_SUMMARY` and `FILES_AND_DETAILS_SUMMARY` cards, plus files inside simple cards (`FILE_VALUE`).
 - On-page diff only. No audit event listing the changed sections (environmental has one; we do not port it).
 - Wired into the two overview pages that already have the version dropdown: licence continuation and schedule/work programme.
 
-Out of scope for v1 (shown unchanged, with no diff markers): `MAP_VALUE`, `SummaryRow` comparison rows, `FILES_AND_DETAILS_SUMMARY` (see step 5, which may promote it).
+Out of scope for v1 (shown unchanged, with no diff markers): `MAP_VALUE` and `SummaryRow` comparison rows.
 
 ## 2. Facts about this repo that drive the design
 
@@ -24,44 +24,53 @@ Out of scope for v1 (shown unchanged, with no diff markers): `MAP_VALUE`, `Summa
 | `ApplicationFileService.duplicateFiles` calls `fileService.copy`, so **every version gets new file IDs**. | Files cannot be matched by `UploadedFileView.fileId`. Match by file name, compare description and size. |
 | `SummarySection` has no name, only `displayOrder`. `SummaryItem.displayName` is the accordion heading. | Match items by `displayName` across both versions. |
 | `SummaryCard` has `actions`, `SummaryItem` has `tags` and `summaryRows`. | Not diffed. Cards drop actions in diff mode. Rows pass through from the newer version. |
-| `SummaryValueType` has four values: `STRING_VALUE`, `FILE_VALUE`, `EXTERNAL_URL_VALUE`, `MAP_VALUE`. `SummaryCardType` has five. | Strategy beans per enum value, validated at startup so a new enum value cannot silently go undiffed. |
+| `SummaryValueType` has four values: `STRING_VALUE`, `FILE_VALUE`, `EXTERNAL_URL_VALUE`, `MAP_VALUE`. `SummaryCardType` has five. | Switch expressions over the enums, so a new enum value cannot silently go undiffed (it fails to compile). |
 | `commons-collections4` is already a dependency. | Not needed. The generic list differ replaces `CollectionUtils.removeAll`. |
 | The existing summary section services (`ContinuationSummarySectionService`, `LicenceScheduleSummarySectionService`) already expose `getSummarySections(detail, user)`. | Both implement one small interface, so the diff service needs no per-type logic. |
 
 ## 3. Design
 
-All new code is in `uk.co.nstauthority.licensingmanagementservice.summary.diffing` unless stated. Three layers, each usable without the one above it.
+All new code is in `uk.co.nstauthority.licensingmanagementservice.summary.diffing` unless stated, split into subpackages. Three layers, each usable without the one above it.
 
 ```
 Layer 3  ApplicationVersionSummaryDiffService<D>   previous-version lookup, per application type (10-line subclasses)
-Layer 2  SummaryDiffService                         sections -> items -> cards, pluggable per card type and value type
-Layer 1  ListDiffer / ItemDiff<T> / DiffResult      generic ordered-list diff, no summary knowledge
+Layer 2  SummaryDiffService                         sections -> items -> cards -> key/values, per card type and value type
+Layer 1  ItemDiffer / ItemDiff<T> / DiffResult generic ordered-list diff, no summary knowledge
 ```
 
-Extension points (Spring beans, discovered by injection, like `AccessInterceptorRule`):
+Package layout:
 
-- `SummaryValueDiffStrategy`: how to diff the values of one `SummaryValueType`.
-- `SummaryCardDiffStrategy`: how to diff two cards of one `SummaryCardType`.
+| Package | Contents |
+|---|---|
+| `diffing` | `SummaryDiffService`, `SummaryItemDiff`, `SummarySectionDiff`, and the generic list diff: `DiffResult`, `ItemDiff`, `ItemDiffer` |
+| `diffing.card` | `SummaryCardListDiffService`, `SummaryCardDiff`, and `CardDiffBody` with its three records |
+| `diffing.value` | `SummaryKeyValueDiffService`, `SummaryKeyValueDiff`, `UploadedFileDiff` |
 
-Adding a new card or value type means adding one bean and one template macro. Nothing else changes.
+Per-type behaviour is a `switch` expression with no `default`, over `SummaryValueType` in `SummaryKeyValueDiffService` and over `SummaryCardType` in `SummaryCardListDiffService`. There are no strategy beans: most of them would have been a single line, and a switch over an enum must cover every constant, so adding a new `SummaryValueType` or `SummaryCardType` fails to compile instead of failing at startup.
+
+Adding a new card or value type means adding one `case`, and for a card type one body record and one template macro. Nothing else changes.
 
 ## 4. Steps
 
 Do them in order. Each step compiles and is tested on its own. Follow the `writing-tests` skill for every test. Do not run `checkstyleTest`; run `./gradlew checkstyleMain` after each step.
 
-### Step 1: Layer 1, generic list diff
+Status: steps 1 to 5 and the diff templates (step 9, `templates/lms/summary/diff/`) are done and unused. Steps 6, 7, 8 and the version select and overview template edits in step 9 are not started; they wire the diff into the application versions.
 
-Create:
+### Step 1: Layer 1, generic list diff (done)
 
-- `DiffResult`: enum `SAME, ADDED, REMOVED, UPDATED`.
+In `diffing`:
+
+- `DiffResult`: enum `SAME, ADDED, REMOVED, UPDATED`, with a static `resolve(matchResult, contentChanged)`: an added or removed entry keeps its result, an entry on both sides is `UPDATED` only if its content changed. Items, cards and key/values all use it.
 - `ItemDiff<T>`: record `(DiffResult diffResult, @Nullable T oldValue, @Nullable T newValue)`.
   - Factories `same(old, new)`, `added(new)`, `removed(old)`, `updated(old, new)`.
   - `T displayValue()` returns `newValue` unless `REMOVED`, then `oldValue`.
-- `ListDiffer`: final utility class.
-  - `static <T> List<ItemDiff<T>> diff(Collection<? extends T> oldItems, Collection<? extends T> newItems, Function<T, Object> matchKey, BiPredicate<T, T> isSame)`
-  - `static <T> List<ItemDiff<T>> diff(Collection<? extends T> oldItems, Collection<? extends T> newItems)` using the item itself as key and `Objects::equals`.
+  - `asObjectDiff()` widens to `ItemDiff<Object>`.
+- `ItemDiffer`: final utility class.
+  - `diff(old, new, matchKey, isSame)`.
+  - `diff(old, new, matchKey)`: every matched pair is `SAME`; the caller decides `UPDATED` from children.
+  - `diff(old, new)`: the item itself as key and `Objects::equals`.
 
-`ListDiffer.diff` algorithm (ported from `SummaryKeyValueDiff.diffItems`, extended with keys):
+`ItemDiffer.diff` algorithm (ported from `SummaryKeyValueDiff.diffItems`, extended with keys):
 
 1. Copy `newItems` into a mutable pool.
 2. For each old item, in order, find the first pool item with an equal `matchKey`.
@@ -71,92 +80,77 @@ Create:
 
 Matching one-for-one means duplicate values are matched by occurrence, not just by presence.
 
-Tests (`ListDifferTest`): identical lists, added, removed, updated (same key, `isSame` false), duplicate values on one side, empty old, empty new, order preserved.
+Tests (`ItemDifferTest`, `ItemDiffTest`): identical lists, added, removed, updated, duplicate values on one side, empty old, empty new, order preserved, display value.
 
-### Step 2: Value strategies
+### Step 2: Value diff (done)
 
-Create:
+In `diffing.value`, `SummaryKeyValueDiffService.diffValues` switches on `SummaryValueType`:
 
-- `SummaryValueDiffStrategy` interface:
-  - `SummaryValueType supports()`
-  - `List<ItemDiff<Object>> diff(Collection<?> oldValues, Collection<?> newValues)`
-- `StringValueDiffStrategy` (`STRING_VALUE`): `ListDiffer.diff` with the default key and equality.
-- `ExternalUrlValueDiffStrategy` (`EXTERNAL_URL_VALUE`): same, relying on `ExternalUrlView` equality. Check `ExternalUrlView` is a record first.
-- `FileValueDiffStrategy` (`FILE_VALUE`): see below.
-- `UnchangedValueDiffStrategy` (`MAP_VALUE`): every value from the newer collection becomes `ItemDiff.same`. Map features may be copied with new IDs on duplication, so equality is not trustworthy yet (see open items).
+- `STRING_VALUE`, `EXTERNAL_URL_VALUE`: `ItemDiffer.diff` with the default key and equality. `ExternalUrlView` is a record, so equality works. A change is a removal plus an addition.
+- `FILE_VALUE`: `UploadedFileDiff`.
+- `MAP_VALUE`: every value from the newer collection becomes `ItemDiff.same`. Map features may be copied with new IDs on duplication, so equality is not trustworthy yet (see open items).
 
-File matching rules, in one reusable helper `UploadedFileDiff` that `FILE_VALUE` and `FILES_SUMMARY` both call:
+File matching rules, in the helper `UploadedFileDiff` that `FILE_VALUE`, `FILES_SUMMARY` and `FILES_AND_DETAILS_SUMMARY` all call:
 
 - `matchKey`: `fileName` (case-sensitive).
 - `isSame`: `fileDescription` and `fileSize` both equal (null-safe).
 - Ignore `fileId`, `fileUploadedTime` and `downloadUrl`.
 - Same name, different description or size: `UPDATED`.
-- Same name twice in one version: matched by occurrence, handled by `ListDiffer`.
+- Same name twice in one version: matched by occurrence, handled by `ItemDiffer`.
+- `flatten(List<SummaryFileView>)` flattens file views into one list (`fileKey` is only a grouping label).
 
-Validation: `SummaryKeyValueDiffService` (step 3) takes `List<SummaryValueDiffStrategy>`, builds an `EnumMap<SummaryValueType, ...>`, and throws `IllegalStateException` in the constructor if a `SummaryValueType` has no strategy or two strategies claim the same type.
+Tests are in `SummaryKeyValueDiffServiceTest`: one per value type, and for files renamed, same name with new description, same name with new size, new file ID but otherwise identical (expect `SAME`), and null descriptions.
 
-Tests: one per strategy; for files cover renamed, same name with new description, same name with new size, new file ID but otherwise identical (expect `SAME`).
+### Step 3: Key/value diff and card bodies (done)
 
-### Step 3: Key/value diff and card strategies
+Result model:
 
-Create the result model:
-
-- `KeyValueDiff`: record `(DiffResult diffResult, String key, SummaryValueType summaryValueType, List<ItemDiff<Object>> itemDiffs)`.
+- `SummaryKeyValueDiff` (`diffing.value`): record `(DiffResult diffResult, String key, SummaryValueType summaryValueType, List<ItemDiff<Object>> valueItemDiffs)`.
   - Key only in old: `REMOVED` with all items removed. Key only in new: `ADDED`.
   - Key in both: `UPDATED` if any item is not `SAME`, else `SAME`.
-- `CardDiffBody`: sealed interface, `permits KeyValueCardDiffBody, FilesCardDiffBody, TableCardDiffBody, UnchangedCardDiffBody`.
-  - `String kind()` for templates. Values: `KEY_VALUE`, `FILES`, `TABLE`, `UNCHANGED`.
+- `CardDiffBody` (`diffing.card`): sealed interface, `permits DetailsCardDiffBody, TableCardDiffBody, UnchangedCardDiffBody`.
+  - `CardDiffBodyType type()` (enum) for templates. Values: `DETAILS`, `TABLE`, `UNCHANGED`.
   - `boolean hasChanges()`.
-- `KeyValueCardDiffBody(List<KeyValueDiff> keyValues)`
-- `FilesCardDiffBody(List<ItemDiff<UploadedFileView>> files)`
+- `DetailsCardDiffBody(List<SummaryKeyValueDiff> keyValues, List<ItemDiff<UploadedFileView>> files)`: for cards made of key/values, files, or both. A part the card does not have is an empty list.
 - `TableCardDiffBody(@Nullable SummaryTableRow heading, List<ItemDiff<SummaryTableRow>> rows)`
 - `UnchangedCardDiffBody(SummaryCard card)`: carries the original card so the template can render it normally.
-- `SummaryCardDiff`: record `(@Nullable String displayName, SummaryCardType summaryCardType, DiffResult diffResult, CardDiffBody body)`.
+- `SummaryCardDiff` (`diffing.card`): record `(@Nullable String displayName, DiffResult diffResult, CardDiffBody body)`.
 
-Create the services:
+`SummaryKeyValueDiffService.diff(List<SummaryKeyValue> old, List<SummaryKeyValue> new)` matches by `key` using `ItemDiffer`, then diffs the values for that value type with `diffValues` (step 2). It preserves old order and appends added keys. Ported from `SummaryDiffService.compare(SummaryDataView, SummaryDataView)`.
 
-- `SummaryKeyValueDiffService`: `List<KeyValueDiff> diff(List<SummaryKeyValue> old, List<SummaryKeyValue> new)`. Matches by `key` using `ListDiffer`, then delegates the values to the strategy for that value type. Ported from `SummaryDiffService.compare(SummaryDataView, SummaryDataView)`. Preserve old order, append added keys.
-- `SummaryCardDiffStrategy` interface:
-  - `SummaryCardType supports()`
-  - `CardDiffBody diff(@Nullable SummaryCard oldCard, @Nullable SummaryCard newCard)`. One side may be null when the card was added or removed; treat the null side as empty.
-- `SimpleSummaryCardDiffStrategy` (`SIMPLE_SUMMARY`): uses `SummaryKeyValueDiffService`.
-- `FilesSummaryCardDiffStrategy` (`FILES_SUMMARY`): flatten each `SummaryFileView.uploadedFileViews()` (ignore `fileKey`, it is only a grouping label), then `UploadedFileDiff`.
-- `TableSummaryCardDiffStrategy` (`TABLE_SUMMARY`): the first row is the heading (`SummaryTableView.newWithHeading`); keep the newer heading, diff the remaining rows with the default `ListDiffer` (whole-row equality).
-- `UnchangedSummaryCardDiffStrategy`: `supports()` returns `EMPTY_SUMMARY`; wraps the newer card (or the older one if removed).
-- `FILES_AND_DETAILS_SUMMARY`: `UnchangedSummaryCardDiffStrategy` for now, replaced in step 5.
+`SummaryCardListDiffService.diffBody` (step 4) switches on `SummaryCardType`:
 
-Validation: the card-level service built in step 4 does the same fail-fast `EnumMap` check over `SummaryCardType`.
+- `SIMPLE_SUMMARY`: `DetailsCardDiffBody` with key/values through `SummaryKeyValueDiffService` and no files.
+- `FILES_SUMMARY`: `DetailsCardDiffBody` with no key/values; flatten each `SummaryFileView.uploadedFileViews()`, then `UploadedFileDiff`.
+- `TABLE_SUMMARY`: the first row is the heading (`SummaryTableView.newWithHeading`); keep the newer heading, diff the remaining rows with the default `ItemDiffer` (whole-row equality).
+- `FILES_AND_DETAILS_SUMMARY`: `DetailsCardDiffBody` with key/values through `SummaryKeyValueDiffService` plus files through `UploadedFileDiff` (step 5).
+- `EMPTY_SUMMARY`: `UnchangedCardDiffBody` wrapping the newer card (or the older one if removed).
 
-Tests: one per strategy plus `SummaryKeyValueDiffServiceTest` (added key, removed key, updated value, unchanged, multi-value list with partial change).
+Either card is null when a card was added or removed; the null side is treated as empty.
 
-### Step 4: Layer 2, item and section diff
+### Step 4: Layer 2, card list, item and section diff (done)
 
-Create:
-
+- `SummaryCardListDiffService`: `List<SummaryCardDiff> diff(List<SummaryCard> old, List<SummaryCard> new)`. Matching:
+  1. A card type with exactly one card on each side is paired even if the headings differ (dynamic headings).
+  2. Other cards are paired by `(summaryCardType, displayName)`.
+  3. Old-only cards become `REMOVED`, new-only cards `ADDED`, with the null side treated as empty.
+  Card `diffResult` is `DiffResult.resolve(match result, body.hasChanges())`.
 - `SummaryItemDiff`: record `(String displayName, DiffResult diffResult, List<SummaryCardDiff> cards, List<SummaryRow> summaryRows, List<Tag> tags)`.
 - `SummarySectionDiff`: record `(int displayOrder, SummarySectionDisplay display, List<SummaryItemDiff> items)`.
-- `SummaryCardListDiffService`: `List<SummaryCardDiff> diff(List<SummaryCard> old, List<SummaryCard> new)`. Matching, in this order:
-  1. If each side has exactly one card of the same `SummaryCardType`, pair them even if the headings differ (dynamic headings), as environmental does.
-  2. Otherwise pair by `(summaryCardType, displayName)` using `ListDiffer`.
-  3. Old-only cards become `REMOVED`, new-only cards `ADDED`, with the strategy called with a null side.
-  Card `diffResult` is derived: `SAME` if `body.hasChanges()` is false, `UPDATED` otherwise, unless the card is added or removed.
 - `SummaryDiffService`: `List<SummarySectionDiff> diff(List<SummarySection> old, List<SummarySection> new)`.
   1. Flatten each version's sections into `(section, item)` pairs.
-  2. Match items by `SummaryItem.displayName` using `ListDiffer`.
+  2. Match items by `SummaryItem.displayName` using `ItemDiffer`.
   3. For matched items call `SummaryCardListDiffService`. For items only in the old version, diff against an empty card list (all `REMOVED`). For items only in the new version, the opposite.
   4. `summaryRows` and `tags` come from the newer item, or the older one if removed.
   5. Group back into sections using the newer section's `displayOrder` and `display` (older section's if removed), sorted by `displayOrder`.
-  6. Item `diffResult`: `ADDED` or `REMOVED` if one-sided, else `UPDATED` if any card changed, else `SAME`.
+  6. Item `diffResult`: `DiffResult.resolve(match result, any card not SAME)`.
 - `SummaryDiffService#hasChanges(List<SummarySectionDiff>)` helper (used by the UI to say "No differences from the previous version").
 
-Tests (`SummaryDiffServiceTest`): section reordering, added item, removed item, item whose only change is a file, empty card lists, single-card pairing with a changed heading, rows and tags passed through.
+Tests: `SummaryCardListDiffServiceTest` (one per card type, including added and removed cards) and `SummaryDiffServiceTest` (section reordering, added item, removed item, item whose only change is a file, empty card lists, single-card pairing with a changed heading, pairing by heading, rows and tags passed through).
 
-### Step 5: `FILES_AND_DETAILS_SUMMARY` (decide after reading the model)
+### Step 5: `FILES_AND_DETAILS_SUMMARY` (done)
 
-Open `SummaryFileAndDetailsView`.
-
-- If it is a list of files plus key/value details, create `FilesAndDetailsSummaryCardDiffStrategy` composing `UploadedFileDiff` and `SummaryKeyValueDiffService`, with a new `FilesAndDetailsCardDiffBody` and template macro. Remove it from `UnchangedSummaryCardDiffStrategy`.
-- If it is anything else, leave it unchanged and record it under the open items.
+`SummaryFileAndDetailsView` is a `SummaryDataView` of key/values plus a list of `SummaryFileView`, so it uses `DetailsCardDiffBody`, composed from `SummaryKeyValueDiffService` and `UploadedFileDiff`. Simple and files cards use the same body with one part empty, so they share one template macro.
 
 ### Step 6: Layer 3, application versions
 
@@ -236,14 +230,17 @@ For `LicenceContinuationApplicationOverviewController` and `ScheduleWorkProgramm
 
 Tests: extend the controller tests for both modes, for a first version with the diff mode requested (falls back), and for the redirect preserving the mode.
 
-### Step 9: Templates
+### Step 9: Templates (diff templates done; version select and overview edits not started)
 
-Add under `../../src/main/resources/templates/lms/summary`:
+Done, under `src/main/resources/templates/lms/summary/diff/` (not yet used by any page):
 
-- `_diffSummarySections.ftl`, macro `diffSummarySections summarySectionDiffs accordionId`. Mirrors `_summarySections.ftl`: an accordion section per `SummaryItemDiff`, heading `displayName()`, first item open, a "No changes" caption for `SAME` items so users can see what was checked, and a tag in the summary text for `ADDED` and `REMOVED` items.
-- `_diffSummaryDetails.ftl`: loops the cards, dispatching on `body.kind()` to the macros below. Renders `summaryRows` through `summaryDetails.summaryRows` and the `UNCHANGED` body through `summaryDetails.summaryCards cards=[body.card()]`.
-- `_diffKeyValueSummary.ftl`, `_diffFilesSummary.ftl`, `_diffTableSummary.ftl`: each card type's macro, using `fdsSummaryList.summaryListCard` and `summaryListRowNoAction` as the existing macros do.
-- `_diffValue.ftl`: shared `renderItemDiff` macro. `ADDED` uses `govuk-tag--green`, `REMOVED` uses `govuk-tag--red` with `<del>`, `UPDATED` files show the new file with an "Updated" tag, each with a `govuk-visually-hidden` "Added: " / "Removed: " / "Updated: " prefix for screen readers. Reuse `summaryValue/_fileSummaryValue.ftl` (`fileDisplay`) and `_stringSummaryValue.ftl` for the value itself.
+- `_summarySections.ftl`, macro `diffSummarySections summarySectionDiffs accordionId`. Mirrors `_summarySections.ftl`: an accordion section per `SummaryItemDiff`, heading `displayName()`, first item open, and a green "Added", red "Removed" or blue "Updated" tag in the summary text. Unchanged items get no tag.
+- `_summaryDetails.ftl`: loops the cards, dispatching on `body.type()` to the macros below. Renders `summaryRows` through `summaryDetails.summaryRows` and the `UNCHANGED` body through `summaryDetails.summaryCards cards=[body.card()]`.
+- `_detailsSummary.ftl` (key/value and file rows for `DETAILS` bodies) and `_tableSummary.ftl`: each body type's macro, using `fdsSummaryList.summaryListCard` and `summaryListRowNoAction`. File rows show the file name as the key and the size and description as the value; the normal files card's Download action is not shown.
+- `_value.ftl`: shared `diffMarker` and `renderItemDiff` macros. `ADDED` uses `govuk-tag--green`, `REMOVED` uses `govuk-tag--red` with `<del>`, `UPDATED` uses `govuk-tag--blue`, each with a `govuk-visually-hidden` "Added: " / "Removed: " / "Updated: " prefix for screen readers. Values reuse `summaryValue/_fileSummaryValue.ftl`, `_externalUrlSummaryValue.ftl` and `_mapSummaryValue.ftl`.
+- `.lms-diff-tag` in `scss/lms/components/tag/_lms-tag.scss`, so the tags wrap instead of being capped at the GOV.UK tag width.
+
+Still to do, once the controllers pass the diff:
 
 Extend `lms/component/inline/applicationVersionSelect.ftl`:
 
@@ -255,8 +252,6 @@ Edit the two overview templates:
 
 - `licenceContinuationApplicationOverview.ftl`: pass `canDiffWithPrevious` to the select macro; if `summarySectionDiffs??`, render `diffSummarySections` instead of `continuationApplicationSummary`. Note the continuation summary renders the licence's current work programme activity cards above the "Work programme activities requirement" item. These are not application data, so the diff view must render them in the same place, unmarked (see open item 3 in section 6).
 - `scheduleWorkProgrammeApplicationOverview.ftl`: same.
-
-If the green and red full-width tags look wrong in a summary list row, add a small modifier class to the project's SCSS rather than reusing environmental's `env-tag--full-width`.
 
 ### Step 10: Verification
 
@@ -284,8 +279,8 @@ If the green and red full-width tags look wrong in a summary list row, add a sma
 
 ## 6. Open items to confirm during implementation
 
-1. **Maps.** Does `ScheduleWorkProgrammeApplicationDetailDuplicationService` and the continuation equivalent keep GIS feature IDs on duplication? If yes, switch `MAP_VALUE` from `UnchangedValueDiffStrategy` to the default equality strategy.
-2. **`FILES_AND_DETAILS_SUMMARY`.** Resolved in step 5.
+1. **Maps.** Does `ScheduleWorkProgrammeApplicationDetailDuplicationService` and the continuation equivalent keep GIS feature IDs on duplication? If yes, move `MAP_VALUE` in `SummaryKeyValueDiffService.diffValues` from the unchanged case to the default equality case with `STRING_VALUE` and `EXTERNAL_URL_VALUE`.
+2. **`FILES_AND_DETAILS_SUMMARY`.** Resolved in step 5: it is diffed.
 3. **Continuation reference cards.** Diffs cover every summary item on the continuation application. The one thing not diffed is on the "Work programme activities requirement" item: the normal view also lists the licence's *current* work programme activities (read live from the licence schedule, not saved as application answers) above that item's answers. These are reference context rather than application data, and they are the same for both versions, so there is nothing to compare. They already appear in the normal summary, so diff mode shows them in the same place, unmarked, above the diffed item. The diff template needs the same `workProgrammeActivities` and `isReviewer` model attributes the normal view uses, which the controller already provides.
 4. **Comparison rows.** `SummaryRow` side-by-side rows are shown from the newer version only, with no diff markers.
 5. **Arbitrary version pairs.** v1 compares with the previous version only. A "compare with version N" dropdown can reuse `ApplicationVersionSummaryDiffService.diff(old, new, user)` unchanged.

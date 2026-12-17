@@ -24,3 +24,11 @@
   align-items: flex-start;
   gap: govuk-spacing(2);
 }
+
+// Lets a diff marker tag wrap its content instead of being capped at the GOV.UK tag width
+.lms-diff-tag {
+  display: block;
+  max-width: none;
+  white-space: normal;
+  text-transform: none;
+}

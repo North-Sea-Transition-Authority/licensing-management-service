@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application;
 
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
+import jakarta.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -14,6 +15,7 @@ import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
@@ -27,6 +29,7 @@ public class ApplicationSubmissionEmailService {
 
   static final String NEW_APPLICATION_LOOKUP_PURPOSE = "Notify case managers of a new application";
   static final String UPDATE_LOOKUP_PURPOSE = "Notify case managers of a submitted application update";
+  static final String FIR_RESPONDED_LOOKUP_PURPOSE = "Notify case managers of a further information request response";
 
   private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationSubmissionEmailService.class);
 
@@ -49,7 +52,8 @@ public class ApplicationSubmissionEmailService {
         applicationDetail,
         GovukNotifyTemplate.NEW_APPLICATION_SUBMITTED_V1,
         List.of(),
-        NEW_APPLICATION_LOOKUP_PURPOSE
+        NEW_APPLICATION_LOOKUP_PURPOSE,
+        null
     );
   }
 
@@ -58,7 +62,18 @@ public class ApplicationSubmissionEmailService {
         applicationDetail,
         GovukNotifyTemplate.APPLICATION_UPDATE_SUBMITTED_V1,
         getAssignedStewardWuaId(applicationDetail.getApplication()).stream().toList(),
-        UPDATE_LOOKUP_PURPOSE
+        UPDATE_LOOKUP_PURPOSE,
+        null
+    );
+  }
+
+  public void sendFurtherInformationRespondedEmails(ApplicationDetail applicationDetail) {
+    sendToCaseManagers(
+        applicationDetail,
+        GovukNotifyTemplate.APPLICATION_FIR_RESPONDED_V1,
+        getAssignedStewardWuaId(applicationDetail.getApplication()).stream().toList(),
+        FIR_RESPONDED_LOOKUP_PURPOSE,
+        OverviewTab.FURTHER_INFORMATION_REQUESTS
     );
   }
 
@@ -66,7 +81,8 @@ public class ApplicationSubmissionEmailService {
       ApplicationDetail applicationDetail,
       GovukNotifyTemplate notifyTemplate,
       List<Long> additionalRecipientWuaIds,
-      String lookupPurpose
+      String lookupPurpose,
+      @Nullable OverviewTab overviewTab
   ) {
     var application = applicationDetail.getApplication();
     var licence = applicationDetail.getLicence();
@@ -97,7 +113,7 @@ public class ApplicationSubmissionEmailService {
         .withMailMergeField("APPLICATION_TYPE", applicationType.getDisplayName().toLowerCase())
         .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
         .withMailMergeField("LICENCE_REFERENCE", licence.getLicenceReference())
-        .withMailMergeField("APPLICATION_LINK", getApplicationUrl(applicationDetail));
+        .withMailMergeField("APPLICATION_LINK", getApplicationUrl(applicationDetail, overviewTab));
 
     for (var recipient : recipients) {
       var mergedTemplate = template.withMailMergeField("USER_NAME", recipient.displayName()).merge();
@@ -122,13 +138,13 @@ public class ApplicationSubmissionEmailService {
     return Optional.empty();
   }
 
-  private String getApplicationUrl(ApplicationDetail applicationDetail) {
+  private String getApplicationUrl(ApplicationDetail applicationDetail, @Nullable OverviewTab overviewTab) {
     var id = applicationDetail.getId();
     var overviewUrl = switch (applicationDetail.getApplication().getApplicationType()) {
       case SCHEDULE_AMENDMENT_APPLICATION -> ReverseRouter.route(
-          on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(id, null, null, null, null));
+          on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(id, null, null, overviewTab, null));
       case CONTINUATION_APPLICATION -> ReverseRouter.route(
-          on(LicenceContinuationApplicationOverviewController.class).renderOverview(id, null, null, null, null));
+          on(LicenceContinuationApplicationOverviewController.class).renderOverview(id, null, null, overviewTab, null));
       case LICENCE_ASSIGNMENT_APPLICATION ->
           throw new IllegalStateException("Licence assignment applications cannot be submitted yet");
     };

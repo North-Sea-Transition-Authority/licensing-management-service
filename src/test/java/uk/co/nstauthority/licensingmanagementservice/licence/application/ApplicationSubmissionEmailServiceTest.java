@@ -37,6 +37,7 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAc
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTab;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
@@ -55,6 +56,7 @@ class ApplicationSubmissionEmailServiceTest {
 
   private static final String NEW_APPLICATION_TEMPLATE_ID = "0d07824b-5b09-4ab9-9999-bbdee063d46a";
   private static final String UPDATE_SUBMITTED_TEMPLATE_ID = "079d1ea5-2c3e-4cc7-86b3-42c8843bb1d4";
+  private static final String FIR_RESPONDED_TEMPLATE_ID = "fir-responded-template-id";
   private static final long CASE_MANAGER_WUA_ID = 100L;
   private static final long OTHER_CASE_MANAGER_WUA_ID = 200L;
   private static final long STEWARD_WUA_ID = 300L;
@@ -234,6 +236,58 @@ class ApplicationSubmissionEmailServiceTest {
         .isEqualTo(UPDATE_SUBMITTED_TEMPLATE_ID);
   }
 
+
+  @Test
+  void sendFurtherInformationRespondedEmails_forContinuationApplication_sendsSameFieldsAsUpdateEmailLinkingToFirTab() {
+    var detail = continuationDetail();
+    givenTemplate(GovukNotifyTemplate.APPLICATION_FIR_RESPONDED_V1, FIR_RESPONDED_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID),
+        ApplicationSubmissionEmailService.FIR_RESPONDED_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER)
+    );
+
+    service.sendFurtherInformationRespondedEmails(detail);
+
+    verify(emailService).sendEmail(mergedTemplateCaptor.capture(), any(), domainReferenceCaptor.capture());
+    var expectedUrl = ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+        .renderOverview(detail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS, null));
+    assertThat(mergedTemplateCaptor.getValue().getTemplate().notifyTemplateId()).isEqualTo(FIR_RESPONDED_TEMPLATE_ID);
+    assertThat(mergedTemplateCaptor.getValue().getMailMergeFields())
+        .extracting(MailMergeField::name, MailMergeField::value)
+        .containsExactlyInAnyOrder(
+            tuple("APPLICATION_TYPE", ApplicationType.CONTINUATION_APPLICATION.getDisplayName().toLowerCase()),
+            tuple("APPLICATION_REFERENCE", "LMS/CA/2024/5/1"),
+            tuple("LICENCE_REFERENCE", "P1234"),
+            tuple("APPLICATION_LINK", LmsAbsoluteUrlUtil.getAbsoluteUrl(expectedUrl)),
+            tuple("USER_NAME", "Jane Doe")
+        );
+  }
+
+  @Test
+  void sendFurtherInformationRespondedEmails_whenStewardAssigned_sendsToCaseManagerAndSteward() {
+    var detail = scheduleDetail(LicenceType.SEAWARD_PRODUCTION);
+    detail.getScheduleWorkProgrammeApplication().setStewardWuaId(STEWARD_WUA_ID);
+    givenTemplate(GovukNotifyTemplate.APPLICATION_FIR_RESPONDED_V1, FIR_RESPONDED_TEMPLATE_ID);
+    givenRecipients(
+        List.of(CASE_MANAGER_WUA_ID, STEWARD_WUA_ID),
+        ApplicationSubmissionEmailService.FIR_RESPONDED_LOOKUP_PURPOSE,
+        List.of(CASE_MANAGER, STEWARD)
+    );
+
+    service.sendFurtherInformationRespondedEmails(detail);
+
+    verify(emailService).sendEmail(
+        any(MergedTemplate.class),
+        argThat(recipient -> "jane.doe@test.com".equals(recipient.getEmailAddress())),
+        any(DomainReference.class)
+    );
+    verify(emailService).sendEmail(
+        any(MergedTemplate.class),
+        argThat(recipient -> "sam.steward@test.com".equals(recipient.getEmailAddress())),
+        any(DomainReference.class)
+    );
+  }
   @Test
   void sendNewApplicationSubmittedEmails_whenLicenceTypeHasNoCaseManagerRole_sendsNothing() {
     service.sendNewApplicationSubmittedEmails(scheduleDetail(LicenceType.GAS_STORAGE));

@@ -251,6 +251,20 @@ class ApplicationFileServiceTest {
   }
 
   @Test
+  void saveDocuments_withUser_whenUnlinkedFileUploadedByAnotherUser_thenThrowsNotFound() {
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+    var unlinkedFile = ApplicationFileTestUtil.createUploadFile();
+    unlinkedFile.setUploadedBy(String.valueOf(user.wuaId() + 1));
+    var forms = List.of(FileUploadLibraryUtils.asForm(unlinkedFile));
+    when(fileService.findAll(List.of(unlinkedFile.getId()))).thenReturn(List.of(unlinkedFile));
+
+    assertThatThrownBy(() -> applicationFileService.saveDocuments(applicationFileUsage, forms, user))
+        .isInstanceOf(ResponseStatusException.class);
+
+    verify(fileService, never()).updateUsageAndDescription(any(), any(), any());
+  }
+
+  @Test
   void fileBelongsToUser() {
     var user = ServiceUserDetailTestUtil.newBuilder().build();
     var uploadedFile = new UploadedFile();

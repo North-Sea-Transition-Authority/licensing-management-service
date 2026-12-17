@@ -244,7 +244,8 @@ class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractCon
         SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newStringKeyValue("Status", "Open")),
         SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newStringKeyValue("Status", "Responded"))
     );
-    when(furtherInformationRequestSummaryService.getSummaryCardsLatestFirst(applicationDetail.getApplication().getId(), false))
+    when(furtherInformationRequestSummaryService.getSummaryCardsLatestFirst(
+        applicationDetail, ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, regulatorUser, true))
         .thenReturn(firCards);
 
     mockMvc.perform(

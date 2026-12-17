@@ -51,6 +51,7 @@ import uk.co.nstauthority.licensingmanagementservice.hibernate.HibernateQueryCou
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationAccessService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandlerRegistry;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.action.LicenceContinuationActionService;
@@ -162,6 +163,9 @@ public abstract class AbstractControllerTest {
 
   @MockitoBean
   protected ApplicationAccessService applicationAccessService;
+
+  @MockitoBean
+  protected FurtherInformationRequestService furtherInformationRequestService;
 
   @MockitoBean
   protected IndustryRoleService industryRoleService;

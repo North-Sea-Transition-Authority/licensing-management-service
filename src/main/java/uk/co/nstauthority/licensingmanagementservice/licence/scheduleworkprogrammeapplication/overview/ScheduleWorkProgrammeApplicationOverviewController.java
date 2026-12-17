@@ -99,7 +99,9 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
   ) {
     var isRegulator = regulatorRoleService.isRegulator(serviceUserDetail);
     var overviewTabs = overviewTabService.getOverviewTabs(
-        applicationDetail.getApplication().getId(),
+        applicationDetail,
+        ApplicationType.SCHEDULE_AMENDMENT_APPLICATION,
+        serviceUserDetail,
         isRegulator,
         List.of(OverviewTab.OVERVIEW)
     );

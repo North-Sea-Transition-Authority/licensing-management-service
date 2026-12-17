@@ -13,6 +13,7 @@ import java.time.Month;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,13 +22,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationRequestedPayload;
+import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.UpdateRequestType;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @ExtendWith(MockitoExtension.class)
 class FurtherInformationRequestServiceTest {
@@ -44,6 +50,12 @@ class FurtherInformationRequestServiceTest {
 
   @Mock
   private RequestUpdateEmailService requestUpdateEmailService;
+
+  @Mock
+  private ApplicationFileService applicationFileService;
+
+  @Mock
+  private ApplicationSubmissionEmailService applicationSubmissionEmailService;
 
   @Spy
   private Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -104,5 +116,78 @@ class FurtherInformationRequestServiceTest {
 
     assertThat(result).isEmpty();
     verifyNoInteractions(repository);
+  }
+
+  @Test
+  void saveResponse_marksRequestRespondedSavesItLinksDocumentsAndSendsEmails() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder().withId(UUID.randomUUID()).build();
+    var request = new FurtherInformationRequest();
+    request.setId(UUID.randomUUID());
+    request.setStatus(FurtherInformationRequestStatus.OPEN);
+    request.setDeadlineDate(DEADLINE);
+    request.setRequestReason(REASON);
+    var user = ServiceUserDetailTestUtil.newBuilder().withWuaId(42L).build();
+    var form = new FurtherInformationResponseForm();
+    form.setResponseText("Here is the detail");
+
+    service.saveResponse(applicationDetail, request, form, user);
+
+    var expected = new FurtherInformationRequest();
+    expected.setId(request.getId());
+    expected.setStatus(FurtherInformationRequestStatus.RESPONDED);
+    expected.setDeadlineDate(DEADLINE);
+    expected.setRequestReason(REASON);
+    expected.setResponse("Here is the detail");
+    expected.setResponseDate(LocalDate.of(2024, Month.MARCH, 1));
+    expected.setResponseWuaId(42L);
+    var captor = ArgumentCaptor.forClass(FurtherInformationRequest.class);
+    verify(repository).save(captor.capture());
+    assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expected);
+    verify(applicationFileService).saveDocuments(
+        FurtherInformationResponseFileUsage.fromRequestId(request.getId()),
+        form.getDocuments(),
+        user
+    );
+    verify(applicationSubmissionEmailService).sendFurtherInformationRespondedEmails(applicationDetail);
+  }
+
+  @Test
+  void getRequestDetailsSummaryCard_showsDeadlineAndReasonOnly() {
+    var request = new FurtherInformationRequest();
+    request.setDeadlineDate(DEADLINE);
+    request.setRequestReason(REASON);
+
+    var result = service.getRequestDetailsSummaryCard(request);
+
+    var expected = SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newBuilder()
+        .addStringValue("Response deadline", "1 April 2024")
+        .addStringValue("Reason for request", REASON)
+        .build());
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void findRequestOnApplication_whenRequestBelongsToApplication_thenReturnsIt() {
+    var applicationId = UUID.randomUUID();
+    var request = new FurtherInformationRequest();
+    request.setId(UUID.randomUUID());
+    request.setApplicationId(applicationId);
+    when(repository.findById(request.getId())).thenReturn(Optional.of(request));
+
+    var result = service.findRequestOnApplication(request.getId(), applicationId);
+
+    assertThat(result).contains(request);
+  }
+
+  @Test
+  void findRequestOnApplication_whenRequestBelongsToAnotherApplication_thenEmpty() {
+    var request = new FurtherInformationRequest();
+    request.setId(UUID.randomUUID());
+    request.setApplicationId(UUID.randomUUID());
+    when(repository.findById(request.getId())).thenReturn(Optional.of(request));
+
+    var result = service.findRequestOnApplication(request.getId(), UUID.randomUUID());
+
+    assertThat(result).isEmpty();
   }
 }

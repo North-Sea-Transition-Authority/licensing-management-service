@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.Team;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
@@ -17,6 +18,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 public class ApplicationAccessService {
 
   private final TeamQueryService teamQueryService;
+  private final LicenceResponsibleOrganisationService licenceResponsibleOrganisationService;
 
   private static final Set<Role> ALLOWED_DRAFTER_ROLES = Set.of(
       Role.EXTERNAL_APPLICATION_EDITOR,
@@ -33,8 +35,12 @@ public class ApplicationAccessService {
       .concat(ALLOWED_DRAFTER_ROLES.stream(), ALLOWED_VIEWER_ROLES.stream())
       .collect(Collectors.toUnmodifiableSet());
 
-  public ApplicationAccessService(TeamQueryService teamQueryService) {
+  public ApplicationAccessService(
+      TeamQueryService teamQueryService,
+      LicenceResponsibleOrganisationService licenceResponsibleOrganisationService
+  ) {
     this.teamQueryService = teamQueryService;
+    this.licenceResponsibleOrganisationService = licenceResponsibleOrganisationService;
   }
 
   public boolean userHasAccessToApplication(
@@ -69,6 +75,14 @@ public class ApplicationAccessService {
     }
 
     return hasIndustryAccess(applicationDetail, orgUnitIdToGroupId, teamRoles, industryRoles);
+  }
+
+  public boolean userHasIndustryEditAccessToApplication(ApplicationDetail applicationDetail, Long wuaId) {
+    return userHasIndustryEditAccessToApplication(
+        applicationDetail,
+        licenceResponsibleOrganisationService.getOrgUnitToGroupIdMap(applicationDetail.getLicence()),
+        teamQueryService.getTeamRolesForUser(wuaId)
+    );
   }
 
   public boolean userHasIndustryEditAccessToApplication(

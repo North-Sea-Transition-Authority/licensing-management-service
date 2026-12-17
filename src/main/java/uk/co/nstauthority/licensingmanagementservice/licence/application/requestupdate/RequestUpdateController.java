@@ -71,8 +71,13 @@ public class RequestUpdateController {
 
     requestUpdateService.requestUpdate(handler, applicationDetail, form, user);
 
+    var bannerSubject = form.getRequestType() == UpdateRequestType.FURTHER_INFORMATION_REQUEST
+        ? "FIR"
+        : "Update";
+
     NotificationBanner.newSuccessBanner()
-        .withHeadingContent("Update requested on %s".formatted(
+        .withHeadingContent("%s requested on %s".formatted(
+            bannerSubject,
             applicationDetail.getApplication().getApplicationReference()))
         .applyTo(redirectAttributes);
 

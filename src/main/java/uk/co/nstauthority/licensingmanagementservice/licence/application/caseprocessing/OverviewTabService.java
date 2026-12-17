@@ -2,8 +2,10 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application.casepr
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.stereotype.Service;
+import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestSummaryService;
 
 @Service
@@ -15,9 +17,15 @@ public class OverviewTabService {
     this.furtherInformationRequestSummaryService = furtherInformationRequestSummaryService;
   }
 
-  public OverviewTabs getOverviewTabs(UUID applicationId, boolean isRegulator, List<OverviewTab> applicationTabs) {
+  public OverviewTabs getOverviewTabs(
+      ApplicationDetail applicationDetail,
+      ApplicationType applicationType,
+      ServiceUserDetail user,
+      boolean isRegulator,
+      List<OverviewTab> applicationTabs
+  ) {
     var furtherInformationRequestCards = furtherInformationRequestSummaryService
-        .getSummaryCardsLatestFirst(applicationId, !isRegulator);
+        .getSummaryCardsLatestFirst(applicationDetail, applicationType, user, isRegulator);
 
     var availableTabs = new ArrayList<>(applicationTabs);
     if (!furtherInformationRequestCards.isEmpty()) {

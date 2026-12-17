@@ -237,7 +237,8 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
         SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newStringKeyValue("Status", "Open")),
         SummaryCard.simpleSummaryCardWithHeading("Further information request", SummaryDataView.newStringKeyValue("Status", "Responded"))
     );
-    when(furtherInformationRequestSummaryService.getSummaryCardsLatestFirst(applicationDetail.getApplication().getId(), false))
+    when(furtherInformationRequestSummaryService.getSummaryCardsLatestFirst(
+        applicationDetail, ApplicationType.CONTINUATION_APPLICATION, regulatorUser, true))
         .thenReturn(firCards);
 
     mockMvc.perform(

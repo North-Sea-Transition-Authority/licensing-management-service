@@ -20,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.Team;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
@@ -33,6 +34,9 @@ class ApplicationAccessServiceTest {
 
   @Mock
   private TeamQueryService teamQueryService;
+
+  @Mock
+  private LicenceResponsibleOrganisationService licenceResponsibleOrganisationService;
 
   @InjectMocks
   private ApplicationAccessService applicationAccessService;
@@ -247,6 +251,31 @@ class ApplicationAccessServiceTest {
     )).isTrue();
   }
 
+
+  @Test
+  void userHasIndustryEditAccessToApplicationForUser_whenUserIsInLicenseeOrgGroup_returnsTrue() {
+    var orgTeam = buildTeam(TeamType.ORGANISATION);
+    orgTeam.setScopeId(String.valueOf(ORG_GROUP_ID));
+    orgTeam.setScopeType(ScopeType.ORGANISATION_GROUP.name());
+    var role = buildTeamRole(Role.APPLICATION_SUBMITTER, orgTeam);
+    var applicationDetail = mockApplicationDetail(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, null, Instant.now());
+    when(licenceResponsibleOrganisationService.getOrgUnitToGroupIdMap(applicationDetail.getLicence()))
+        .thenReturn(Map.of(ORG_UNIT_ID, ORG_GROUP_ID));
+    when(teamQueryService.getTeamRolesForUser(USER_1_WUA_ID)).thenReturn(Set.of(role));
+
+    assertThat(applicationAccessService.userHasIndustryEditAccessToApplication(applicationDetail, USER_1_WUA_ID)).isTrue();
+  }
+
+  @Test
+  void userHasIndustryEditAccessToApplicationForUser_whenUserIsRegulatorOnly_returnsFalse() {
+    var role = buildTeamRole(Role.STEWARD_OFFSHORE, buildTeam(TeamType.LICENCE_MANAGEMENT));
+    var applicationDetail = mockApplicationDetail(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, null, Instant.now());
+    when(licenceResponsibleOrganisationService.getOrgUnitToGroupIdMap(applicationDetail.getLicence()))
+        .thenReturn(Map.of(ORG_UNIT_ID, ORG_GROUP_ID));
+    when(teamQueryService.getTeamRolesForUser(USER_1_WUA_ID)).thenReturn(Set.of(role));
+
+    assertThat(applicationAccessService.userHasIndustryEditAccessToApplication(applicationDetail, USER_1_WUA_ID)).isFalse();
+  }
   @Test
   void userHasIndustryViewAccessToApplication_whenExternalViewerOnThisApplication_returnsTrue() {
     var role = buildTeamRole(Role.EXTERNAL_APPLICATION_VIEWER, buildExternalTeam(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION));

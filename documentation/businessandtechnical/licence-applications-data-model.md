@@ -960,8 +960,8 @@ removed after it was answered (§5.7). So a null here alongside no
 
 | Stored value | Meaning |
 |---|---|
-| `OPEN` | The request has been made and no response is recorded. The only value the service currently writes (§11.1.2). |
-| `RESPONDED` | A response has been recorded. Defined but not yet written. |
+| `OPEN` | The request has been made and no response is recorded. Written when the request is made (§11.1.2). |
+| `RESPONDED` | A response has been recorded. Written when industry submits a response (§11.1.2). |
 
 ### 8.6 Duration change type — **not stored**
 
@@ -1055,8 +1055,9 @@ LMS. The mapping is:
 | Continuation — issued letter | **application** id | `APPLICATION-CONTINUATION-LETTER` |
 | Either type — files attached to a case note | **case event** id (`case_events.id`) | `CASE-NOTE-DOCUMENT` |
 | Licence assignment — supporting documents | application **detail** id | `LICENCE-ASSIGNMENT-APPLICATION-SUPPORTING-DOCUMENT` |
+| Further information request — response documents | **further information request** id (`further_information_requests.id`) | `FURTHER-INFORMATION-RESPONSE-DOCUMENT` (`document_type` `further-information-response-document`) |
 
-These eight are the only usage types LMS writes. Historic rows may still carry a usage type no
+These nine are the only usage types LMS writes. Historic rows may still carry a usage type no
 longer in the list.
 
 A final decision support paper that a correction has replaced keeps its usage id and usage type
@@ -1201,8 +1202,11 @@ beyond the notification service's own records.
   the row is created, and never null. Rows that existed before the column was added were given
   the time the migration ran (`now()`), so for those it is not the true request time. The
   audit table's copy is nullable.
-- `response`, `response_date` and `response_wua_id` are null on creation. Nothing yet writes
-  them or moves `status` on to `RESPONDED`, so every row currently written is `OPEN`.
+- `response`, `response_date` and `response_wua_id` are null on creation. When a user with
+  industry edit access submits a response, they are set from the form text, the application clock's
+  date and the submitting user's wua id, and `status` moves from `OPEN` to `RESPONDED`. Any attached
+  documents are linked to the request (§10) and the responsible organisation's recipients are
+  emailed. Only an `OPEN` request can be responded to.
 - While an application has a row with status `OPEN`, the request action is withheld from every
   user, so neither an update nor a further information request can be started on it. This is
   enforced in application code, not by a database constraint: there is no uniqueness rule, and

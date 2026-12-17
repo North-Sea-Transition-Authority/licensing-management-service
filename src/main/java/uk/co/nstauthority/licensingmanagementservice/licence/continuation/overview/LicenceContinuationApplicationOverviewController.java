@@ -118,7 +118,9 @@ public class LicenceContinuationApplicationOverviewController {
   ) {
     var isRegulator = regulatorRoleService.isRegulator(serviceUserDetail);
     var overviewTabs = overviewTabService.getOverviewTabs(
-        applicationDetail.getApplication().getId(),
+        applicationDetail,
+        ApplicationType.CONTINUATION_APPLICATION,
+        serviceUserDetail,
         isRegulator,
         List.of(OverviewTab.OVERVIEW, OverviewTab.LETTER)
     );

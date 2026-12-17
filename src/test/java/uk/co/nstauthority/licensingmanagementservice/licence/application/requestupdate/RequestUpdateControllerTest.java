@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +22,8 @@ import static uk.co.nstauthority.licensingmanagementservice.licence.application.
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.validation.Errors;
@@ -29,6 +32,8 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.ApplicationActionEndPoint;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanAccessApplication;
+import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBanner;
+import uk.co.nstauthority.licensingmanagementservice.fds.notificationbanner.NotificationBannerType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
@@ -133,6 +138,30 @@ class RequestUpdateControllerTest extends AbstractControllerTest {
         .andExpect(redirectedUrl(OVERVIEW_URL));
 
     verify(requestUpdateService).requestUpdate(eq(handler), eq(applicationDetail), any(RequestUpdateForm.class), eq(USER));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "APPLICATION_UPDATE, Update requested on LC/1",
+      "FURTHER_INFORMATION_REQUEST, FIR requested on LC/1"
+  })
+  void save_whenFormValid_thenSuccessBannerReflectsRequestType(UpdateRequestType requestType, String expectedHeading)
+      throws Exception {
+    givenUserPassesAccessChecks();
+    when(requestUpdateFormValidator.isValid(any(RequestUpdateForm.class), any(Errors.class))).thenReturn(true);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(RequestUpdateController.class)
+                .save(APPLICATION_TYPE, applicationDetail.getId(), null, null, null, null)))
+                .param("requestType", requestType.name())
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().is3xxRedirection())
+        .andExpect(flash().attribute(
+            "notificationBanner",
+            new NotificationBanner("Success", expectedHeading, null, NotificationBannerType.SUCCESS)
+        ));
   }
 
   @Test

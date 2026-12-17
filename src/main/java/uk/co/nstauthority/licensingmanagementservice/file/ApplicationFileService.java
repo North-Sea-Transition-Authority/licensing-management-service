@@ -32,6 +32,25 @@ public class ApplicationFileService {
     this.fileService = fileService;
   }
 
+  /**
+   * Links the submitted files to the usage, rejecting any unlinked file that was not uploaded by the given user.
+   */
+  @Transactional
+  public void saveDocuments(
+      ApplicationFileUsage applicationFileUsage,
+      Collection<UploadedFileForm> uploadedFileForms,
+      ServiceUserDetail userDetail
+  ) {
+    var fileIds = uploadedFileForms.stream().map(UploadedFileForm::getFileId).toList();
+    fileService.findAll(fileIds).forEach(uploadedFile -> {
+      if (!doesFileHaveUsage(uploadedFile) && !fileBelongsToUser(uploadedFile, userDetail)) {
+        LOGGER.warn("User {} attempted to link a file they did not upload", userDetail.wuaId());
+        throw getFileNotFoundException(uploadedFile.getId(), applicationFileUsage);
+      }
+    });
+    saveDocuments(applicationFileUsage, uploadedFileForms);
+  }
+
   @Transactional
   public void saveDocuments(ApplicationFileUsage applicationFileUsage, Collection<UploadedFileForm> uploadedFileForms) {
     var fileIds = uploadedFileForms.stream().map(UploadedFileForm::getFileId).toList();

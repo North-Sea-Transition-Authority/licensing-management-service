@@ -12,10 +12,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
@@ -39,6 +43,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRoleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
+@ExtendWith(MockitoExtension.class)
 class ApplicationWorkAreaServiceTest {
 
   private static final Long USER_WUA_ID = 1L;
@@ -49,13 +54,21 @@ class ApplicationWorkAreaServiceTest {
   private static final LocalDate UPDATE_DEADLINE = LocalDate.of(2026, Month.DECEMBER, 1);
   private static final LocalDate REQUEST_DEADLINE = LocalDate.of(2026, Month.DECEMBER, 15);
 
-  private final FurtherInformationRequestService furtherInformationRequestService =
-      mock(FurtherInformationRequestService.class);
+  @Mock
+  private FurtherInformationRequestService furtherInformationRequestService;
 
-  private final ApplicationWorkAreaService applicationWorkAreaService = new ApplicationWorkAreaService(
-      new RegulatorRoleService(mock(TeamQueryService.class)),
-      furtherInformationRequestService
-  );
+  @Mock
+  private TeamQueryService teamQueryService;
+
+  private ApplicationWorkAreaService applicationWorkAreaService;
+
+  @BeforeEach
+  void setUp() {
+    applicationWorkAreaService = new ApplicationWorkAreaService(
+        new RegulatorRoleService(teamQueryService),
+        furtherInformationRequestService
+    );
+  }
 
   @Test
   void getOpenFurtherInformationRequests_queriesOnceForAllApplications() {
@@ -266,23 +279,30 @@ class ApplicationWorkAreaServiceTest {
 
   @ParameterizedTest
   @CsvSource({
-      "CONTINUATION_REVIEWER_OFFSHORE, SUBMITTED, true",
-      "CONTINUATION_REVIEWER_ONSHORE, SUBMITTED, true",
-      "CONTINUATION_REVIEWER_OFFSHORE, ISSUE_DECISION, false",
-      "CONTINUATION_REVIEWER_OFFSHORE, DRAFT, false",
-      "CONTINUATION_ISSUER, ISSUE_DECISION, true",
-      "CONTINUATION_ISSUER, SUBMITTED, false",
-      "CONTINUATION_ISSUER, COMPLETE, false",
-      "DECISION_ISSUER_OFFSHORE, ISSUE_DECISION, false",
-      "DECISION_ISSUER_OFFSHORE, SUBMITTED, false",
-      "CASE_MANAGER_OFFSHORE, SUBMITTED, false"
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, SUBMITTED, true",
+      "LANDWARD_PRODUCTION, CONTINUATION_REVIEWER_ONSHORE, SUBMITTED, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_ONSHORE, SUBMITTED, false",
+      "LANDWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, SUBMITTED, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, ISSUE_DECISION, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, DRAFT, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, ISSUE_DECISION, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, SUBMITTED, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, COMPLETE, false",
+      "SEAWARD_PRODUCTION, DECISION_ISSUER_OFFSHORE, ISSUE_DECISION, false",
+      "SEAWARD_PRODUCTION, DECISION_ISSUER_OFFSHORE, SUBMITTED, false",
+      "SEAWARD_PRODUCTION, CASE_MANAGER_OFFSHORE, SUBMITTED, false"
   })
-  void isRegulatorMyWork_continuationApplication_returnsWhetherRoleAndStatusMatch(
+  void isRegulatorMyWork_continuationApplication_returnsWhetherRoleLicenceTypeAndStatusMatch(
+      LicenceType licenceType,
       Role role,
       ApplicationStatus status,
       boolean expected
   ) {
-    var applicationDetail = createContinuationApplicationDetail(status);
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withStatus(status)
+        .withSubmittedDatetime(status == ApplicationStatus.DRAFT ? null : Instant.now())
+        .withLicenceType(licenceType)
+        .build();
 
     var result = applicationWorkAreaService.isRegulatorMyWork(
         applicationDetail,
@@ -313,24 +333,31 @@ class ApplicationWorkAreaServiceTest {
 
   @ParameterizedTest
   @CsvSource({
-      "CONTINUATION_REVIEWER_OFFSHORE, SUBMITTED, true",
-      "CONTINUATION_REVIEWER_ONSHORE, ISSUE_DECISION, true",
-      "CONTINUATION_REVIEWER_OFFSHORE, COMPLETE, true",
-      "CONTINUATION_REVIEWER_OFFSHORE, WITHDRAWN, true",
-      "CONTINUATION_REVIEWER_OFFSHORE, DRAFT, false",
-      "CONTINUATION_ISSUER, SUBMITTED, false",
-      "CONTINUATION_ISSUER, ISSUE_DECISION, true",
-      "CONTINUATION_ISSUER, COMPLETE, true",
-      "CONTINUATION_ISSUER, DRAFT, false",
-      "DECISION_ISSUER_OFFSHORE, ISSUE_DECISION, false",
-      "CASE_MANAGER_OFFSHORE, SUBMITTED, false"
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, SUBMITTED, true",
+      "LANDWARD_PRODUCTION, CONTINUATION_REVIEWER_ONSHORE, ISSUE_DECISION, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_ONSHORE, SUBMITTED, false",
+      "LANDWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, ISSUE_DECISION, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, COMPLETE, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, WITHDRAWN, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE, DRAFT, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, SUBMITTED, false",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, ISSUE_DECISION, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, COMPLETE, true",
+      "SEAWARD_PRODUCTION, CONTINUATION_ISSUER, DRAFT, false",
+      "SEAWARD_PRODUCTION, DECISION_ISSUER_OFFSHORE, ISSUE_DECISION, false",
+      "SEAWARD_PRODUCTION, CASE_MANAGER_OFFSHORE, SUBMITTED, false"
   })
-  void isRegulatorAllWork_continuationApplication_returnsWhetherRoleAndStatusMatch(
+  void isRegulatorAllWork_continuationApplication_returnsWhetherRoleLicenceTypeAndStatusMatch(
+      LicenceType licenceType,
       Role role,
       ApplicationStatus status,
       boolean expected
   ) {
-    var applicationDetail = createContinuationApplicationDetail(status);
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withStatus(status)
+        .withSubmittedDatetime(status == ApplicationStatus.DRAFT ? null : Instant.now())
+        .withLicenceType(licenceType)
+        .build();
 
     var result = applicationWorkAreaService.isRegulatorAllWork(
         applicationDetail,

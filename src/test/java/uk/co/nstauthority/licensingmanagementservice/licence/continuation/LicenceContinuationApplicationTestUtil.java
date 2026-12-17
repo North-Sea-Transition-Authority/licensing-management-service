@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.continuation;
 import java.time.Instant;
 import java.util.UUID;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceSchedule;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
@@ -24,6 +25,7 @@ public class LicenceContinuationApplicationTestUtil {
     private Long createdByWuaId;
     private Long submittedByWuaId;
     private String applicationReference;
+    private LicenceType licenceType = LicenceType.SEAWARD_PRODUCTION;
 
     private Builder() {}
 
@@ -67,6 +69,11 @@ public class LicenceContinuationApplicationTestUtil {
       return this;
     }
 
+    public Builder withLicenceType(LicenceType licenceType) {
+      this.licenceType = licenceType;
+      return this;
+    }
+
     public LicenceContinuationApplicationDetail build() {
       var licenceContinuationApplicationDetail = new LicenceContinuationApplicationDetail();
       licenceContinuationApplicationDetail.setId(id);
@@ -81,6 +88,7 @@ public class LicenceContinuationApplicationTestUtil {
         app.setId(UUID.randomUUID());
         app.setApplicationReference(applicationReference);
         var defaultLicence = new Licence();
+        defaultLicence.setType(licenceType);
         var defaultSchedule = new LicenceSchedule();
         defaultSchedule.setLicence(defaultLicence);
         app.setLicenceSchedule(defaultSchedule);

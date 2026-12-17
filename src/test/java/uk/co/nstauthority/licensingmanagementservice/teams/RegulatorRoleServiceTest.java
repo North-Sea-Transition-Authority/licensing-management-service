@@ -154,6 +154,20 @@ class RegulatorRoleServiceTest {
   }
 
   @Test
+  void isContinuationReviewerFor_whenUserHasReviewerRoleForLicenceType_returnsTrue() {
+    var teamRole = TeamRoleTestUtil.newBuilder().withRole(Role.CONTINUATION_REVIEWER_ONSHORE).build();
+
+    assertThat(regulatorRoleService.isContinuationReviewerFor(Set.of(teamRole), LicenceType.LANDWARD_PRODUCTION)).isTrue();
+  }
+
+  @Test
+  void isContinuationReviewerFor_whenUserHasReviewerRoleForDifferentLicenceType_returnsFalse() {
+    var teamRole = TeamRoleTestUtil.newBuilder().withRole(Role.CONTINUATION_REVIEWER_ONSHORE).build();
+
+    assertThat(regulatorRoleService.isContinuationReviewerFor(Set.of(teamRole), LicenceType.SEAWARD_PRODUCTION)).isFalse();
+  }
+
+  @Test
   void isStewardFor_whenUserHasStewardRoleForLicenceType_returnsTrue() {
     var teamRole = TeamRoleTestUtil.newBuilder().withRole(Role.STEWARD_OFFSHORE).build();
 

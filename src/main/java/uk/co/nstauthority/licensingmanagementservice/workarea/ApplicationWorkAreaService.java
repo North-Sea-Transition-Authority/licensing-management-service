@@ -237,8 +237,12 @@ public class ApplicationWorkAreaService {
       Set<TeamRole> userTeamRoles
   ) {
     var status = applicationDetail.getStatus();
+    var isReviewerForLicenceType = regulatorRoleService.isContinuationReviewerFor(
+        userTeamRoles,
+        applicationDetail.getLicence().getType()
+    );
 
-    return (regulatorRoleService.isContinuationReviewer(userTeamRoles) && status == ApplicationStatus.SUBMITTED)
+    return (isReviewerForLicenceType && status == ApplicationStatus.SUBMITTED)
         || (regulatorRoleService.isContinuationIssuer(userTeamRoles) && status == ApplicationStatus.ISSUE_DECISION);
   }
 
@@ -247,8 +251,12 @@ public class ApplicationWorkAreaService {
       Set<TeamRole> userTeamRoles
   ) {
     var status = applicationDetail.getStatus();
+    var isReviewerForLicenceType = regulatorRoleService.isContinuationReviewerFor(
+        userTeamRoles,
+        applicationDetail.getLicence().getType()
+    );
 
-    return (regulatorRoleService.isContinuationReviewer(userTeamRoles) && applicationDetail.hasBeenSubmitted())
+    return (isReviewerForLicenceType && applicationDetail.hasBeenSubmitted())
         || (regulatorRoleService.isContinuationIssuer(userTeamRoles)
         && (status == ApplicationStatus.ISSUE_DECISION || status == ApplicationStatus.COMPLETE));
   }

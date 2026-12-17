@@ -9,6 +9,7 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import org.apache.commons.collections4.CollectionUtils;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
@@ -24,7 +25,7 @@ public class LicenceContinuationActionBuilder {
   static class Builder implements SetRolesForAnAction, SetStatusForAnAction, RegisterAnAction {
     public final Map<ApplicationStatus, Set<LicenceContinuationActionItem>> statusMap =
         new EnumMap<>(ApplicationStatus.class);
-    public final Map<LicenceContinuationActionItem, Set<Role>> roleMap =
+    public final Map<LicenceContinuationActionItem, Function<LicenceContinuationApplicationDetail, Set<Role>>> roleMap =
         new EnumMap<>(LicenceContinuationActionItem.class);
     private final Deque<LicenceContinuationActionItem> actionItems = new LinkedList<>();
     public final Set<LicenceContinuationActionItem> draftUpdateOpenActions =
@@ -47,7 +48,12 @@ public class LicenceContinuationActionBuilder {
 
     @Override
     public SetStatusForAnAction requiresAnyRoleFrom(Set<Role> roles) {
-      roleMap.put(actionItems.peek(), roles);
+      return requiresAnyRoleFrom(detail -> roles);
+    }
+
+    @Override
+    public SetStatusForAnAction requiresAnyRoleFrom(Function<LicenceContinuationApplicationDetail, Set<Role>> roleResolver) {
+      roleMap.put(actionItems.peek(), roleResolver);
       return this;
     }
 
@@ -116,6 +122,8 @@ public class LicenceContinuationActionBuilder {
 
   interface SetRolesForAnAction {
     SetStatusForAnAction requiresAnyRoleFrom(Set<Role> roles);
+
+    SetStatusForAnAction requiresAnyRoleFrom(Function<LicenceContinuationApplicationDetail, Set<Role>> roleResolver);
   }
 
   interface SetStatusForAnAction {

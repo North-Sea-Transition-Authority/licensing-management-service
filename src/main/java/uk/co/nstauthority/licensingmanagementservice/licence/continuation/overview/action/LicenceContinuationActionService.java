@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -16,6 +17,7 @@ import org.springframework.util.function.SingletonSupplier;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ContinuationReviewerRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailRepository;
@@ -23,6 +25,7 @@ import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
+import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
 
 @Service
 public class LicenceContinuationActionService {
@@ -33,7 +36,8 @@ public class LicenceContinuationActionService {
       )
       .flatMap(Set::stream)
       .collect(Collectors.toUnmodifiableSet());
-  private static final Map<LicenceContinuationActionItem, Set<Role>> ACTIONS_TO_ROLES
+  private static final Map<LicenceContinuationActionItem,
+      Function<LicenceContinuationApplicationDetail, Set<Role>>> ACTIONS_TO_ROLES
       = new EnumMap<>(LicenceContinuationActionItem.class);
   private static final Map<ApplicationStatus,
       Set<LicenceContinuationActionItem>> STATUS_TO_ACTIONS
@@ -58,16 +62,16 @@ public class LicenceContinuationActionService {
 
     var registeredActions = LicenceContinuationActionBuilder.newBuilder()
         .registerAction(LicenceContinuationActionItem.CONFIRM_CONTINUATION)
-          .requiresAnyRoleFrom(RegulatorRoleService.CONTINUATION_REVIEWER_ROLES)
+          .requiresAnyRoleFrom(LicenceContinuationActionService::continuationReviewerRoles)
           .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
           .isPrimaryButton(true)
           .allowWhenDraftUpdateOpen(false)
         .registerAction(LicenceContinuationActionItem.WITHDRAW_CONTINUATION)
-          .requiresAnyRoleFrom(RegulatorRoleService.CONTINUATION_REVIEWER_ROLES)
+          .requiresAnyRoleFrom(LicenceContinuationActionService::continuationReviewerRoles)
           .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
           .allowWhenDraftUpdateOpen(true)
         .registerAction(LicenceContinuationActionItem.REQUEST_UPDATE)
-          .requiresAnyRoleFrom(RegulatorRoleService.CONTINUATION_REVIEWER_ROLES)
+          .requiresAnyRoleFrom(LicenceContinuationActionService::continuationReviewerRoles)
           .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
           .allowWhenDraftUpdateOpen(false)
         .registerAction(LicenceContinuationActionItem.ADD_CASE_NOTE)
@@ -119,11 +123,15 @@ public class LicenceContinuationActionService {
 
     return EnumSet.allOf(LicenceContinuationActionItem.class).stream()
         .filter(STATUS_TO_ACTIONS.getOrDefault(applicationDetail.getStatus(), Set.of())::contains)
-        .filter(action -> CollectionUtils.containsAny(ACTIONS_TO_ROLES.get(action), userRoles))
+        .filter(action -> CollectionUtils.containsAny(ACTIONS_TO_ROLES.get(action).apply(applicationDetail), userRoles))
         .filter(action -> ACTIONS_ALLOWED_WHEN_DRAFT_UPDATE_OPEN.contains(action) || !hasLaterVersion.get())
         .filter(action -> action != LicenceContinuationActionItem.REQUEST_UPDATE
             || !hasOpenFurtherInformationRequest.get())
         .collect(Collectors.toCollection(() -> EnumSet.noneOf(LicenceContinuationActionItem.class)));
+  }
+
+  private static Set<Role> continuationReviewerRoles(LicenceContinuationApplicationDetail applicationDetail) {
+    return StreamUtil.toSet(ContinuationReviewerRoles.getRequiredRoleForLicenceType(applicationDetail.getLicence().getType()));
   }
 
   private boolean hasLaterVersion(LicenceContinuationApplicationDetail applicationDetail) {

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.components.actions.ActionItemView;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailRepository;
@@ -117,6 +119,55 @@ class LicenceContinuationActionServiceTest {
             LicenceContinuationActionItem.CONFIRM_CONTINUATION.toActionItemView(applicationDetail),
             LicenceContinuationActionItem.WITHDRAW_CONTINUATION.toActionItemView(applicationDetail)
         );
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE",
+      "LANDWARD_PRODUCTION, CONTINUATION_REVIEWER_ONSHORE"
+  })
+  void getAvailableUserActionItems_whenReviewerForLicenceType_thenReviewerActionsAvailable(
+      LicenceType licenceType,
+      Role reviewerRole
+  ) {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(licenceType)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(reviewerRole)));
+
+    var result = licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail);
+
+    assertThat(result).containsExactlyInAnyOrder(
+        LicenceContinuationActionItem.CONFIRM_CONTINUATION.toActionItemView(applicationDetail, true),
+        LicenceContinuationActionItem.WITHDRAW_CONTINUATION.toActionItemView(applicationDetail, false),
+        LicenceContinuationActionItem.REQUEST_UPDATE.toActionItemView(applicationDetail, false),
+        LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail, false)
+    );
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "SEAWARD_PRODUCTION, CONTINUATION_REVIEWER_ONSHORE",
+      "LANDWARD_PRODUCTION, CONTINUATION_REVIEWER_OFFSHORE"
+  })
+  void getAvailableUserActionItems_whenReviewerForOtherLicenceType_thenOnlyAddCaseNoteAvailable(
+      LicenceType licenceType,
+      Role reviewerRole
+  ) {
+    var applicationDetail = LicenceContinuationApplicationTestUtil.builder()
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(licenceType)
+        .build();
+
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(reviewerRole)));
+
+    var result = licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail);
+
+    assertThat(result).containsExactly(
+        LicenceContinuationActionItem.ADD_CASE_NOTE.toActionItemView(applicationDetail, false)
+    );
   }
 
   @Test

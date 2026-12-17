@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CaseManagerRoles;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ContinuationReviewerRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.StewardRoles;
 
 @Service
@@ -61,6 +62,10 @@ public class RegulatorRoleService {
 
   public boolean isCaseManagerFor(Set<TeamRole> teamRoles, LicenceType licenceType) {
     return hasRoleFor(teamRoles, CaseManagerRoles.getRequiredRoleForLicenceType(licenceType));
+  }
+
+  public boolean isContinuationReviewerFor(Set<TeamRole> teamRoles, LicenceType licenceType) {
+    return hasRoleFor(teamRoles, ContinuationReviewerRoles.getRequiredRoleForLicenceType(licenceType));
   }
 
   public boolean isStewardFor(Set<TeamRole> teamRoles, LicenceType licenceType) {

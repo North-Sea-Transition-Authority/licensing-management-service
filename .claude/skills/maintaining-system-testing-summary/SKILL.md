@@ -30,7 +30,7 @@ tests from the code. It also keeps existing rows true when behaviour changes.
 
 A test tab is a list of **sections**, each a light-blue band with a title (column A) and a
 one-line purpose (column C), followed by its tests. Sections are usually licence types
-(Seaward Production, Landward Production, Carbon Storage) when behaviour differs between them,
+(Carbon Storage, Seaward Production, Landward Production) when behaviour differs between them,
 "All licence types" when it doesn't, and lifecycle stages (Application updates, Withdrawal)
 when a stage has enough tests of its own.
 
@@ -128,9 +128,23 @@ Wording:
 - If a test needs an account that isn't seeded, say `No test account is seeded for this role`.
   If `DataBootstrapper` seeds one that the Users tab lacks, add it there.
 
-Put new sections at the end of the tab and keep existing sections in their order. Moving tests
-between sections renumbers them: search the other tabs' comments for references to the old
-IDs (`dump` output, e.g. `Continuation Tests 03-003`) and fix them.
+Order:
+
+- A tester works down a section in one pass, so put its tests in the order they can be run on
+  the same data. Follow the feature's lifecycle (create, fill in, submit, review, decide,
+  complete) and check each test still has what it needs when its turn comes: an action that is
+  only offered at one status goes before the step that moves the application past it (steward
+  allocation and Updates and FIRs before the DSP upload; checks on who can respond before the
+  response is sent).
+- Within a step, put the checks that leave nothing behind before the one that changes
+  something: who can't, then validation, then the happy path.
+- A scenario that needs its own data (deleting a draft, cancelling, withdrawing during an
+  update) goes at the end of its section, where it doesn't break the main run.
+- Licence type sections go Carbon Storage, Seaward Production, Landward Production. Put other
+  new sections after them, at the end of the tab, and keep existing sections in their order.
+
+Reordering or moving tests renumbers them: search the other tabs' comments for references to
+the old IDs (`dump` output, e.g. `Continuation Tests 03-003`) and fix them.
 
 ## Step 4 — keep existing rows true
 
@@ -142,7 +156,8 @@ or turn `Not built yet` into a normal expectation).
 
 ## Step 5 — check and report
 
-Run `dump` again and read the tab you changed end to end. Then tell the user:
+Run `dump` again and read the tab you changed end to end, as a tester would run it: each test
+should be possible at the point it appears. Then tell the user:
 
 - which tab and sections you filled in or changed, with the number of tests;
 - every new `To confirm` / `Known defect` / `Not built yet` item, one line each, since those

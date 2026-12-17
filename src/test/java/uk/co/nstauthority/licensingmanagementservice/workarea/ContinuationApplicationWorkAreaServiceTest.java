@@ -171,7 +171,7 @@ class ContinuationApplicationWorkAreaServiceTest {
             tuple(
                 licenceContinuationApplicationDetail2.getId().toString(),
                 String.format("%s - %s", "LMS/CA/002", ApplicationType.CONTINUATION_APPLICATION.getDisplayName().toLowerCase()),
-                ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(licenceContinuationApplicationDetail2.getId(), null, null, null)),
+                ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(licenceContinuationApplicationDetail2.getId(), null, null, null, null)),
                 String.format("Submitted %s", DateFormatUtil.convertToDisplayTextWithTime(testInstant.plus(1, ChronoUnit.HOURS))),
                 List.of(summaryDataView2),
                 testInstant.plus(1, ChronoUnit.HOURS)
@@ -193,7 +193,7 @@ class ContinuationApplicationWorkAreaServiceTest {
     assertThat(workAreaItems)
         .extracting(SearchResultItem::linkHeadingUrl)
         .containsExactly(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-            .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, null)));
+            .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, null, null)));
   }
 
   @Test
@@ -230,7 +230,7 @@ class ContinuationApplicationWorkAreaServiceTest {
             tuple(
                 licenceContinuationApplicationDetail2.getId().toString(),
                 String.format("%s - %s", "LMS/CA/002", ApplicationType.CONTINUATION_APPLICATION.getDisplayName().toLowerCase()),
-                ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(licenceContinuationApplicationDetail2.getId(), null, null, null)),
+                ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(licenceContinuationApplicationDetail2.getId(), null, null, null, null)),
                 String.format("Submitted %s", DateFormatUtil.convertToDisplayTextWithTime(testInstant.plus(1, ChronoUnit.HOURS))),
                 List.of(summaryDataView),
                 testInstant.plus(1, ChronoUnit.HOURS)
@@ -531,7 +531,7 @@ class ContinuationApplicationWorkAreaServiceTest {
         .extracting(SearchResultItem::linkHeadingUrl)
         .containsExactly(
             ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(licenceContinuationApplicationDetail2.getId(), null, null, null))
+                .renderOverview(licenceContinuationApplicationDetail2.getId(), null, null, null, null))
         );
   }
 
@@ -738,7 +738,7 @@ class ContinuationApplicationWorkAreaServiceTest {
     assertThat(item.tagText()).isEqualTo("Further information requested");
     assertThat(item.hasNewLabel()).isFalse();
     assertThat(item.linkHeadingUrl()).isEqualTo(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-        .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)));
+        .renderOverview(licenceContinuationApplicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS, null)));
     var deadlineValues = item.dataItemRows().getFirst().keyValues().stream()
         .filter(keyValue -> keyValue.key().equals("Request deadline"))
         .map(SummaryKeyValue::summaryValueData)

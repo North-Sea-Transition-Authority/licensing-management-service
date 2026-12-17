@@ -186,7 +186,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
     assertThat(row.get(0).link()).isEqualTo(
         StringUtils.removeStart(
             ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, null)),
+                .renderOverview(applicationDetail.getId(), null, null, null, null)),
             "/"
         )
     );
@@ -247,7 +247,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
     assertThat(row.get(0).link()).isEqualTo(
         StringUtils.removeStart(
             ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, null)),
+                .renderOverview(applicationDetail.getId(), null, null, null, null)),
             "/"
         )
     );

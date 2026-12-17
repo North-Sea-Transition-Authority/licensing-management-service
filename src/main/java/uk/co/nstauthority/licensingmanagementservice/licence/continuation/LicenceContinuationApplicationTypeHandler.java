@@ -64,7 +64,7 @@ class LicenceContinuationApplicationTypeHandler implements ApplicationTypeHandle
   @Override
   public String getOverviewUrl(ApplicationDetail detail, @Nullable OverviewTab tab) {
     return ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-        .renderOverview(detail.getId(), null, null, tab));
+        .renderOverview(detail.getId(), null, null, tab, null));
   }
 
   @Override

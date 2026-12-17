@@ -107,6 +107,6 @@ public class ReviewRecordOfDecisionController {
         .applyTo(redirectAttributes);
 
     return ReverseRouter.redirect(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(scheduleWorkProgrammeApplicationDetailId, null, null, null));
+        .renderOverview(scheduleWorkProgrammeApplicationDetailId, null, null, null, null));
   }
 }

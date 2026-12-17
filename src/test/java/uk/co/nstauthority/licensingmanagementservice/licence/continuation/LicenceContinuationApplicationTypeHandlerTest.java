@@ -69,7 +69,7 @@ class LicenceContinuationApplicationTypeHandlerTest {
     var result = handler.getOverviewUrl(detail, OverviewTab.CASE_EVENTS);
 
     assertThat(result).isEqualTo(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-        .renderOverview(detail.getId(), null, null, OverviewTab.CASE_EVENTS)));
+        .renderOverview(detail.getId(), null, null, OverviewTab.CASE_EVENTS, null)));
   }
 
   @Test

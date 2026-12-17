@@ -165,7 +165,7 @@ class SendBackDecisionControllerTest extends AbstractControllerTest {
 
   private String cancelUrl(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
     return ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(applicationDetail.getId(), null, null, null));
+        .renderOverview(applicationDetail.getId(), null, null, null, null));
   }
 
   private ScheduleWorkProgrammeApplicationDetail buildApplicationDetail(ApplicationStatus status) {

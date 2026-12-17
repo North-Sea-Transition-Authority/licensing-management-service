@@ -53,6 +53,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.casepro
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTabService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.furtherinformation.FurtherInformationRequestSummaryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersions;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.decision.ContinuationDecisionSummarySectionService;
@@ -64,9 +65,16 @@ import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryItem;
+import uk.co.nstauthority.licensingmanagementservice.summary.diffing.DiffMode;
+import uk.co.nstauthority.licensingmanagementservice.summary.diffing.SummarySectionDiff;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 
-@ContextConfiguration(classes = {LicenceContinuationApplicationOverviewController.class, OverviewTabService.class})
+@ContextConfiguration(classes = {
+    LicenceContinuationApplicationOverviewController.class,
+    OverviewTabService.class,
+    DiffMode.StringToEnumConverter.class,
+    DiffMode.EnumToStringConverter.class
+})
 class LicenceContinuationApplicationOverviewControllerTest extends AbstractControllerTest {
 
   private static final Long ORGANISATION_USER_WUA_ID = 2L;
@@ -107,6 +115,9 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
   @MockitoBean
   private LicenceContinuationApplicationTaskListService taskListService;
 
+  @MockitoBean
+  private ContinuationApplicationSummaryDiffService summaryDiffService;
+
   @Test
   void renderOverview_displaysApplicationContextAndSummaries() throws Exception {
     var licence = LicenceTestUtil .builder()
@@ -136,6 +147,8 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
                     .build())
     );
 
+    when(applicationDetailQueryService.getVersions(applicationDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(Map.of(), Optional.empty()));
     when(licenceContinuationService.getDetailByIdOrThrow(applicationDetailId))
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasViewAccessToApplication(any(), any(), any()))
@@ -152,7 +165,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
         .thenReturn(Optional.empty());
 
     mockMvc.perform(
-            get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(applicationDetailId, applicationDetail, null, OverviewTab.OVERVIEW)))
+            get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class).renderOverview(applicationDetailId, applicationDetail, null, OverviewTab.OVERVIEW, null)))
                 .with(user(USER))
         )
         .andExpect(status().isOk())
@@ -179,7 +192,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW, null)))
                 .with(user(USER))
         )
         .andExpect(status().isOk())
@@ -201,7 +214,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW, null)))
                 .with(user(regulatorUser))
         )
         .andExpect(status().isOk())
@@ -229,7 +242,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS, null)))
                 .with(user(regulatorUser))
         )
         .andExpect(status().isOk())
@@ -246,7 +259,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS, null)))
                 .with(user(regulatorUser))
         )
         .andExpect(status().isForbidden());
@@ -270,7 +283,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.CASE_EVENTS)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.CASE_EVENTS, null)))
                 .with(user(regulatorUser))
         )
         .andExpect(status().isOk())
@@ -301,7 +314,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.CASE_EVENTS)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.CASE_EVENTS, null)))
                 .with(user(USER))
         )
         .andExpect(status().isForbidden());
@@ -317,7 +330,7 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW, null)))
                 .with(user(USER))
         )
         .andExpect(status().isOk())
@@ -333,14 +346,15 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
     stubOverviewFor(applicationDetail, USER);
     var versionOptions = new LinkedHashMap<String, String>();
     versionOptions.put(applicationDetail.getId().toString(), "Version 1 - 15 March 2024 10:30");
-    when(applicationDetailQueryService.getVersionOptions(applicationDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES)).thenReturn(versionOptions);
+    when(applicationDetailQueryService.getVersions(applicationDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(versionOptions, Optional.empty()));
 
     var expectedForm = new ApplicationVersionForm();
     expectedForm.setApplicationDetailId(applicationDetail.getId().toString());
 
     mockMvc.perform(
             get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW)))
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW, null)))
                 .with(user(USER))
         )
         .andExpect(status().isOk())
@@ -355,10 +369,11 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
     var currentDetail = createSubmittedApplicationDetail();
     var previousVersionId = UUID.randomUUID();
     stubOverviewFor(currentDetail, USER);
-    when(applicationDetailQueryService.getVersionOptions(currentDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES)).thenReturn(Map.of(
+    when(applicationDetailQueryService.getVersions(currentDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(Map.of(
         currentDetail.getId().toString(), "Version 2",
         previousVersionId.toString(), "Version 1"
-    ));
+    ), Optional.empty()));
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
@@ -369,15 +384,79 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-            .renderOverview(previousVersionId, null, null, null))));
+            .renderOverview(previousVersionId, null, null, null, null)) + "?diffMode=no-diffing"));
+  }
+
+  @Test
+  void viewVersion_whenCompareWithPreviousSelected_thenRedirectsWithDiffMode() throws Exception {
+    var currentDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(currentDetail, USER);
+    when(applicationDetailQueryService.getVersions(currentDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(Map.of(currentDetail.getId().toString(), "Version 2"), Optional.empty()));
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+                .viewVersion(currentDetail.getId(), null, null)))
+                .param("applicationDetailId", currentDetail.getId().toString())
+                .param("compareWithPrevious", "true")
+                .with(user(USER))
+                .with(csrf())
+        )
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+            .renderOverview(currentDetail.getId(), null, null, null, null)) + "?diffMode=diff-with-previous"));
+  }
+
+  @Test
+  void renderOverview_whenDiffModeRequestedAndPreviousVersionExists_thenShowsDiffInsteadOfSummary() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(applicationDetail, USER);
+    var versionOptions = Map.of(applicationDetail.getId().toString(), "Version 2");
+    var versions = new ApplicationVersions(versionOptions, Optional.of(createSubmittedApplicationDetail()));
+    when(applicationDetailQueryService.getVersions(applicationDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(versions);
+    var sectionDiffs = List.<SummarySectionDiff>of();
+    when(summaryDiffService.diffWithPrevious(applicationDetail, versions, DiffMode.DIFF_WITH_PREVIOUS, USER)).thenReturn(Optional.of(sectionDiffs));
+
+    var expectedForm = new ApplicationVersionForm();
+    expectedForm.setApplicationDetailId(applicationDetail.getId().toString());
+    expectedForm.setCompareWithPrevious(true);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW, DiffMode.DIFF_WITH_PREVIOUS)))
+                .with(user(USER))
+        )
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("summarySectionDiffs", sectionDiffs))
+        .andExpect(model().attributeDoesNotExist("summarySections"))
+        .andExpect(model().attribute("canDiffWithPrevious", true))
+        .andExpect(model().attribute("versionForm", samePropertyValuesAs(expectedForm)));
+  }
+
+  @Test
+  void renderOverview_whenDiffModeRequestedAndNoPreviousVersion_thenFallsBackToSummary() throws Exception {
+    var applicationDetail = createSubmittedApplicationDetail();
+    stubOverviewFor(applicationDetail, USER);
+    when(summaryDiffService.diffWithPrevious(applicationDetail, new ApplicationVersions(Map.of(), Optional.empty()), DiffMode.DIFF_WITH_PREVIOUS, USER)).thenReturn(Optional.empty());
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
+                .renderOverview(applicationDetail.getId(), null, null, OverviewTab.OVERVIEW, DiffMode.DIFF_WITH_PREVIOUS)))
+                .with(user(USER))
+        )
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("summarySections", List.of()))
+        .andExpect(model().attributeDoesNotExist("summarySectionDiffs"))
+        .andExpect(model().attribute("canDiffWithPrevious", false));
   }
 
   @Test
   void viewVersion_whenVersionIsNotOffered_thenBadRequest() throws Exception {
     var currentDetail = createSubmittedApplicationDetail();
     stubOverviewFor(currentDetail, USER);
-    when(applicationDetailQueryService.getVersionOptions(currentDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
-        .thenReturn(Map.of(currentDetail.getId().toString(), "Version 1"));
+    when(applicationDetailQueryService.getVersions(currentDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(Map.of(currentDetail.getId().toString(), "Version 1"), Optional.empty()));
 
     mockMvc.perform(
             post(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
@@ -425,6 +504,8 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
       LicenceContinuationApplicationDetail applicationDetail,
       LicenceContinuationApplicationContext applicationContext
   ) {
+    when(applicationDetailQueryService.getVersions(applicationDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(Map.of(), Optional.empty()));
     when(licenceContinuationService.getDetailByIdOrThrow(applicationDetail.getId()))
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasViewAccessToApplication(
@@ -464,6 +545,8 @@ class LicenceContinuationApplicationOverviewControllerTest extends AbstractContr
   }
 
   private void stubOverviewFor(LicenceContinuationApplicationDetail applicationDetail, ServiceUserDetail user) {
+    when(applicationDetailQueryService.getVersions(applicationDetail, LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES))
+        .thenReturn(new ApplicationVersions(Map.of(), Optional.empty()));
     when(licenceContinuationService.getDetailByIdOrThrow(applicationDetail.getId()))
         .thenReturn(applicationDetail);
     when(applicationAccessService.userHasViewAccessToApplication(

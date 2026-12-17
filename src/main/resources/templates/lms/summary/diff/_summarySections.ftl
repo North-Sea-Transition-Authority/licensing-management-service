@@ -3,7 +3,8 @@
 
 <#-- @ftlvariable name="summarySectionDiffs" type="java.util.List<uk.co.nstauthority.licensingmanagementservice.summary.diffing.SummarySectionDiff>" -->
 
-<#macro diffSummarySections summarySectionDiffs accordionId>
+<#-- beforeCards: optional macro taking itemDiff, rendered before an accordion item's cards -->
+<#macro diffSummarySections summarySectionDiffs accordionId beforeCards="">
   <#list summarySectionDiffs?filter(sectionDiff -> sectionDiff.display() == "INLINE") as sectionDiff>
     <#list sectionDiff.items() as itemDiff>
       <#if itemDiff.displayName()?has_content>
@@ -29,6 +30,9 @@
           summaryText=summaryText
           openSection=(sectionDiff?index == 0 && itemDiff?index == 0)
         >
+          <#if beforeCards?is_directive>
+            <@beforeCards itemDiff=itemDiff/>
+          </#if>
           <@diffSummaryDetails.diffSummaryDetails summaryItemDiff=itemDiff/>
         </@fdsAccordion.accordionSection>
       </#list>

@@ -3,13 +3,18 @@
 <#import '../../component/actions/actionItems.ftl' as actionItems>
 <#import 'scheduleApplicationSummary.ftl' as scheduleApplicationSummary>
 <#import '../../summary/_summaryDetails.ftl' as summaryDetails>
+<#import '../../summary/diff/_summarySections.ftl' as diffSummarySections>
 <#import '../../macros/caseprocessingtabs/caseProccessingTabs.ftl' as caseProccessingTabs>
 <#import '../../summary/_externalViewerDraftApplicationBanner.ftl' as externalViewerBanner>
 <#import '../../component/inline/applicationVersionSelect.ftl' as applicationVersionSelect>
 
 <#macro overviewContent>
-  <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId/>
-  <@scheduleApplicationSummary.scheduleApplicationSummary accordionId=accordionId summarySections=summarySections/>
+  <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId canDiffWithPrevious=canDiffWithPrevious/>
+  <#if summarySectionDiffs??>
+    <@diffSummarySections.diffSummarySections summarySectionDiffs=summarySectionDiffs accordionId=accordionId/>
+  <#else>
+    <@scheduleApplicationSummary.scheduleApplicationSummary accordionId=accordionId summarySections=summarySections/>
+  </#if>
 </#macro>
 
 <@defaultPage

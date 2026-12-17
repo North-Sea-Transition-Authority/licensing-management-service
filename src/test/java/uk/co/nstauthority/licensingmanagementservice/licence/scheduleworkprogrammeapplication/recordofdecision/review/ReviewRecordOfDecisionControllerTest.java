@@ -196,7 +196,7 @@ class ReviewRecordOfDecisionControllerTest extends AbstractControllerTest {
                 .with(csrf()))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(applicationDetailId, null, null, null))))
+            .renderOverview(applicationDetailId, null, null, null, null))))
         .andExpect(notificationBanner(NotificationBanner.newSuccessBanner()
             .withHeadingContent(ReviewRecordOfDecisionController.SUBMITTED_BANNER.formatted(APPLICATION_REFERENCE))
             .build()));

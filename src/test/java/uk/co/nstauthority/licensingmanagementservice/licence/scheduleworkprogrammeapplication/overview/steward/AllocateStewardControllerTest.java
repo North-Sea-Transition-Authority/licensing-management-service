@@ -112,7 +112,7 @@ class AllocateStewardControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                .renderOverview(applicationDetailId, null, null, null))))
+                .renderOverview(applicationDetailId, null, null, null, null))))
         .andExpect(flash().attribute("notificationBanner", NotificationBanner.newSuccessBanner()
             .withHeadingContent("Steward allocated on %s".formatted(
                 applicationDetail.getScheduleWorkProgrammeApplication().getApplicationReference()))

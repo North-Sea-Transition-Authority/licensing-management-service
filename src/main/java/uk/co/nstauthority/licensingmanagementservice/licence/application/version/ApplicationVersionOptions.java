@@ -3,8 +3,10 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application.versio
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,8 +31,7 @@ public final class ApplicationVersionOptions {
       List<ApplicationDetail> allDetails,
       Set<ApplicationStatus> viewableStatuses
   ) {
-    return allDetails.stream()
-        .filter(detail -> detail.hasBeenSubmitted() && viewableStatuses.contains(detail.getStatus()))
+    return viewableDetails(allDetails, viewableStatuses)
         .sorted(Comparator.comparing(ApplicationDetail::getVersionNumber).reversed())
         .collect(StreamUtil.toLinkedHashMap(
             detail -> detail.getId().toString(),
@@ -40,10 +41,32 @@ public final class ApplicationVersionOptions {
         ));
   }
 
-  public static ApplicationVersionForm getForm(ApplicationDetail currentDetail) {
+  /**
+   * The viewable version immediately before the current one, using the same filter as the dropdown.
+   */
+  public static Optional<ApplicationDetail> getPreviousDetail(
+      List<ApplicationDetail> allDetails,
+      ApplicationDetail currentDetail,
+      Set<ApplicationStatus> viewableStatuses
+  ) {
+    return viewableDetails(allDetails, viewableStatuses)
+        .filter(detail -> detail.getVersionNumber() < currentDetail.getVersionNumber())
+        .max(Comparator.comparing(ApplicationDetail::getVersionNumber));
+  }
+
+  public static ApplicationVersionForm getForm(ApplicationDetail currentDetail, boolean compareWithPrevious) {
     var form = new ApplicationVersionForm();
     form.setApplicationDetailId(currentDetail.getId().toString());
+    form.setCompareWithPrevious(compareWithPrevious);
     return form;
+  }
+
+  private static Stream<ApplicationDetail> viewableDetails(
+      List<ApplicationDetail> allDetails,
+      Set<ApplicationStatus> viewableStatuses
+  ) {
+    return allDetails.stream()
+        .filter(detail -> detail.hasBeenSubmitted() && viewableStatuses.contains(detail.getStatus()));
   }
 
   /**

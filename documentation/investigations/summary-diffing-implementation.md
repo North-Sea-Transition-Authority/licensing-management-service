@@ -54,7 +54,7 @@ Adding a new card or value type means adding one `case`, and for a card type one
 
 Do them in order. Each step compiles and is tested on its own. Follow the `writing-tests` skill for every test. Do not run `checkstyleTest`; run `./gradlew checkstyleMain` after each step.
 
-Status: steps 1 to 5 and the diff templates (step 9, `templates/lms/summary/diff/`) are done and unused. Steps 6, 7, 8 and the version select and overview template edits in step 9 are not started; they wire the diff into the application versions.
+Status: steps 1 to 9 are done. The diff is wired into the licence continuation and schedule/work programme overview pages. Step 10 (running the app against real versions) is still to do.
 
 ### Step 1: Layer 1, generic list diff (done)
 
@@ -152,7 +152,7 @@ Tests: `SummaryCardListDiffServiceTest` (one per card type, including added and 
 
 `SummaryFileAndDetailsView` is a `SummaryDataView` of key/values plus a list of `SummaryFileView`, so it uses `DetailsCardDiffBody`, composed from `SummaryKeyValueDiffService` and `UploadedFileDiff`. Simple and files cards use the same body with one part empty, so they share one template macro.
 
-### Step 6: Layer 3, application versions
+### Step 6: Layer 3, application versions (done)
 
 Add a static method to `licence/application/version/ApplicationVersionOptions`:
 
@@ -205,7 +205,7 @@ Create the two thin subclasses (about 10 lines each, constructor only):
 
 Tests: `ApplicationVersionSummaryDiffServiceTest` with mocks for the provider and query service: no previous version, one previous version, the previous version is passed through as the old side.
 
-### Step 7: Request mode and form
+### Step 7: Request mode and form (done)
 
 In `summary/diffing`:
 
@@ -214,7 +214,7 @@ In `summary/diffing`:
 
 Add a `compareWithPrevious` boolean to `ApplicationVersionForm` (getter and setter). `ApplicationVersionOptions.getForm(currentDetail)` takes a `DiffMode` and presets it.
 
-### Step 8: Controllers
+### Step 8: Controllers (done)
 
 Before editing, load the `changing-documented-licence-areas` skill: these controllers are in the licence packages.
 
@@ -230,9 +230,9 @@ For `LicenceContinuationApplicationOverviewController` and `ScheduleWorkProgramm
 
 Tests: extend the controller tests for both modes, for a first version with the diff mode requested (falls back), and for the redirect preserving the mode.
 
-### Step 9: Templates (diff templates done; version select and overview edits not started)
+### Step 9: Templates (done)
 
-Done, under `src/main/resources/templates/lms/summary/diff/` (not yet used by any page):
+Diff templates, under `src/main/resources/templates/lms/summary/diff/`:
 
 - `_summarySections.ftl`, macro `diffSummarySections summarySectionDiffs accordionId`. Mirrors `_summarySections.ftl`: an accordion section per `SummaryItemDiff`, heading `displayName()`, first item open, and a green "Added", red "Removed" or blue "Updated" tag in the summary text. Unchanged items get no tag.
 - `_summaryDetails.ftl`: loops the cards, dispatching on `body.type()` to the macros below. Renders `summaryRows` through `summaryDetails.summaryRows` and the `UNCHANGED` body through `summaryDetails.summaryCards cards=[body.card()]`.
@@ -240,7 +240,7 @@ Done, under `src/main/resources/templates/lms/summary/diff/` (not yet used by an
 - `_value.ftl`: shared `diffMarker` and `renderItemDiff` macros. `ADDED` uses `govuk-tag--green`, `REMOVED` uses `govuk-tag--red` with `<del>`, `UPDATED` uses `govuk-tag--blue`, each with a `govuk-visually-hidden` "Added: " / "Removed: " / "Updated: " prefix for screen readers. Values reuse `summaryValue/_fileSummaryValue.ftl`, `_externalUrlSummaryValue.ftl` and `_mapSummaryValue.ftl`.
 - `.lms-diff-tag` in `scss/lms/components/tag/_lms-tag.scss`, so the tags wrap instead of being capped at the GOV.UK tag width.
 
-Still to do, once the controllers pass the diff:
+Wired into the pages:
 
 Extend `lms/component/inline/applicationVersionSelect.ftl`:
 

@@ -97,6 +97,7 @@ public class LicenceContinuationApplicationWithdrawConfirmationController {
                 licenceContinuationApplicationDetailId,
                 null,
                 null,
+                null,
                 null
             ))
     )

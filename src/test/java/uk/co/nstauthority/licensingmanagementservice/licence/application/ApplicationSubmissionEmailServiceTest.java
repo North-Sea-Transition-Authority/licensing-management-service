@@ -111,7 +111,7 @@ class ApplicationSubmissionEmailServiceTest {
         domainReferenceCaptor.capture()
     );
     var expectedUrl = ReverseRouter.route(
-        on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(detail.getId(), null, null, null));
+        on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(detail.getId(), null, null, null, null));
     var email = mergedTemplateCaptor.getValue();
     assertThat(email.getTemplate().notifyTemplateId()).isEqualTo(NEW_APPLICATION_TEMPLATE_ID);
     assertThat(email.getMailMergeFields())
@@ -145,7 +145,7 @@ class ApplicationSubmissionEmailServiceTest {
 
     verify(emailService).sendEmail(mergedTemplateCaptor.capture(), any(), domainReferenceCaptor.capture());
     var expectedUrl = ReverseRouter.route(
-        on(LicenceContinuationApplicationOverviewController.class).renderOverview(detail.getId(), null, null, null));
+        on(LicenceContinuationApplicationOverviewController.class).renderOverview(detail.getId(), null, null, null, null));
     assertThat(mergedTemplateCaptor.getValue().getMailMergeFields())
         .extracting(MailMergeField::name, MailMergeField::value)
         .containsExactlyInAnyOrder(

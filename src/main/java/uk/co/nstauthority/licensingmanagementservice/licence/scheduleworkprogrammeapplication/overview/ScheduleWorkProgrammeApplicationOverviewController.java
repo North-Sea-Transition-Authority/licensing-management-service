@@ -3,7 +3,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -29,12 +28,14 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.casepro
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTabService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersions;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.action.ScheduleWorkProgrammeApplicationActionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.reviewandsubmit.LicenceScheduleSummarySectionService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.tasklist.ScheduleWorkProgrammeApplicationTaskListService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryItem;
+import uk.co.nstauthority.licensingmanagementservice.summary.diffing.DiffMode;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
@@ -64,6 +65,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
   private final CaseEventService caseEventService;
   private final OverviewTabService overviewTabService;
   private final ScheduleWorkProgrammeApplicationTaskListService taskListService;
+  private final ScheduleWorkProgrammeApplicationSummaryDiffService summaryDiffService;
 
   public ScheduleWorkProgrammeApplicationOverviewController(
       ScheduleWorkProgrammeApplicationOverviewService overviewService,
@@ -73,7 +75,8 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
       RegulatorRoleService regulatorRoleService,
       CaseEventService caseEventService,
       OverviewTabService overviewTabService,
-      ScheduleWorkProgrammeApplicationTaskListService taskListService
+      ScheduleWorkProgrammeApplicationTaskListService taskListService,
+      ScheduleWorkProgrammeApplicationSummaryDiffService summaryDiffService
   ) {
     this.overviewService = overviewService;
     this.applicationDetailQueryService = applicationDetailQueryService;
@@ -83,6 +86,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
     this.caseEventService = caseEventService;
     this.overviewTabService = overviewTabService;
     this.taskListService = taskListService;
+    this.summaryDiffService = summaryDiffService;
   }
 
   @GetMapping
@@ -90,7 +94,8 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
       @PathVariable UUID scheduleWorkProgrammeApplicationDetailId,
       ScheduleWorkProgrammeApplicationDetail applicationDetail,
       ServiceUserDetail serviceUserDetail,
-      @RequestParam(name = "tab", defaultValue = DEFAULT_TAB) OverviewTab tab
+      @RequestParam(name = "tab", defaultValue = DEFAULT_TAB) OverviewTab tab,
+      @RequestParam(name = "diffMode", defaultValue = "no-diffing") DiffMode diffMode
   ) {
     var isRegulator = regulatorRoleService.isRegulator(serviceUserDetail);
     var overviewTabs = overviewTabService.getOverviewTabs(
@@ -107,21 +112,23 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
 
     var licence = applicationDetail.getLicence();
     var applicationContext = overviewService.getApplicationContext(applicationDetail, licence);
-    var summarySections = licenceScheduleSummarySectionService.getSummarySections(applicationDetail, serviceUserDetail);
+    var versions = getVersions(applicationDetail);
+    var summarySectionDiffs = summaryDiffService.diffWithPrevious(applicationDetail, versions, diffMode, serviceUserDetail);
     var applicationActions = applicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail);
     var isDraft = applicationDetail.getStatus() == ApplicationStatus.DRAFT;
     var hasIncompleteSections = isDraft && !taskListService.isSubmittable(applicationDetail, serviceUserDetail);
 
-    var versionOptions = getVersionOptions(applicationDetail);
-
     var modelAndView = new ModelAndView(
         "lms/licence/scheduleWorkProgrammeApplication/scheduleWorkProgrammeApplicationOverview")
-        .addObject("versionForm", ApplicationVersionOptions.getForm(applicationDetail))
-        .addObject("versionOptions", versionOptions)
+        .addObject("versionForm", ApplicationVersionOptions.getForm(applicationDetail, summarySectionDiffs.isPresent()))
+        .addObject(
+            "canDiffWithPrevious",
+            summarySectionDiffs.isPresent() || versions.canDiffWithPrevious(applicationDetail)
+        )
+        .addObject("versionOptions", versions.options())
         .addObject("viewVersionUrl", ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
             .viewVersion(scheduleWorkProgrammeApplicationDetailId, null, null)))
         .addObject("applicationContext", applicationContext)
-        .addObject("summarySections", summarySections)
         .addObject("accordionId", applicationDetail.getId())
         .addObject("applicationActions", applicationActions)
         .addObject("isDraft", isDraft)
@@ -133,6 +140,7 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
                 scheduleWorkProgrammeApplicationDetailId,
                 applicationDetail,
                 serviceUserDetail,
+                null,
                 null
             ))
         );
@@ -140,6 +148,14 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
     if (tab == OverviewTab.FURTHER_INFORMATION_REQUESTS) {
       modelAndView.addObject("furtherInformationRequestsSummaryItem", overviewTabs.furtherInformationRequestsSummaryItem());
     }
+
+    summarySectionDiffs.ifPresentOrElse(
+        diffs -> modelAndView.addObject("summarySectionDiffs", diffs),
+        () -> modelAndView.addObject(
+            "summarySections",
+            licenceScheduleSummarySectionService.getSummarySections(applicationDetail, serviceUserDetail)
+        )
+    );
 
     if (tab == OverviewTab.CASE_EVENTS) {
       var caseEventCards = caseEventService.getCaseEventViews(
@@ -165,15 +181,21 @@ public class ScheduleWorkProgrammeApplicationOverviewController {
     var selectedDetailId = ApplicationVersionOptions.resolveSelectedDetailId(
         form,
         scheduleWorkProgrammeApplicationDetailId,
-        getVersionOptions(applicationDetail)
+        getVersions(applicationDetail).options()
     );
 
     return ReverseRouter.redirect(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(selectedDetailId, null, null, null));
+        .renderOverview(
+            selectedDetailId,
+            null,
+            null,
+            null,
+            DiffMode.of(form.isCompareWithPrevious())
+        ));
   }
 
-  private Map<String, String> getVersionOptions(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
-    return applicationDetailQueryService.getVersionOptions(
+  private ApplicationVersions getVersions(ScheduleWorkProgrammeApplicationDetail applicationDetail) {
+    return applicationDetailQueryService.getVersions(
         applicationDetail,
         ScheduleWorkProgrammeApplicationOverviewService.VIEWABLE_STATUSES
     );

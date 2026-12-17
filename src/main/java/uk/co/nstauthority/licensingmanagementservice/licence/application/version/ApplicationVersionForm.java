@@ -3,6 +3,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application.versio
 public class ApplicationVersionForm {
 
   private String applicationDetailId;
+  private boolean compareWithPrevious;
 
   public String getApplicationDetailId() {
     return applicationDetailId;
@@ -10,5 +11,13 @@ public class ApplicationVersionForm {
 
   public void setApplicationDetailId(String applicationDetailId) {
     this.applicationDetailId = applicationDetailId;
+  }
+
+  public boolean isCompareWithPrevious() {
+    return compareWithPrevious;
+  }
+
+  public void setCompareWithPrevious(boolean compareWithPrevious) {
+    this.compareWithPrevious = compareWithPrevious;
   }
 }

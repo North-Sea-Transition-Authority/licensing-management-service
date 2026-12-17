@@ -424,13 +424,13 @@ public class CrossLicenceEventTrackerService {
 
   private String applicationOverviewLink(UUID scheduleWorkProgrammeApplicationDetailId) {
     return StringUtils.removeStart(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(scheduleWorkProgrammeApplicationDetailId, null, null, null)),
+        .renderOverview(scheduleWorkProgrammeApplicationDetailId, null, null, null, null)),
         "/");
   }
 
   private String continuationApplicationOverviewLink(UUID licenceContinuationApplicationDetailId) {
     return StringUtils.removeStart(ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-        .renderOverview(licenceContinuationApplicationDetailId, null, null, null)),
+        .renderOverview(licenceContinuationApplicationDetailId, null, null, null, null)),
         "/");
   }
 

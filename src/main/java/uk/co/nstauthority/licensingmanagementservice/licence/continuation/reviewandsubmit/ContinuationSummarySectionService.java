@@ -5,12 +5,13 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.SummarySectionsProvider;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummarySection;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummarySectionService;
 
 @Service
-public class ContinuationSummarySectionService {
+public class ContinuationSummarySectionService implements SummarySectionsProvider<LicenceContinuationApplicationDetail> {
 
   private final List<SummarySectionService<LicenceContinuationApplicationDetail>> summarySectionsServices;
 
@@ -20,6 +21,7 @@ public class ContinuationSummarySectionService {
     this.summarySectionsServices = summarySectionsServices;
   }
 
+  @Override
   public List<SummarySection> getSummarySections(
       LicenceContinuationApplicationDetail licenceContinuationApplicationDetail,
       ServiceUserDetail serviceUserDetail

@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 
@@ -52,6 +53,46 @@ class ApplicationVersionOptionsTest {
   }
 
   @Test
+  void getPreviousDetail_whenVersionsHaveGapsAndUnviewableVersions_thenReturnsHighestViewableLowerVersion() {
+    var viewableOld = submittedDetail(1, ApplicationStatus.SUBMITTED);
+    var viewablePrevious = submittedDetail(3, ApplicationStatus.SUBMITTED);
+    var deleted = submittedDetail(4, ApplicationStatus.DELETED);
+    var current = submittedDetail(5, ApplicationStatus.SUBMITTED);
+    var draft = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withVersionNumber(6)
+        .withStatus(ApplicationStatus.DRAFT)
+        .build();
+
+    var result = ApplicationVersionOptions.getPreviousDetail(
+        List.of(draft, current, deleted, viewablePrevious, viewableOld), current, VIEWABLE);
+
+    assertThat(result).contains(viewablePrevious);
+  }
+
+  @Test
+  void getPreviousDetail_whenFirstVersion_thenReturnsEmpty() {
+    var first = submittedDetail(1, ApplicationStatus.SUBMITTED);
+    var later = submittedDetail(2, ApplicationStatus.SUBMITTED);
+
+    var result = ApplicationVersionOptions.getPreviousDetail(List.of(later, first), first, VIEWABLE);
+
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void getForm_whenCompareWithPrevious_thenCompareWithPreviousIsSet() {
+    var detail = submittedDetail(2, ApplicationStatus.SUBMITTED);
+
+    var result = ApplicationVersionOptions.getForm(detail, true);
+
+    var expected = new ApplicationVersionForm();
+    expected.setApplicationDetailId(detail.getId().toString());
+    expected.setCompareWithPrevious(true);
+    assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
   void resolveSelectedDetailId_whenFormIsBlank_thenReturnsCurrentDetail() {
     var currentId = UUID.randomUUID();
 
@@ -71,5 +112,14 @@ class ApplicationVersionOptionsTest {
         form, currentId, Map.of(currentId.toString(), "Version 1")))
         .isInstanceOfSatisfying(ResponseStatusException.class,
             e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  private static ApplicationDetail submittedDetail(int versionNumber, ApplicationStatus status) {
+    return ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withVersionNumber(versionNumber)
+        .withStatus(status)
+        .withSubmittedDatetime(Instant.parse("2024-03-15T10:30:00Z"))
+        .build();
   }
 }

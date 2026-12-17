@@ -28,14 +28,14 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.context.ContextConfiguration;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.validation.Errors;
 import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
+import uk.co.fivium.fileuploadlibrary.fds.FileDeleteResponse;
 import uk.co.fivium.fileuploadlibrary.fds.FileUploadComponentAttributes;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
-import uk.co.fivium.fileuploadlibrary.fds.FileDeleteResponse;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.scheduleworkprogrammeapplication.InvokingUserCanAccessScheduleApplication;
@@ -173,7 +173,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(applicationDetailId, null, null, null))));
+            .renderOverview(applicationDetailId, null, null, null, null))));
   }
 
   @Test
@@ -251,7 +251,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(applicationDetailId, null, null, null))));
+            .renderOverview(applicationDetailId, null, null, null, null))));
 
     verify(uploadDspService).correctDsp(eq(applicationDetail.getScheduleWorkProgrammeApplication()), any(UploadDspForm.class));
   }
@@ -280,7 +280,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(applicationDetailId, null, null, null))));
+            .renderOverview(applicationDetailId, null, null, null, null))));
 
     verify(uploadDspService).correctAddendum(applicationDetail.getScheduleWorkProgrammeApplication(), addendums.get(1), List.of());
     verify(uploadDspService, never()).correctDsp(any(ScheduleWorkProgrammeApplication.class), any(UploadDspForm.class));
@@ -304,7 +304,7 @@ class UploadDspControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(applicationDetailId, null, null, null))));
+            .renderOverview(applicationDetailId, null, null, null, null))));
 
     verify(uploadDspService).addAddendum(eq(applicationDetail.getScheduleWorkProgrammeApplication()), any(UploadDspForm.class));
     verify(uploadDspService, never()).correctDsp(any(ScheduleWorkProgrammeApplication.class), any(UploadDspForm.class));

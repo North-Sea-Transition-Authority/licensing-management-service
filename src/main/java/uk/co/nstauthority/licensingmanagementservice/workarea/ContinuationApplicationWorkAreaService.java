@@ -162,7 +162,7 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
             ? ReverseRouter.route(on(LicenceContinuationApplicationTaskListController.class)
                 .getTaskList(applicationDetail.getId(), null, null))
             : ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
-                .renderOverview(applicationDetail.getId(), null, null, null));
+                .renderOverview(applicationDetail.getId(), null, null, null, null));
       }
 
       case ApplicationStatus.ISSUE_DECISION -> ReverseRouter.route(isContinuationIssuer
@@ -171,11 +171,11 @@ public class ContinuationApplicationWorkAreaService implements WorkAreaItemProvi
               applicationDetail.getLicenceContinuationApplication().getId()
           )
           : on(LicenceContinuationApplicationOverviewController.class)
-              .renderOverview(applicationDetail.getId(), null, null, null));
+              .renderOverview(applicationDetail.getId(), null, null, null, null));
 
       default -> ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
           .renderOverview(applicationDetail.getId(), null, null,
-              ApplicationWorkAreaService.getOverviewTab(applicationDetail, openRequestsByApplicationId)));
+              ApplicationWorkAreaService.getOverviewTab(applicationDetail, openRequestsByApplicationId), null));
     };
 
     var transactionDateTime = applicationDetail.getStatus() == ApplicationStatus.DRAFT

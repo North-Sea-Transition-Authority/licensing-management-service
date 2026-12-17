@@ -64,7 +64,7 @@ class ScheduleWorkProgrammeApplicationTypeHandler implements ApplicationTypeHand
   @Override
   public String getOverviewUrl(ApplicationDetail detail, @Nullable OverviewTab tab) {
     return ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(detail.getId(), null, null, tab));
+        .renderOverview(detail.getId(), null, null, tab, null));
   }
 
   @Override

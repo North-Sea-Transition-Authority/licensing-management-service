@@ -3,7 +3,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.continuation.overv
 import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
@@ -32,6 +31,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.casepro
 import uk.co.nstauthority.licensingmanagementservice.licence.application.caseprocessing.OverviewTabService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersionOptions;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.version.ApplicationVersions;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.decision.ContinuationDecisionSummarySectionService;
@@ -42,6 +42,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.continuation.taskli
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryItem;
+import uk.co.nstauthority.licensingmanagementservice.summary.diffing.DiffMode;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
@@ -75,6 +76,7 @@ public class LicenceContinuationApplicationOverviewController {
   private final CaseEventService caseEventService;
   private final OverviewTabService overviewTabService;
   private final LicenceContinuationApplicationTaskListService taskListService;
+  private final ContinuationApplicationSummaryDiffService summaryDiffService;
 
   public LicenceContinuationApplicationOverviewController(
       LicenceContinuationService licenceContinuationService,
@@ -88,7 +90,8 @@ public class LicenceContinuationApplicationOverviewController {
       RegulatorRoleService regulatorRoleService,
       CaseEventService caseEventService,
       OverviewTabService overviewTabService,
-      LicenceContinuationApplicationTaskListService taskListService
+      LicenceContinuationApplicationTaskListService taskListService,
+      ContinuationApplicationSummaryDiffService summaryDiffService
   ) {
     this.licenceContinuationService = licenceContinuationService;
     this.overviewService = overviewService;
@@ -102,6 +105,7 @@ public class LicenceContinuationApplicationOverviewController {
     this.caseEventService = caseEventService;
     this.overviewTabService = overviewTabService;
     this.taskListService = taskListService;
+    this.summaryDiffService = summaryDiffService;
   }
 
   @GetMapping
@@ -109,7 +113,8 @@ public class LicenceContinuationApplicationOverviewController {
       @PathVariable UUID licenceContinuationApplicationDetailId,
       LicenceContinuationApplicationDetail applicationDetail,
       ServiceUserDetail serviceUserDetail,
-      @RequestParam(name = "tab", defaultValue = DEFAULT_TAB) OverviewTab tab
+      @RequestParam(name = "tab", defaultValue = DEFAULT_TAB) OverviewTab tab,
+      @RequestParam(name = "diffMode", defaultValue = "no-diffing") DiffMode diffMode
   ) {
     var isRegulator = regulatorRoleService.isRegulator(serviceUserDetail);
     var overviewTabs = overviewTabService.getOverviewTabs(
@@ -125,7 +130,8 @@ public class LicenceContinuationApplicationOverviewController {
     }
 
     var applicationContext = overviewService.getApplicationContext(applicationDetail, applicationDetail.getLicence());
-    var summarySections = continuationSummarySectionService.getSummarySections(applicationDetail, serviceUserDetail);
+    var versions = getVersions(applicationDetail);
+    var summarySectionDiffs = summaryDiffService.diffWithPrevious(applicationDetail, versions, diffMode, serviceUserDetail);
     var applicationActions = licenceContinuationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail);
 
     var workProgrammeActivities = licenceScheduleStateService.getCurrentWorkProgrammeActivitiesViews(
@@ -141,12 +147,15 @@ public class LicenceContinuationApplicationOverviewController {
         .orElse(null);
 
     var modelAndView = new ModelAndView("lms/licence/continuation/licenceContinuationApplicationOverview")
-        .addObject("versionForm", ApplicationVersionOptions.getForm(applicationDetail))
-        .addObject("versionOptions", getVersionOptions(applicationDetail))
+        .addObject("versionForm", ApplicationVersionOptions.getForm(applicationDetail, summarySectionDiffs.isPresent()))
+        .addObject(
+            "canDiffWithPrevious",
+            summarySectionDiffs.isPresent() || versions.canDiffWithPrevious(applicationDetail)
+        )
+        .addObject("versionOptions", versions.options())
         .addObject("viewVersionUrl", ReverseRouter.route(on(LicenceContinuationApplicationOverviewController.class)
             .viewVersion(licenceContinuationApplicationDetailId, null, null)))
         .addObject("applicationContext", applicationContext)
-        .addObject("summarySections", summarySections)
         .addObject("letterIssueSummarySection", letterIssueSummarySection)
         .addObject("workProgrammeActivities", workProgrammeActivities)
         .addObject("accordionId", applicationDetail.getId())
@@ -161,6 +170,7 @@ public class LicenceContinuationApplicationOverviewController {
                 licenceContinuationApplicationDetailId,
                 applicationDetail,
                 serviceUserDetail,
+                null,
                 null
             ))
         );
@@ -168,6 +178,14 @@ public class LicenceContinuationApplicationOverviewController {
     if (tab == OverviewTab.FURTHER_INFORMATION_REQUESTS) {
       modelAndView.addObject("furtherInformationRequestsSummaryItem", overviewTabs.furtherInformationRequestsSummaryItem());
     }
+
+    summarySectionDiffs.ifPresentOrElse(
+        diffs -> modelAndView.addObject("summarySectionDiffs", diffs),
+        () -> modelAndView.addObject(
+            "summarySections",
+            continuationSummarySectionService.getSummarySections(applicationDetail, serviceUserDetail)
+        )
+    );
 
     if (tab == OverviewTab.CASE_EVENTS) {
       var caseEventCards = caseEventService.getCaseEventViews(
@@ -193,11 +211,17 @@ public class LicenceContinuationApplicationOverviewController {
     var selectedDetailId = ApplicationVersionOptions.resolveSelectedDetailId(
         form,
         licenceContinuationApplicationDetailId,
-        getVersionOptions(applicationDetail)
+        getVersions(applicationDetail).options()
     );
 
     return ReverseRouter.redirect(on(LicenceContinuationApplicationOverviewController.class)
-        .renderOverview(selectedDetailId, null, null, null));
+        .renderOverview(
+            selectedDetailId,
+            null,
+            null,
+            null,
+            DiffMode.of(form.isCompareWithPrevious())
+        ));
   }
 
   @GetMapping("/files/{fileId}")
@@ -214,8 +238,8 @@ public class LicenceContinuationApplicationOverviewController {
     );
   }
 
-  private Map<String, String> getVersionOptions(LicenceContinuationApplicationDetail applicationDetail) {
-    return applicationDetailQueryService.getVersionOptions(
+  private ApplicationVersions getVersions(LicenceContinuationApplicationDetail applicationDetail) {
+    return applicationDetailQueryService.getVersions(
         applicationDetail,
         LicenceContinuationApplicationOverviewService.VIEWABLE_STATUSES
     );

@@ -27,8 +27,12 @@ extendContainerWidth=true
     selectedTab={"value": selectedTab.value()} <#--TODO: Passing inline hash to avoid changing the shared macro. Fix change macro to use unified field or method instead of both -->
     controllerUrl=controllerUrl>
         <#if selectedTab.value() == "overview">
-            <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId/>
-            <@continuationApplicationSummary.continuationApplicationSummary accordionId=accordionId summarySections=summarySections workProgrammeActivities=workProgrammeActivities![] isReviewer=isReviewer/>
+            <@applicationVersionSelect.applicationVersionSelect versionOptions=versionOptions viewVersionUrl=viewVersionUrl currentDetailId=versionForm.applicationDetailId canDiffWithPrevious=canDiffWithPrevious/>
+            <#if summarySectionDiffs??>
+              <@continuationApplicationSummary.continuationApplicationDiffSummary accordionId=accordionId summarySectionDiffs=summarySectionDiffs/>
+            <#else>
+              <@continuationApplicationSummary.continuationApplicationSummary accordionId=accordionId summarySections=summarySections workProgrammeActivities=workProgrammeActivities![] isReviewer=isReviewer/>
+            </#if>
         </#if>
 
         <#if selectedTab.value() == "letter">

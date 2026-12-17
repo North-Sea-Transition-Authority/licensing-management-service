@@ -126,9 +126,9 @@ public class ApplicationSubmissionEmailService {
     var id = applicationDetail.getId();
     var overviewUrl = switch (applicationDetail.getApplication().getApplicationType()) {
       case SCHEDULE_AMENDMENT_APPLICATION -> ReverseRouter.route(
-          on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(id, null, null, null));
+          on(ScheduleWorkProgrammeApplicationOverviewController.class).renderOverview(id, null, null, null, null));
       case CONTINUATION_APPLICATION -> ReverseRouter.route(
-          on(LicenceContinuationApplicationOverviewController.class).renderOverview(id, null, null, null));
+          on(LicenceContinuationApplicationOverviewController.class).renderOverview(id, null, null, null, null));
       case LICENCE_ASSIGNMENT_APPLICATION ->
           throw new IllegalStateException("Licence assignment applications cannot be submitted yet");
     };

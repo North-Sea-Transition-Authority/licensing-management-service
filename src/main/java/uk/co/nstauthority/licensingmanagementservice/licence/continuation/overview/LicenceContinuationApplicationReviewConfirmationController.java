@@ -73,6 +73,7 @@ public class LicenceContinuationApplicationReviewConfirmationController {
                 licenceContinuationApplicationDetailId,
                 null,
                 null,
+                null,
                 null
             ))
         );

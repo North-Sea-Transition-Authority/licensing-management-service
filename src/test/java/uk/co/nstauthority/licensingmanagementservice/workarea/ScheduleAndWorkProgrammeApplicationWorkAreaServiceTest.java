@@ -188,7 +188,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
     assertThat(workAreaItems)
         .extracting(SearchResultItem::linkHeadingUrl)
         .containsExactly(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null)));
+            .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null, null)));
   }
 
   @Test
@@ -212,7 +212,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
         .extracting(SearchResultItem::linkHeadingUrl)
         .containsExactly(
             ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null)),
+                .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null, null)),
             ReverseRouter.route(on(ScheduleWorkProgrammeApplicationTaskListController.class)
                 .getTaskList(scheduleWorkProgrammeApplicationDetail2.getId(), null, null))
         );
@@ -256,7 +256,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
                     scheduleWorkProgrammeApplicationDetail1.getScheduleWorkProgrammeApplication().getApplicationReference(),
                     ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName().toLowerCase()),
                 ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                    .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null)),
+                    .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null, null)),
                 String.format("Submitted %s", DateFormatUtil.convertToDisplayTextWithTime(testInstant)),
                 List.of(summaryDataView),
                 testInstant
@@ -281,7 +281,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
         .extracting(SearchResultItem::linkHeadingUrl)
         .containsExactly(
             ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null))
+                .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null, null))
         );
   }
 
@@ -462,7 +462,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
     assertThat(item.tagText()).isEqualTo("Further information requested");
     assertThat(item.hasNewLabel()).isFalse();
     assertThat(item.linkHeadingUrl()).isEqualTo(ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS)));
+        .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, OverviewTab.FURTHER_INFORMATION_REQUESTS, null)));
     assertThat(item.dataItemRows().get(0).keyValues())
         .filteredOn(keyValue -> keyValue.key().equals("Request deadline"))
         .extracting(SummaryKeyValue::summaryValueData)
@@ -814,7 +814,7 @@ class ScheduleAndWorkProgrammeApplicationWorkAreaServiceTest {
             tuple(
                 scheduleWorkProgrammeApplicationDetail1.getId().toString(),
                 ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-                    .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null))
+                    .renderOverview(scheduleWorkProgrammeApplicationDetail1.getId(), null, null, null, null))
             )
         );
   }

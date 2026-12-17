@@ -112,7 +112,7 @@ public class UploadDspController {
         .applyTo(redirectAttributes);
 
     return ReverseRouter.redirect(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-        .renderOverview(scheduleWorkProgrammeApplicationDetailId, null, null, null));
+        .renderOverview(scheduleWorkProgrammeApplicationDetailId, null, null, null, null));
   }
 
   @GetMapping("/files/{fileId}")
@@ -174,7 +174,7 @@ public class UploadDspController {
         .addObject("decisionInProgress", applicationDetail.getStatus() == ApplicationStatus.DRAFT_DECISION)
         .addObject("fileUploadAttributes", fileUploadAttributes)
         .addObject("backUrl", ReverseRouter.route(on(ScheduleWorkProgrammeApplicationOverviewController.class)
-            .renderOverview(applicationDetail.getId(), null, null, null)));
+            .renderOverview(applicationDetail.getId(), null, null, null, null)));
 
     if (hasExistingDsp(applicationDetail)) {
       var addendumUploadAttributes = fileControllerHelperService.fileUploadComponentAttributes(

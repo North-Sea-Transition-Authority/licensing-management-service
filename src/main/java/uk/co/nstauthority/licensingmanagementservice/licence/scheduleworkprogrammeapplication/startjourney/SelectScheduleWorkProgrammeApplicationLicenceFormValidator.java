@@ -9,7 +9,7 @@ public class SelectScheduleWorkProgrammeApplicationLicenceFormValidator {
 
   boolean isValid(Errors errors) {
     ValidationUtils.rejectIfEmptyOrWhitespace(errors, "licenceId", "licenceId.required",
-        "Select a licence to create an schedule extension or work programme amendment application application for");
+        "Select a licence to create an schedule extension or work programme amendment application for");
 
     return !errors.hasErrors();
   }

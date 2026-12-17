@@ -1205,8 +1205,13 @@ beyond the notification service's own records.
 - `response`, `response_date` and `response_wua_id` are null on creation. When a user with
   industry edit access submits a response, they are set from the form text, the application clock's
   date and the submitting user's wua id, and `status` moves from `OPEN` to `RESPONDED`. Any attached
-  documents are linked to the request (§10) and the responsible organisation's recipients are
-  emailed. Only an `OPEN` request can be responded to.
+  documents are linked to the request (§10). An email linking to the application's further
+  information requests is then sent to the regulators handling the application, not to industry:
+  every user with the case manager role for the licence type (offshore for Seaward production,
+  onshore for Landward production, carbon storage for Carbon Storage) and, on an extension and
+  amendment application, the allocated steward. A continuation application has no steward, so only
+  case managers are emailed. No case event is recorded for the response. Only an `OPEN` request
+  can be responded to.
 - While an application has a row with status `OPEN`, the request action is withheld from every
   user, so neither an update nor a further information request can be started on it. This is
   enforced in application code, not by a database constraint: there is no uniqueness rule, and

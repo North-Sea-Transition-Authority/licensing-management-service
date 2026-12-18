@@ -18,7 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisationgroup.OrganisationGroupDto;
@@ -30,6 +29,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.currentstate.LicenceCurrentStateService;
@@ -81,6 +81,9 @@ class LicenceSearchServiceTest {
 
   @Mock
   private TeamQueryService teamQueryService;
+
+  @Mock
+  private LicenceOrganisationService licenceOrganisationService;
 
   @Mock
   private LicenceStatusService licenceStatusService;
@@ -285,8 +288,6 @@ class LicenceSearchServiceTest {
 
     var team = TeamTestUtil.newBuilder()
         .withTeamType(TeamType.ORGANISATION)
-        .withScopeType(ScopeType.ORGANISATION_GROUP.name())
-        .withScopeId(String.valueOf(ORG_GROUP_ID))
         .build();
     var teamRole = TeamRoleTestUtil.newBuilder()
         .withWuaId(USER_WUA_ID)
@@ -296,8 +297,7 @@ class LicenceSearchServiceTest {
     when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole));
     when(teamQueryService.userIsInRegulatorTeam(Set.of(teamRole))).thenReturn(false);
     when(featureFlagService.isEnabled(ReleasePhase.LMS2)).thenReturn(false);
-    when(organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(List.of(ORG_GROUP_ID)))
-        .thenReturn(List.of(new OrganisationUnitJson(ORG_UNIT_ID_ALPHA, ORG_UNIT_NAME_ALPHA)));
+    when(licenceOrganisationService.getUsersOrgUnitIds(serviceUserDetail)).thenReturn(List.of(ORG_UNIT_ID_ALPHA));
 
     var result = licenceSearchService.getSearchResultItems(new LicenceSearchFilterForm(), serviceUserDetail);
 
@@ -325,8 +325,6 @@ class LicenceSearchServiceTest {
 
     var team = TeamTestUtil.newBuilder()
         .withTeamType(TeamType.ORGANISATION)
-        .withScopeType(ScopeType.ORGANISATION_GROUP.name())
-        .withScopeId(String.valueOf(ORG_GROUP_ID))
         .build();
     var teamRole = TeamRoleTestUtil.newBuilder()
         .withWuaId(USER_WUA_ID)
@@ -336,8 +334,7 @@ class LicenceSearchServiceTest {
     when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole));
     when(teamQueryService.userIsInRegulatorTeam(Set.of(teamRole))).thenReturn(false);
     when(featureFlagService.isEnabled(ReleasePhase.LMS2)).thenReturn(true);
-    when(organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(List.of(ORG_GROUP_ID)))
-        .thenReturn(List.of(new OrganisationUnitJson(ORG_UNIT_ID_ALPHA, ORG_UNIT_NAME_ALPHA)));
+    when(licenceOrganisationService.getUsersOrgUnitIds(serviceUserDetail)).thenReturn(List.of(ORG_UNIT_ID_ALPHA));
 
     when(licenceCurrentStateService.getLicenceIdsInvolvingLegalEntities(List.of(ORG_UNIT_ID_ALPHA)))
         .thenReturn(Set.of(CARBON_STORAGE_LICENCE.getId(), GAS_STORAGE_LICENCE.getId()));
@@ -393,8 +390,6 @@ class LicenceSearchServiceTest {
     when(licenceStatusService.getCurrentStatusesByLicenceId(licences)).thenReturn(statusMapFor(licences));
     var team = TeamTestUtil.newBuilder()
         .withTeamType(TeamType.ORGANISATION)
-        .withScopeType(ScopeType.ORGANISATION_GROUP.name())
-        .withScopeId(String.valueOf(ORG_GROUP_ID))
         .build();
     var teamRole = TeamRoleTestUtil.newBuilder()
         .withWuaId(USER_WUA_ID)
@@ -404,8 +399,7 @@ class LicenceSearchServiceTest {
     when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole));
     when(teamQueryService.userIsInRegulatorTeam(Set.of(teamRole))).thenReturn(false);
     when(featureFlagService.isEnabled(ReleasePhase.LMS2)).thenReturn(true);
-    when(organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(List.of(ORG_GROUP_ID)))
-        .thenReturn(List.of(new OrganisationUnitJson(ORG_UNIT_ID_ALPHA, ORG_UNIT_NAME_ALPHA)));
+    when(licenceOrganisationService.getUsersOrgUnitIds(serviceUserDetail)).thenReturn(List.of(ORG_UNIT_ID_ALPHA));
     var filterForm = new LicenceSearchFilterForm();
     filterForm.setLicenceReference("no matching reference");
 

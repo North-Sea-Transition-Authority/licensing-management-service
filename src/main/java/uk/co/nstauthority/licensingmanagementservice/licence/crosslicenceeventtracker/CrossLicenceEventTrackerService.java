@@ -46,6 +46,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetailQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationOverviewController;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.overview.LicenceScheduleTabController;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.areaevent.LicenceScheduleAreaEvent;
@@ -68,7 +69,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.extendjourney.LicenceScheduleExtensionRequestQueryService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.ScheduleWorkProgrammeApplicationOverviewController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
-import uk.co.nstauthority.licensingmanagementservice.teams.IndustryRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.util.FilterUtil;
 import uk.co.nstauthority.licensingmanagementservice.util.StreamUtil;
@@ -93,7 +93,7 @@ public class CrossLicenceEventTrackerService {
   private final LicenceScheduleExtensionRequestQueryService licenceScheduleExtensionRequestQueryService;
   private final LicenceWorkProgrammeAmendmentRequestQueryService licenceWorkProgrammeAmendmentRequestQueryService;
   private final EnergyPortalUserService energyPortalUserService;
-  private final IndustryRoleService industryRoleService;
+  private final LicenceOrganisationService licenceOrganisationService;
   private final LicenceContinuationApplicationDetailQueryService licenceContinuationApplicationDetailQueryService;
   private final OrganisationGroupQueryService organisationGroupQueryService;
   private final LicenceScheduleAreaEventService licenceScheduleAreaEventService;
@@ -111,7 +111,7 @@ public class CrossLicenceEventTrackerService {
       LicenceScheduleExtensionRequestQueryService licenceScheduleExtensionRequestQueryService,
       LicenceWorkProgrammeAmendmentRequestQueryService licenceWorkProgrammeAmendmentRequestQueryService,
       EnergyPortalUserService energyPortalUserService,
-      IndustryRoleService industryRoleService,
+      LicenceOrganisationService licenceOrganisationService,
       LicenceContinuationApplicationDetailQueryService licenceContinuationApplicationDetailQueryService,
       OrganisationGroupQueryService organisationGroupQueryService,
       LicenceScheduleAreaEventService licenceScheduleAreaEventService
@@ -128,7 +128,7 @@ public class CrossLicenceEventTrackerService {
     this.licenceScheduleExtensionRequestQueryService = licenceScheduleExtensionRequestQueryService;
     this.licenceWorkProgrammeAmendmentRequestQueryService = licenceWorkProgrammeAmendmentRequestQueryService;
     this.energyPortalUserService = energyPortalUserService;
-    this.industryRoleService = industryRoleService;
+    this.licenceOrganisationService = licenceOrganisationService;
     this.licenceContinuationApplicationDetailQueryService = licenceContinuationApplicationDetailQueryService;
     this.organisationGroupQueryService = organisationGroupQueryService;
     this.licenceScheduleAreaEventService = licenceScheduleAreaEventService;
@@ -163,7 +163,7 @@ public class CrossLicenceEventTrackerService {
     var isRegulator = regulatorRoleService.isRegulator(user);
     var ownOrganisationUnitIds = isRegulator
         ? List.<Integer>of()
-        : industryRoleService.getEditorOrSubmitterOrganisationUnitIds(user.wuaId()).stream().toList();
+        : licenceOrganisationService.getUsersOrgUnitIds(user);
     var licenseeGroupOrgUnitIds = form.getLicenseeOrgGroupId() == null
         ? null
         : organisationGroupQueryService.getOrganisationUnitIdsByOrganisationGroupId(form.getLicenseeOrgGroupId());

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
-import uk.co.fivium.energyportal.serviceproviders.epmq.ScopeType;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisationgroup.OrganisationGroupQueryService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.OrganisationUnitJson;
@@ -18,6 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceReferenceCom
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceStatusType;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.currentstate.LicenceCurrentStateService;
@@ -28,7 +28,6 @@ import uk.co.nstauthority.licensingmanagementservice.phasedrelease.ReleasePhase;
 import uk.co.nstauthority.licensingmanagementservice.query.SearchResultItem;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
-import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 import uk.co.nstauthority.licensingmanagementservice.util.FilterUtil;
 
 @Service
@@ -39,6 +38,7 @@ public class LicenceSearchService {
   private final OrganisationUnitQueryService organisationUnitQueryService;
   private final OrganisationGroupQueryService organisationGroupQueryService;
   private final TeamQueryService teamQueryService;
+  private final LicenceOrganisationService licenceOrganisationService;
   private final LicenceStatusService licenceStatusService;
   private final TabbedLicencePageService tabbedLicencePageService;
   private final LicenceCurrentStateService licenceCurrentStateService;
@@ -50,6 +50,7 @@ public class LicenceSearchService {
       OrganisationUnitQueryService organisationUnitQueryService,
       OrganisationGroupQueryService organisationGroupQueryService,
       TeamQueryService teamQueryService,
+      LicenceOrganisationService licenceOrganisationService,
       LicenceStatusService licenceStatusService,
       TabbedLicencePageService tabbedLicencePageService,
       LicenceCurrentStateService licenceCurrentStateService,
@@ -60,6 +61,7 @@ public class LicenceSearchService {
     this.organisationUnitQueryService = organisationUnitQueryService;
     this.organisationGroupQueryService = organisationGroupQueryService;
     this.teamQueryService = teamQueryService;
+    this.licenceOrganisationService = licenceOrganisationService;
     this.licenceStatusService = licenceStatusService;
     this.tabbedLicencePageService = tabbedLicencePageService;
     this.licenceCurrentStateService = licenceCurrentStateService;
@@ -100,14 +102,14 @@ public class LicenceSearchService {
     } else if (featureFlagService.isEnabled(ReleasePhase.LMS2)) {
       visibleLicences = getLicencesInvolvingOrganisationUnits(
           batchFilteredLicences,
-          getUserOrgUnitIds(serviceUserDetail.wuaId())
+          licenceOrganisationService.getUsersOrgUnitIds(serviceUserDetail)
       );
     } else {
       // TODO LMS2-411: remove once LMS2 is live, along with licence responsible organisations
       visibleLicences = getLicencesWithResponsibleOrganisationUnits(
           batchFilteredLicences,
           responsibleOrganisationIds,
-          getUserOrgUnitIds(serviceUserDetail.wuaId())
+          licenceOrganisationService.getUsersOrgUnitIds(serviceUserDetail)
       );
     }
 
@@ -154,22 +156,6 @@ public class LicenceSearchService {
 
     return licences.stream()
         .filter(licence -> involvedLicenceIds.contains(licence.getId()))
-        .toList();
-  }
-
-  private List<Integer> getUserOrgUnitIds(Long wuaId) {
-    var organisationGroupIds = teamQueryService.getTeamRolesForUser(wuaId).stream()
-        .filter(teamRole -> teamRole.getTeam().getTeamType().equals(TeamType.ORGANISATION))
-        .filter(teamRole -> teamRole.getTeam().getScopeType().equals(ScopeType.ORGANISATION_GROUP.name()))
-        .map(teamRole -> Integer.valueOf(teamRole.getTeam().getScopeId()))
-        .toList();
-
-    if (organisationGroupIds.isEmpty()) {
-      return List.of();
-    }
-
-    return organisationGroupQueryService.getOrganisationUnitsByOrganisationGroupIds(organisationGroupIds).stream()
-        .map(OrganisationUnitJson::organisationUnitId)
         .toList();
   }
 

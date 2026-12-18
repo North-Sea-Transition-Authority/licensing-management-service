@@ -642,7 +642,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
 
     when(organisationApi.getOrganisationUnitsByIds(any(), any(), any(), any()))
         .thenReturn(List.of(organisationUnit(700, "Licensee A"), organisationUnit(800, "Licensee B")));
-    grantOrganisationGroupAccess(industryUser.wuaId(), 500, 700);
+    grantOrganisationGroupAccess(industryUser.wuaId(), 500, 700, Role.APPLICATION_SUBMITTER);
 
     var form = new EventTrackerForm();
     form.setLicenseeOrgUnitId(800);
@@ -651,6 +651,26 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
 
     assertThat(result.tableRows()).hasSize(2);
     assertThat(result.tableRows().get(1).rowValues().get(0).value()).isEqualTo("P 989");
+  }
+
+  @Test
+  void getEventTrackerTable_whenIndustryUserHasNonEditorRoleInOwnOrganisationGroup_thenSeesOwnOrganisationLicences() {
+    var ownLicence = persistLicenceWithResponsibleOrganisation(9014, "985", "P 985", 700);
+    var otherLicence = persistLicenceWithResponsibleOrganisation(9015, "984", "P 984", 800);
+
+    persistEventCache(ownLicence, LocalDate.of(2040, Month.JANUARY, 1));
+    persistEventCache(otherLicence, LocalDate.of(2041, Month.JANUARY, 1));
+
+    entityManager.flush();
+
+    when(organisationApi.getOrganisationUnitsByIds(any(), any(), any(), any()))
+        .thenReturn(List.of(organisationUnit(700, "Licensee A"), organisationUnit(800, "Licensee B")));
+    grantOrganisationGroupAccess(industryUser.wuaId(), 500, 700, Role.VIEW_ORGANISATION_LICENCES);
+
+    var result = crossLicenceEventTrackerService.getEventTrackerTable(new EventTrackerForm(), industryUser);
+
+    assertThat(result.tableRows()).hasSize(2);
+    assertThat(result.tableRows().get(1).rowValues().get(0).value()).isEqualTo("P 985");
   }
 
   @Test
@@ -668,7 +688,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
     assertThat(result.tableRows()).hasSize(1);
   }
 
-  private void grantOrganisationGroupAccess(Long wuaId, int organisationGroupId, int organisationUnitId) {
+  private void grantOrganisationGroupAccess(Long wuaId, int organisationGroupId, int organisationUnitId, Role role) {
     var team = new Team();
     team.setName("Organisation group %d".formatted(organisationGroupId));
     team.setTeamType(TeamType.ORGANISATION);
@@ -678,7 +698,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
 
     var teamRole = new TeamRole();
     teamRole.setTeam(team);
-    teamRole.setRole(Role.APPLICATION_SUBMITTER);
+    teamRole.setRole(role);
     teamRole.setWuaId(wuaId);
     entityManager.persist(teamRole);
 

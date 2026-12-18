@@ -81,7 +81,7 @@ class ReviewAndApplyScheduleControllerTest extends AbstractControllerTest {
 
     when(licenceService.getLicencePageCaption(licence)).thenReturn(PAGE_CAPTION);
     when(licenceScheduleDetailService.getByIdOrThrow(licenceScheduleDetail.getId())).thenReturn(licenceScheduleDetail);
-    var summaryCardView = new TimelineSummaryCardView("date", "date2", true, "1", "status", "", "", List.of());
+    var summaryCardView = new TimelineSummaryCardView("date", "date2", "1", "status", "", "", List.of());
     when(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail)).thenReturn(summaryCardView);
     when(scheduleRelativeDateValidationService.doesFinalPhaseEndDateMatchEndOfInitialTerm(licenceScheduleDetail))
         .thenReturn(true);
@@ -111,7 +111,7 @@ class ReviewAndApplyScheduleControllerTest extends AbstractControllerTest {
 
     when(licenceService.getLicencePageCaption(licence)).thenReturn(PAGE_CAPTION);
     when(licenceScheduleDetailService.getByIdOrThrow(licenceScheduleDetail.getId())).thenReturn(licenceScheduleDetail);
-    var summaryCardView = new TimelineSummaryCardView("date", "date2", true, "1", "status", "", "", List.of());
+    var summaryCardView = new TimelineSummaryCardView("date", "date2", "1", "status", "", "", List.of());
     when(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail)).thenReturn(summaryCardView);
     when(scheduleRelativeDateValidationService.doesFinalPhaseEndDateMatchEndOfInitialTerm(licenceScheduleDetail))
         .thenReturn(false);
@@ -138,7 +138,7 @@ class ReviewAndApplyScheduleControllerTest extends AbstractControllerTest {
 
     when(licenceService.getLicencePageCaption(licence)).thenReturn(PAGE_CAPTION);
     when(licenceScheduleDetailService.getByIdOrThrow(licenceScheduleDetail.getId())).thenReturn(licenceScheduleDetail);
-    var summaryCardView = new TimelineSummaryCardView("date", "date2", true, "1", "status", "", "", List.of());
+    var summaryCardView = new TimelineSummaryCardView("date", "date2", "1", "status", "", "", List.of());
     when(licenceScheduleTimelineService.getTimelineSummaryCardView(licenceScheduleDetail)).thenReturn(summaryCardView);
     when(scheduleRelativeDateValidationService.doesFinalPhaseEndDateMatchEndOfInitialTerm(licenceScheduleDetail))
         .thenReturn(true);

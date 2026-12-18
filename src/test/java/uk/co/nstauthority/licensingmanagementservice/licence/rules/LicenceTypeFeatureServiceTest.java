@@ -163,14 +163,4 @@ class LicenceTypeFeatureServiceTest {
         LicenceType.SEAWARD_PRODUCTION
     );
   }
-
-  @Test
-  void canShowLicenceRoundIssuedOn_whenEnabled_ReturnsTrue() {
-    assertThat(underTest.canShowLicenceRoundIssuedOn(LicenceType.SEAWARD_PRODUCTION)).isTrue();
-  }
-
-  @Test
-  void canShowLicenceRoundIssuedOn_whenNotEnabled_ReturnsFalse() {
-    assertThat(underTest.canShowLicenceRoundIssuedOn(LicenceType.CARBON_STORAGE)).isFalse();
-  }
 }

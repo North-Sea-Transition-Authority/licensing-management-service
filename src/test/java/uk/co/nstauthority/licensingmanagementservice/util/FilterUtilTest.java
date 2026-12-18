@@ -25,6 +25,11 @@ class FilterUtilTest {
   }
 
   @Test
+  void matchesTextInput_Filter_whenItemTextNull_thenFalse() {
+    assertFalse(FilterUtil.matchesTextInput(null, "text"));
+  }
+
+  @Test
   void matchesTextInput_Filter_whenNoMatch_thenFalse() {
     assertFalse(FilterUtil.matchesTextInput("Text on item", "no match"));
   }

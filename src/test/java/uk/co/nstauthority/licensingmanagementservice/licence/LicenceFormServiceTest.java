@@ -83,6 +83,24 @@ class LicenceFormServiceTest {
   }
 
   @Test
+  void saveNewLicenceFromForm_whenRoundIssuedOnSupplied_thenRoundIsSaved() {
+    var form = new NewLicenceForm();
+    form.setLicenceType(LicenceType.CARBON_STORAGE);
+    form.setLicenceNumber("001");
+    form.setLicenceStatus(LicenceStatusType.EXTANT);
+    form.getLicenceStatusDate().setDate(LocalDate.of(2024, Month.JUNE, 15));
+    form.setOrganisationUnitIds(List.of("1"));
+    form.setRoundIssuedOn("2nd");
+
+    when(licenceService.getNextLicenceId()).thenReturn(10000);
+
+    licenceFormService.saveNewLicenceFromForm(form);
+
+    verify(licenceRepository).save(licenceCaptor.capture());
+    assertThat(licenceCaptor.getValue().getRoundIssuedOn()).isEqualTo("2nd");
+  }
+
+  @Test
   void getPreselectedOrganisationUnits() {
     var orgUnitJson = new OrganisationUnitJson(
         1,
@@ -138,6 +156,7 @@ class LicenceFormServiceTest {
   @Test
   void getEditLicenceDetailsForm() {
     var licence = new Licence();
+    licence.setRoundIssuedOn("2nd");
     var statusDate = LocalDate.of(2024, Month.JUNE, 15);
 
     var latestLicenceStatus = new LicenceStatus();
@@ -151,6 +170,7 @@ class LicenceFormServiceTest {
 
     assertThat(form.getLicenceStatus()).isEqualTo(LicenceStatusType.EXTANT);
     assertThat(form.getLicenceStatusDate().getAsLocalDate()).contains(statusDate);
+    assertThat(form.getRoundIssuedOn()).isEqualTo("2nd");
   }
 
   @Test
@@ -181,6 +201,24 @@ class LicenceFormServiceTest {
 
     verify(licenceStatusService).recordLicenceStatus(licence, LicenceStatusType.REVOKED, statusDate);
     verify(licenceResponsibleOrganisationService).saveLicenseesFromForm(licence, form.getOrganisationUnitIds());
+  }
+
+  @Test
+  void saveEditLicenceDetailsFromForm_whenRoundIssuedOnSupplied_thenRoundIsSaved() {
+    var licence = new Licence();
+
+    var form = new EditLicenceDetailsForm();
+    form.setLicenceStatus(LicenceStatusType.EXTANT);
+    form.getLicenceStatusDate().setDate(LocalDate.of(2024, Month.JUNE, 15));
+    form.setOrganisationUnitIds(List.of("1"));
+    form.setRoundIssuedOn("3rd");
+
+    when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
+
+    licenceFormService.saveEditLicenceDetailsFromForm(licence, form);
+
+    verify(licenceRepository).save(licence);
+    assertThat(licence.getRoundIssuedOn()).isEqualTo("3rd");
   }
 
   @Test

@@ -6,7 +6,6 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.
 public record TimelineSummaryCardView(
     String licenceStartDate,
     String licenceExpiryDate,
-    boolean showRoundIssuedOn,
     String roundIssuedOn,
     String status,
     String licenceEndedDate,

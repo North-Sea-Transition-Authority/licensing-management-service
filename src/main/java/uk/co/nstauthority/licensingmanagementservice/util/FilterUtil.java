@@ -17,6 +17,10 @@ public class FilterUtil {
       return true;
     }
 
+    if (textFromDataItem == null) {
+      return false;
+    }
+
     return textFromDataItem.toLowerCase().contains(textInputOnFilter.toLowerCase());
   }
 

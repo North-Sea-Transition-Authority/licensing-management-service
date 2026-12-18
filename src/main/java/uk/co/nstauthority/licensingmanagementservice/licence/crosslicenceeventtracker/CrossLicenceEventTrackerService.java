@@ -141,6 +141,7 @@ public class CrossLicenceEventTrackerService {
         .where(getLicenceTypeCondition(form))
         .and(getEventDateCondition(form))
         .and(getRequestTypeCondition(form))
+        .and(getRoundCondition(form))
         .fetchInto(LicenceEventCache.class);
 
     var licenceIds = eventCaches.stream()
@@ -256,6 +257,14 @@ public class CrossLicenceEventTrackerService {
     }
 
     return LICENCES.TYPE.in(form.getLicenceTypes());
+  }
+
+  private Condition getRoundCondition(EventTrackerForm form) {
+    if (StringUtils.isBlank(form.getRoundIssuedOn())) {
+      return DSL.noCondition();
+    }
+
+    return LICENCES.ROUND_ISSUED_ON.containsIgnoreCase(form.getRoundIssuedOn().trim());
   }
 
   private Condition getRequestTypeCondition(EventTrackerForm form) {

@@ -45,7 +45,6 @@ class LicenceSummaryCardServiceTest {
             new OrganisationNameView("BP EXPLORATION (ALPHA) LIMITED", "00123456"),
             new OrganisationNameView("SHELL U.K. LIMITED", "00140141")
         ));
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(LicenceType.CARBON_STORAGE)).thenReturn(true);
 
     var result = licenceSummaryCardService.getLicenceSummaryCardView(licence);
 
@@ -55,7 +54,6 @@ class LicenceSummaryCardServiceTest {
             new OrganisationNameView("BP EXPLORATION (ALPHA) LIMITED", "00123456"),
             new OrganisationNameView("SHELL U.K. LIMITED", "00140141")
         ),
-        true,
         "Round 1"
     ));
   }
@@ -69,14 +67,12 @@ class LicenceSummaryCardServiceTest {
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(null);
     when(licenceResponsibleOrganisationService.getLicenseeNameViews(licence))
         .thenReturn(List.of());
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(LicenceType.GAS_STORAGE)).thenReturn(false);
 
     var result = licenceSummaryCardService.getLicenceSummaryCardView(licence);
 
     assertThat(result).usingRecursiveComparison().isEqualTo(new LicenceSummaryCardView(
         null,
         List.of(),
-        false,
         null
     ));
   }

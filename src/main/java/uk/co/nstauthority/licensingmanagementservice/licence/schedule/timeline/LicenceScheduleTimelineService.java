@@ -134,7 +134,6 @@ public class LicenceScheduleTimelineService {
     return new TimelineSummaryCardView(
         DateFormatUtil.convertToDisplayText(licenceStartDate.getStartDate()),
         licenceExpiryDateString,
-        licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType()),
         licence.getRoundIssuedOn(),
         licenceStatusService.getCurrentStatus(licence).getDisplayName(),
         licenceEndDateString,

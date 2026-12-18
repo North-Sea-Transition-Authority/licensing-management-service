@@ -347,6 +347,38 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
   }
 
   @Test
+  void getEventTrackerTable_whenRoundFilterApplied_thenOnlyMatchingRoundsReturned() {
+    var roundedLicence = LicenceTestUtil.builder()
+        .withId(9006)
+        .withLicenceType(LicenceType.CARBON_STORAGE)
+        .withLicenceNumber("994")
+        .withLicenceReference("CS 994")
+        .withRoundIssuedOn("2nd Round")
+        .build();
+    entityManager.persist(roundedLicence);
+
+    var unroundedLicence = LicenceTestUtil.builder()
+        .withId(9007)
+        .withLicenceType(LicenceType.CARBON_STORAGE)
+        .withLicenceNumber("993")
+        .withLicenceReference("CS 993")
+        .build();
+    entityManager.persist(unroundedLicence);
+
+    persistEventCache(roundedLicence, LocalDate.of(2033, Month.JANUARY, 1));
+    persistEventCache(unroundedLicence, LocalDate.of(2034, Month.JANUARY, 1));
+    entityManager.flush();
+
+    var form = new EventTrackerForm();
+    form.setRoundIssuedOn("2ND");
+
+    var result = crossLicenceEventTrackerService.getEventTrackerTable(form, regulatorUser());
+
+    assertThat(result.tableRows()).hasSize(2);
+    assertThat(result.tableRows().get(1).rowValues().get(0).value()).isEqualTo("CS 994");
+  }
+
+  @Test
   void getEventTrackerTable_whenRequestTypeFilterApplied_thenOnlyMatchingApplicationTypesReturned() {
     var extensionLicence = LicenceTestUtil.builder()
         .withId(9009)

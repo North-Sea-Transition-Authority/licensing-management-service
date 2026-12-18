@@ -12,6 +12,12 @@
     </@fdsSearch.searchFilterItem>
 </#macro>
 
+<#macro roundFilter form>
+    <@fdsSearch.searchFilterItem itemName="Round" expanded=form.roundIssuedOn?has_content>
+        <@fdsSearch.searchTextInput path="form.roundIssuedOn" labelText="Round" labelClass="govuk-visually-hidden"/>
+    </@fdsSearch.searchFilterItem>
+</#macro>
+
 <#macro licenceStatusFilter form licenceStatuses>
     <@fdsSearch.searchFilterItem itemName="Licence status" expanded=form.licenceStatuses?has_content>
         <@fdsSearch.searchCheckboxes path="form.licenceStatuses" checkboxes=licenceStatuses/>

@@ -26,6 +26,7 @@ extendContainerWidth=true
             form=form
             licenceTypes=licenceTypes
             />
+            <@dataItemFilter.roundFilter form=form/>
             <#if isRegulatorUser>
                 <@dataItemFilter.licenceStatusFilter
                 form=form

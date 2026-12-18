@@ -58,7 +58,6 @@ class LicenceScheduleMockupData {
     return new TimelineSummaryCardView(
         "1 January 2020",
         "1 January 2046",
-        true,
         "33",
         "Extant",
         "",

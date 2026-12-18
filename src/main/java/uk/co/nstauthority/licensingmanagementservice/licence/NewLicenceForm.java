@@ -18,6 +18,8 @@ public class NewLicenceForm {
 
   private String organisationUnitSelector;
 
+  private String roundIssuedOn;
+
   public LicenceType getLicenceType() {
     return licenceType;
   }
@@ -64,5 +66,13 @@ public class NewLicenceForm {
 
   public void setOrganisationUnitSelector(String organisationUnitSelector) {
     this.organisationUnitSelector = organisationUnitSelector;
+  }
+
+  public String getRoundIssuedOn() {
+    return roundIssuedOn;
+  }
+
+  public void setRoundIssuedOn(String roundIssuedOn) {
+    this.roundIssuedOn = roundIssuedOn;
   }
 }

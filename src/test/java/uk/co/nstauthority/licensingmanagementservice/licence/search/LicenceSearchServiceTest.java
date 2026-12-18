@@ -132,6 +132,43 @@ class LicenceSearchServiceTest {
   }
 
   @Test
+  void getSearchResultItems_whenLicenceHasRoundOrNot_ReturnsItemWithRoundEntry() {
+    var licenceWithRound = buildExtantLicenceWithRound("2nd");
+    var licences = List.of(licenceWithRound, CARBON_STORAGE_LICENCE);
+    when(licenceService.getAllLicences()).thenReturn(licences);
+    when(licenceStatusService.getCurrentStatusesByLicenceId(licences)).thenReturn(statusMapFor(licences));
+    when(licenceResponsibleOrganisationService.getAllByLicenceIn(licences)).thenReturn(List.of());
+
+    var result = licenceSearchService.getSearchResultItems(new LicenceSearchFilterForm(), serviceUserDetail);
+
+    assertThat(result)
+        .usingRecursiveComparison()
+        .ignoringCollectionOrder()
+        .isEqualTo(List.of(
+            buildSearchResultItem(licenceWithRound, List.of()),
+            buildSearchResultItem(CARBON_STORAGE_LICENCE, List.of())
+        ));
+  }
+
+  @Test
+  void getSearchResultItems_FilterByRound_ReturnsOnlyLicencesWithMatchingRound() {
+    var licenceWithRound = buildExtantLicenceWithRound("2nd Round");
+    var licences = List.of(licenceWithRound, CARBON_STORAGE_LICENCE);
+    when(licenceService.getAllLicences()).thenReturn(licences);
+    when(licenceStatusService.getCurrentStatusesByLicenceId(licences)).thenReturn(statusMapFor(licences));
+    when(licenceResponsibleOrganisationService.getAllByLicenceIn(List.of(licenceWithRound))).thenReturn(List.of());
+
+    var filterForm = new LicenceSearchFilterForm();
+    filterForm.setRoundIssuedOn("2ND");
+
+    var result = licenceSearchService.getSearchResultItems(filterForm, serviceUserDetail);
+
+    assertThat(result)
+        .usingRecursiveComparison()
+        .isEqualTo(List.of(buildSearchResultItem(licenceWithRound, List.of())));
+  }
+
+  @Test
   void getSearchResultItems_FilterByReference_ReturnsFilteredResults() {
     var licences = List.of(SEAWARD_PRODUCTION_LICENCE, CARBON_STORAGE_LICENCE, CARBON_STORAGE_LICENCE_2);
     when(licenceService.getAllLicences())
@@ -507,6 +544,16 @@ class LicenceSearchServiceTest {
     return "/licences/%d/default-tab".formatted(licence.getId());
   }
 
+  private static Licence buildExtantLicenceWithRound(String round) {
+    LICENCE_STATUSES_BY_ID.put(6, LicenceStatusType.EXTANT);
+    return LicenceTestUtil.builder()
+        .withId(6)
+        .withLicenceType(LicenceType.CARBON_STORAGE)
+        .withLicenceReference("CS3")
+        .withRoundIssuedOn(round)
+        .build();
+  }
+
   private static SearchResultItem buildSearchResultItem(Licence licence, List<String> licensees) {
     return SearchResultItem.newBuilder()
         .withId(licence.getId().toString())
@@ -516,6 +563,7 @@ class LicenceSearchServiceTest {
         .withDataItemRow(SummaryDataView.newBuilder()
             .addStringValue("Licensee(s)", String.join(", ", licensees))
             .addStringValue("Status", LICENCE_STATUSES_BY_ID.get(licence.getId()).getDisplayName())
+            .addStringValue("Round", licence.getRoundIssuedOn())
             .build())
         .build();
   }

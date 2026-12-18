@@ -36,7 +36,7 @@ Two facts govern everything below:
    LMS numbers those from 10000 upwards, leaving the range below that for Energy Portal ids.
 2. **The licence record is a copy that is overwritten hourly.** Anything LMS needs to add to a
    licence lives in a separate table, because a column on `licences` would be flattened by the
-   next refresh.
+   next refresh. The one exception is `round_issued_on`, which LMS also writes for licences it creates (§3).
 
 ---
 
@@ -100,8 +100,12 @@ is displayed. They are stored separately rather than derived, so a licence whose
 not equal its prefix plus its number is a data-quality signal.
 
 `round_issued_on` is free text describing the licensing round the licence was issued in. It is
-only shown for landward and seaward production licences; on other types expect it null or
-meaningless.
+shown for every licence type, and is null where no round is known.
+
+It has two sources. For a licence the Energy Portal returns, it is the Portal's value, overwritten by
+the refresh (§7.1). For a licence created or edited in LMS, it is whatever a user typed on the licence
+details page: the question is optional, so it is null when left blank, and surrounding spaces are not
+stored.
 
 ### 3.1 There is no row for a licence LMS has never seen
 
@@ -438,7 +442,9 @@ by meaningful editorial changes.
 
 1. **`licences` is a copy, not a source of truth.** The Energy Portal owns the record and the
    refresh overwrites LMS's copy hourly while it runs (§7.1). Anything written directly to `licences` outside that
-   process is lost at the next run.
+   process is lost at the next run for a licence the Energy Portal returns. This includes `round_issued_on`
+   typed in LMS: a licence the Portal also returns has the Portal's value (or null) written back over it
+   while the refresh runs. A licence LMS created itself is not returned by the Portal, so its value stays.
 2. **`licences.id` is external, except for carbon storage licences LMS loads itself.** For
    everything else it is the Energy Portal's id, not a sequence LMS controls, so it is stable
    across environments only to the extent the Portal data is. A carbon storage licence loaded by

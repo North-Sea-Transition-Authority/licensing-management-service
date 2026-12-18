@@ -167,7 +167,6 @@ class LicenceScheduleTimelineServiceTest {
     licenceExpiryDate.setExpiryDate(LocalDate.of(2026, Month.JANUARY, 1));
 
     when(licenceScheduleExpiryService.getExpiryForLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(Optional.of(licenceExpiryDate));
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType())).thenReturn(true);
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
@@ -181,7 +180,6 @@ class LicenceScheduleTimelineServiceTest {
         .isEqualTo(new TimelineSummaryCardView(
             DateFormatUtil.convertToDisplayText(licenceStartDate.getStartDate()),
             DateFormatUtil.convertToDisplayText(licenceExpiryDate.getExpiryDate()),
-            true,
             licence.getRoundIssuedOn(),
             LicenceStatusType.EXTANT.getDisplayName(),
             "",
@@ -203,7 +201,6 @@ class LicenceScheduleTimelineServiceTest {
     var licenceExpiryDate = new LicenceScheduleExpiry();
 
     when(licenceScheduleExpiryService.getExpiryForLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(Optional.of(licenceExpiryDate));
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType())).thenReturn(true);
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
@@ -214,14 +211,12 @@ class LicenceScheduleTimelineServiceTest {
         .extracting(
             TimelineSummaryCardView::licenceStartDate,
             TimelineSummaryCardView::licenceExpiryDate,
-            TimelineSummaryCardView::showRoundIssuedOn,
             TimelineSummaryCardView::roundIssuedOn,
             TimelineSummaryCardView::status
         )
         .containsExactly(
             DateFormatUtil.convertToDisplayText(licenceStartDate.getStartDate()),
             "",
-            true,
             licence.getRoundIssuedOn(),
             LicenceStatusType.EXTANT.getDisplayName()
         );
@@ -238,7 +233,6 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStartDateService.getByLicenceScheduleDetailOrThrow(licenceScheduleDetail)).thenReturn(licenceStartDate);
     when(licenceScheduleExpiryService.getExpiryForLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(Optional.empty());
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType())).thenReturn(false);
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
@@ -257,7 +251,6 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStartDateService.getByLicenceScheduleDetailOrThrow(licenceScheduleDetail)).thenReturn(licenceStartDate);
     when(licenceScheduleExpiryService.getExpiryForLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(Optional.empty());
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType())).thenReturn(false);
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
 
@@ -283,7 +276,6 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStartDateService.getByLicenceScheduleDetailOrThrow(licenceScheduleDetail)).thenReturn(licenceStartDate);
     when(licenceScheduleExpiryService.getExpiryForLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(Optional.empty());
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType())).thenReturn(false);
     when(licenceScheduleTermRequestCache.getTermsByLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(List.of(term));
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);
@@ -303,7 +295,6 @@ class LicenceScheduleTimelineServiceTest {
 
     when(licenceStartDateService.getByLicenceScheduleDetailOrThrow(licenceScheduleDetail)).thenReturn(licenceStartDate);
     when(licenceScheduleExpiryService.getExpiryForLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(Optional.empty());
-    when(licenceTypeRulesResolver.canShowLicenceRoundIssuedOn(licence.getType())).thenReturn(false);
     when(licenceScheduleTermRequestCache.getTermsByLicenceScheduleDetail(licenceScheduleDetail)).thenReturn(List.of());
 
     when(licenceStatusService.getCurrentStatus(licence)).thenReturn(LicenceStatusType.EXTANT);

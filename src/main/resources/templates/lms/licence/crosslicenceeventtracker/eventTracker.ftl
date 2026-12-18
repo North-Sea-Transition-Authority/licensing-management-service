@@ -15,6 +15,7 @@ extendContainerWidth=true
                 clearFilterText="Clear filters"
                 clearFilterUrl=springUrl(clearFilterUrl)>
                     <@dataItemFilter.licenceTypeFilter form=form licenceTypes=licenceTypes/>
+                    <@dataItemFilter.roundFilter form=form/>
                     <#if isRegulatorUser>
                         <@dataItemFilter.licenseeGroupFilter
                         form=form

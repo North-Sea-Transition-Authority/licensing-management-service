@@ -10,12 +10,21 @@ public class EventTrackerForm implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private List<String> licenceTypes;
+  private String roundIssuedOn;
   private List<String> requestTypes;
   private String fromDate;
   private String toDate;
   private Integer licenseeOrgUnitId;
   private Integer licenseeOrgGroupId;
   private List<String> eventStatuses;
+
+  public String getRoundIssuedOn() {
+    return roundIssuedOn;
+  }
+
+  public void setRoundIssuedOn(String roundIssuedOn) {
+    this.roundIssuedOn = roundIssuedOn;
+  }
 
   public List<String> getLicenceTypes() {
     return licenceTypes;

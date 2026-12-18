@@ -39,6 +39,13 @@ errorSummaryItems=errorSummaryItems>
             formId="form-licence-status-date"
         />
 
+        <@fdsTextInput.textInput
+            path="form.roundIssuedOn"
+            labelText="What round was the licence issued on?"
+            optionalLabel=true
+            inputClass="govuk-!-width-one-third"
+        />
+
         <@fdsFieldset.fieldset legendHeading="Add licensees" showHeadingOnly=true legendHeadingSize="h2">
             <@fdsAddToList.addToList
                 pathForList="form.organisationUnitIds"

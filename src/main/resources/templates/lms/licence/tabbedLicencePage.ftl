@@ -64,10 +64,8 @@
             ${licenseeList}
         </@fdsSummaryList.summaryListRowNoAction>
 
-        <#if licenceSummaryCardView.showRoundIssuedOn()>
-            <@fdsSummaryList.summaryListRowNoAction keyText="Round number">
-                ${licenceSummaryCardView.roundIssuedOn()!""}
-            </@fdsSummaryList.summaryListRowNoAction>
-        </#if>
+        <@fdsSummaryList.summaryListRowNoAction keyText="Round number">
+            ${licenceSummaryCardView.roundIssuedOn()!""}
+        </@fdsSummaryList.summaryListRowNoAction>
     </@fdsSummaryList.summaryListCard>
 </#macro>

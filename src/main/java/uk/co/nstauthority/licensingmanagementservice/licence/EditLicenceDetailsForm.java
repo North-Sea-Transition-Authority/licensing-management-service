@@ -13,6 +13,8 @@ public class EditLicenceDetailsForm {
 
   private String organisationUnitSelector;
 
+  private String roundIssuedOn;
+
   public LicenceStatusType getLicenceStatus() {
     return licenceStatus;
   }
@@ -43,5 +45,13 @@ public class EditLicenceDetailsForm {
 
   public void setOrganisationUnitSelector(String organisationUnitSelector) {
     this.organisationUnitSelector = organisationUnitSelector;
+  }
+
+  public String getRoundIssuedOn() {
+    return roundIssuedOn;
+  }
+
+  public void setRoundIssuedOn(String roundIssuedOn) {
+    this.roundIssuedOn = roundIssuedOn;
   }
 }

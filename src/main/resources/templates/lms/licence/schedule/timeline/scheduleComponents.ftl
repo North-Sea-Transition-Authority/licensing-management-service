@@ -38,11 +38,9 @@
             ${timelineSummaryCardView.status()!""}
         </@fdsSummaryList.summaryListRowNoAction>
 
-        <#if timelineSummaryCardView.showRoundIssuedOn()>
-            <@fdsSummaryList.summaryListRowNoAction keyText="Round number">
-                ${timelineSummaryCardView.roundIssuedOn()!""}
-            </@fdsSummaryList.summaryListRowNoAction>
-        </#if>
+        <@fdsSummaryList.summaryListRowNoAction keyText="Round number">
+            ${timelineSummaryCardView.roundIssuedOn()!""}
+        </@fdsSummaryList.summaryListRowNoAction>
 
         <#assign licenseeList>
           <@organisationTable.organisationTable organisations=timelineSummaryCardView.licensees() caption="Licensees"/>

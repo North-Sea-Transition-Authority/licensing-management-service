@@ -11,6 +11,7 @@ public class LicenceSearchFilterForm implements Serializable {
 
   private String licenceReference;
   private List<String> licenceTypes;
+  private String roundIssuedOn;
   private List<String> licenceStatuses;
   private Integer licenseeOrgGroupId;
   private Integer licenseeOrgUnitId;
@@ -21,6 +22,14 @@ public class LicenceSearchFilterForm implements Serializable {
 
   public void setLicenceReference(String licenceReference) {
     this.licenceReference = licenceReference;
+  }
+
+  public String getRoundIssuedOn() {
+    return roundIssuedOn;
+  }
+
+  public void setRoundIssuedOn(String roundIssuedOn) {
+    this.roundIssuedOn = roundIssuedOn;
   }
 
   public List<String> getLicenceTypes() {

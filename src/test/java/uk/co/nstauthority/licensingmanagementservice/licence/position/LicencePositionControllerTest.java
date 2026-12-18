@@ -93,7 +93,7 @@ class LicencePositionControllerTest extends AbstractControllerTest {
   void setUp() {
     when(licenceService.findLicenceByIdOrThrow(LICENCE_ID)).thenReturn(LICENCE);
     when(licenceSummaryCardService.getLicenceSummaryCardView(LICENCE))
-        .thenReturn(new LicenceSummaryCardView("Extant", List.of(new OrganisationNameView("Licensee Ltd", "SC204871")), false, null));
+        .thenReturn(new LicenceSummaryCardView("Extant", List.of(new OrganisationNameView("Licensee Ltd", "SC204871")), null));
   }
 
   @Test

@@ -42,6 +42,7 @@ public class LicenceFormService {
     licence.setPrefix(form.getLicenceType().getPrefix());
     licence.setLicenceNumber(form.getLicenceNumber());
     licence.setLicenceReference(form.getLicenceType().getPrefix() + form.getLicenceNumber());
+    licence.setRoundIssuedOn(form.getRoundIssuedOn());
 
     var savedLicence = licenceRepository.save(licence);
     licenceStatusService.recordLicenceStatus(
@@ -81,11 +82,15 @@ public class LicenceFormService {
       form.setLicenceStatus(latestLicenceStatus.getStatus());
       form.getLicenceStatusDate().setDate(latestLicenceStatus.getStatusDate());
     });
+    form.setRoundIssuedOn(licence.getRoundIssuedOn());
     return form;
   }
 
   @Transactional
   public void saveEditLicenceDetailsFromForm(Licence licence, EditLicenceDetailsForm form) {
+    licence.setRoundIssuedOn(form.getRoundIssuedOn());
+    licenceRepository.save(licence);
+
     if (form.getLicenceStatus() != licenceStatusService.getCurrentStatus(licence)) {
       licenceStatusService.recordLicenceStatus(
           licence,

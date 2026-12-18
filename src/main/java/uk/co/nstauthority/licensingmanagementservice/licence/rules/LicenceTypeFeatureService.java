@@ -99,9 +99,4 @@ public class LicenceTypeFeatureService implements LicenceTypeRulesResolver {
         .filter(LicenceTypeFeature.CAN_CREATE_LICENCE_ASSIGNMENT_APPLICATIONS::isEnabledFor)
         .toList();
   }
-
-  @Override
-  public boolean canShowLicenceRoundIssuedOn(LicenceType licenceType) {
-    return LicenceTypeFeature.SHOW_ROUND_ISSUED_ON.isEnabledFor(licenceType);
-  }
 }

@@ -166,7 +166,6 @@ class TabbedLicencePageServiceTest {
     var licenceSummaryCardView = new LicenceSummaryCardView(
         "Extant",
         List.of(new OrganisationNameView("SHELL U.K. LIMITED", "00140141")),
-        true,
         "Round 1"
     );
     when(licenceSummaryCardService.getLicenceSummaryCardView(LICENCE)).thenReturn(licenceSummaryCardView);

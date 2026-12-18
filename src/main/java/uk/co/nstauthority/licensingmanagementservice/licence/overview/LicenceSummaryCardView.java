@@ -6,7 +6,6 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.organisations.
 public record LicenceSummaryCardView(
     String status,
     List<OrganisationNameView> licensees,
-    boolean showRoundIssuedOn,
     String roundIssuedOn
 ) {
 }

@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.lang.annotation.Annotation;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.continuation.Licenc
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamQueryService;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamRole;
 
 @Component
 @Order(8)
@@ -67,10 +70,7 @@ public class InvokingUserCanIssueApplicationDecisionInterceptorRule implements A
           && isIssuingDecision(licenceContinuationService
               .getLatestLicenceContinuationApplicationDetailByApplicationIdOrThrow(applicationId)
               .getStatus());
-      case SCHEDULE_AMENDMENT_APPLICATION -> regulatorRoleService.isDecisionIssuer(teamRoles)
-          && isIssuingDecision(scheduleWorkProgrammeApplicationService
-              .getLatestScheduleWorkProgrammeDetailByApplicationIdOrThrow(applicationId)
-              .getStatus());
+      case SCHEDULE_AMENDMENT_APPLICATION -> canIssueScheduleAmendmentDecision(teamRoles, applicationId);
       case LICENCE_ASSIGNMENT_APPLICATION -> false;
     };
 
@@ -86,6 +86,14 @@ public class InvokingUserCanIssueApplicationDecisionInterceptorRule implements A
     }
 
     return SecurityRuleResult.continueAsNormal();
+  }
+
+  private boolean canIssueScheduleAmendmentDecision(Set<TeamRole> teamRoles, UUID applicationId) {
+    var detail = scheduleWorkProgrammeApplicationService
+        .getLatestScheduleWorkProgrammeDetailByApplicationIdOrThrow(applicationId);
+
+    return regulatorRoleService.isDecisionIssuerFor(teamRoles, detail.getLicence().getType())
+        && isIssuingDecision(detail.getStatus());
   }
 
   private static boolean isIssuingDecision(ApplicationStatus status) {

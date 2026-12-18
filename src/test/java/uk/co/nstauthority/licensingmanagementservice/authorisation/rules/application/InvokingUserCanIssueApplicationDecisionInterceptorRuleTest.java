@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,12 +23,13 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleResult;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.AbstractInterceptorRuleTest;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.teams.RegulatorRoleService;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
@@ -115,14 +117,17 @@ class InvokingUserCanIssueApplicationDecisionInterceptorRuleTest extends Abstrac
   }
 
   @ParameterizedTest
-  @EnumSource(value = Role.class, names = {
-      "DECISION_ISSUER_OFFSHORE",
-      "DECISION_ISSUER_ONSHORE",
-      "DECISION_ISSUER_CARBON_STORAGE"
+  @CsvSource({
+      "DECISION_ISSUER_OFFSHORE, SEAWARD_PRODUCTION",
+      "DECISION_ISSUER_ONSHORE, LANDWARD_PRODUCTION",
+      "DECISION_ISSUER_CARBON_STORAGE, CARBON_STORAGE"
   })
-  void check_whenScheduleAmendmentDecisionIssuerAndIssuingDecision_thenPasses(Role role) throws NoSuchMethodException {
+  void check_whenScheduleAmendmentDecisionIssuerForLicenceTypeAndIssuingDecision_thenPasses(
+      Role role,
+      LicenceType licenceType
+  ) throws NoSuchMethodException {
     givenRequest(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getUrlSlug(), role);
-    givenScheduleAmendmentWithStatus(ApplicationStatus.ISSUE_DECISION);
+    givenScheduleAmendment(ApplicationStatus.ISSUE_DECISION, licenceType);
 
     var result = rule.check(getEndpointAnnotation(), request, response);
 
@@ -130,8 +135,28 @@ class InvokingUserCanIssueApplicationDecisionInterceptorRuleTest extends Abstrac
   }
 
   @Test
+  void check_whenScheduleAmendmentDecisionIssuerForDifferentLicenceType_thenForbidden() throws NoSuchMethodException {
+    givenRequest(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getUrlSlug(), Role.DECISION_ISSUER_ONSHORE);
+    givenScheduleAmendment(ApplicationStatus.ISSUE_DECISION, LicenceType.SEAWARD_PRODUCTION);
+
+    var result = rule.check(getEndpointAnnotation(), request, response);
+
+    assertThat(result).extracting(
+        SecurityRuleResult::hasRulePassed,
+        SecurityRuleResult::failureStatus,
+        SecurityRuleResult::failureMessage
+    ).containsExactly(
+        false,
+        HttpStatus.FORBIDDEN,
+        "wuaId 7 cannot issue the decision on %s %s"
+            .formatted(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getDisplayName(), APPLICATION_ID)
+    );
+  }
+
+  @Test
   void check_whenScheduleAmendmentAndUserIsContinuationIssuer_thenForbidden() throws NoSuchMethodException {
     givenRequest(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getUrlSlug(), Role.CONTINUATION_ISSUER);
+    givenScheduleAmendment(ApplicationStatus.ISSUE_DECISION, LicenceType.SEAWARD_PRODUCTION);
 
     var result = rule.check(getEndpointAnnotation(), request, response);
 
@@ -141,7 +166,7 @@ class InvokingUserCanIssueApplicationDecisionInterceptorRuleTest extends Abstrac
   @Test
   void check_whenScheduleAmendmentNotIssuingDecision_thenForbidden() throws NoSuchMethodException {
     givenRequest(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION.getUrlSlug(), Role.DECISION_ISSUER_OFFSHORE);
-    givenScheduleAmendmentWithStatus(ApplicationStatus.DRAFT_DECISION);
+    givenScheduleAmendment(ApplicationStatus.DRAFT_DECISION, LicenceType.SEAWARD_PRODUCTION);
 
     var result = rule.check(getEndpointAnnotation(), request, response);
 
@@ -191,9 +216,11 @@ class InvokingUserCanIssueApplicationDecisionInterceptorRuleTest extends Abstrac
         .thenReturn(detail);
   }
 
-  private void givenScheduleAmendmentWithStatus(ApplicationStatus status) {
-    var detail = new ScheduleWorkProgrammeApplicationDetail(UUID.randomUUID());
-    detail.setStatus(status);
+  private void givenScheduleAmendment(ApplicationStatus status, LicenceType licenceType) {
+    var detail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withStatus(status)
+        .withLicenceType(licenceType)
+        .build();
     when(scheduleWorkProgrammeApplicationService.getLatestScheduleWorkProgrammeDetailByApplicationIdOrThrow(APPLICATION_ID))
         .thenReturn(detail);
   }

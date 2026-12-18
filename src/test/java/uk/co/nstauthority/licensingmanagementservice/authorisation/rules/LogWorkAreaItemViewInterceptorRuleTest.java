@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Map;
@@ -18,6 +19,8 @@ import org.springframework.web.servlet.HandlerMapping;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaItemView;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaItemViewService;
@@ -96,6 +99,50 @@ class LogWorkAreaItemViewInterceptorRuleTest extends AbstractInterceptorRuleTest
 
     verify(workAreaItemViewService, never()).logWorkAreaItemView(any());
     assertThat(result.hasRulePassed()).isTrue();
+  }
+
+  @Test
+  void check_whenApplicationTypeIsLogged_thenLogsView() throws NoSuchMethodException {
+    var itemId = UUID.randomUUID();
+    stubRequestPathVariables(itemId, ApplicationType.CONTINUATION_APPLICATION);
+    when(userDetailService.getUserDetail()).thenReturn(serviceUserDetail);
+
+    var annotation = getAnnotation(
+        InterceptorRuleTestEndpoints.class.getDeclaredMethod("logWorkAreaItemContinuationOnly"),
+        LogWorkAreaItemView.class
+    );
+
+    var result = rule.check(annotation, request, response);
+
+    var captor = ArgumentCaptor.forClass(WorkAreaItemView.class);
+    verify(workAreaItemViewService).logWorkAreaItemView(captor.capture());
+
+    assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(
+        new WorkAreaItemView(itemId, WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION, 42L)
+    );
+    assertThat(result.hasRulePassed()).isTrue();
+  }
+
+  @Test
+  void check_whenApplicationTypeIsNotLogged_thenSkipsLogging() throws NoSuchMethodException {
+    stubRequestPathVariables(UUID.randomUUID(), ApplicationType.SCHEDULE_AMENDMENT_APPLICATION);
+
+    var annotation = getAnnotation(
+        InterceptorRuleTestEndpoints.class.getDeclaredMethod("logWorkAreaItemContinuationOnly"),
+        LogWorkAreaItemView.class
+    );
+
+    var result = rule.check(annotation, request, response);
+
+    assertThat(result.hasRulePassed()).isTrue();
+    verifyNoInteractions(workAreaItemViewService, userDetailService);
+  }
+
+  private void stubRequestPathVariables(UUID itemId, ApplicationType applicationType) {
+    when(request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE)).thenReturn(Map.of(
+        "itemId", itemId.toString(),
+        ApplicationTypeArgumentResolver.APPLICATION_TYPE, applicationType.getUrlSlug()
+    ));
   }
 
   private void stubRequestPathVariable(UUID itemId) {

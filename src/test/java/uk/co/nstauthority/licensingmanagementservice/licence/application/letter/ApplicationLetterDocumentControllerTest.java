@@ -1,11 +1,13 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application.letter;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,16 +38,21 @@ import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceSectionServi
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentMailMergeFieldView;
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentMailMergeFieldViewService;
 import uk.co.nstauthority.licensingmanagementservice.AbstractControllerTest;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecision;
 import uk.co.nstauthority.licensingmanagementservice.document.AddSectionOption;
 import uk.co.nstauthority.licensingmanagementservice.document.instance.DocumentInstanceSectionDtoTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.viewtemplates.DocumentInstanceDtoTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.teams.Role;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamRoleTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.teams.TeamTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 
 @WebMvcTest(ApplicationLetterDocumentController.class)
@@ -113,7 +120,77 @@ class ApplicationLetterDocumentControllerTest extends AbstractControllerTest {
     when(licenceContinuationService.getLatestLicenceContinuationApplicationDetailByApplicationIdOrThrow(APP_ID))
         .thenReturn(continuationApplicationDetail);
 
-    when(teamQueryService.userHasRoleInTeamType(regulatorUser.wuaId(), TeamType.REGULATIONS_LICENSING, Set.of(Role.CONTINUATION_ISSUER))).thenReturn(true);
+    givenRegulatorUserHasRole(Role.CONTINUATION_ISSUER);
+  }
+
+  @Test
+  void classAnnotations_presentAndCorrect() {
+    assertThat(ApplicationLetterDocumentController.class).hasAnnotation(InvokingUserCanIssueApplicationDecision.class);
+  }
+
+  @Test
+  void renderEditSectionPage_whenUserIsNotContinuationIssuer_thenForbidden() throws Exception {
+    givenRegulatorUserHasRole(Role.DECISION_ISSUER_OFFSHORE);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ApplicationLetterDocumentController.class).renderEditSectionPage(APP_TYPE, APP_ID, SECTION_ID)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(documentInstanceSectionService);
+  }
+
+  @Test
+  void renderEditSectionPage_whenScheduleAmendmentDecisionIssuer_thenReturnsView() throws Exception {
+    var scheduleAmendment = ApplicationType.SCHEDULE_AMENDMENT_APPLICATION;
+    givenScheduleAmendmentWithLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    givenRegulatorUserHasRole(Role.DECISION_ISSUER_OFFSHORE);
+    when(applicationService.getApplication(scheduleAmendment, APP_ID)).thenReturn(application);
+    when(documentInstanceSectionService.getDocumentInstanceSectionDtoOrThrow(SECTION_ID))
+        .thenReturn(documentInstanceSectionDto);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ApplicationLetterDocumentController.class).renderEditSectionPage(scheduleAmendment, APP_ID, SECTION_ID)))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isOk())
+        .andExpect(view().name("lms/licence/application/documents/addOrEditLetterSection"));
+  }
+
+  @Test
+  void renderEditSectionPage_whenScheduleAmendmentDecisionIssuerForDifferentLicenceType_thenForbidden() throws Exception {
+    givenScheduleAmendmentWithLicenceType(LicenceType.LANDWARD_PRODUCTION);
+    givenRegulatorUserHasRole(Role.DECISION_ISSUER_OFFSHORE);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(ApplicationLetterDocumentController.class).renderEditSectionPage(
+                ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, APP_ID, SECTION_ID
+            )))
+                .with(user(regulatorUser))
+        )
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(documentInstanceSectionService);
+  }
+
+  private void givenScheduleAmendmentWithLicenceType(LicenceType licenceType) {
+    var detail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withStatus(ApplicationStatus.ISSUE_DECISION)
+        .withLicenceType(licenceType)
+        .build();
+    when(scheduleWorkProgrammeApplicationService.getLatestScheduleWorkProgrammeDetailByApplicationIdOrThrow(APP_ID))
+        .thenReturn(detail);
+  }
+
+  private void givenRegulatorUserHasRole(Role role) {
+    when(teamQueryService.getTeamRolesForUser(regulatorUser.wuaId())).thenReturn(Set.of(
+        TeamRoleTestUtil.newBuilder()
+            .withRole(role)
+            .withTeam(TeamTestUtil.newBuilder().withTeamType(TeamType.REGULATIONS_LICENSING).build())
+            .withWuaId(regulatorUser.wuaId())
+            .build()
+    ));
   }
 
 

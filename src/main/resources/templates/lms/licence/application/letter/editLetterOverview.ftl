@@ -9,9 +9,11 @@
   errorSummaryItems=errorList
   pageHeadingClass="govuk-heading-xl govuk-!-margin-bottom-2"
 >
-    <@fdsForm.htmlForm actionUrl=springUrl(signUrl)>
-      <@fdsAction.button buttonText="Approve and issue letter" buttonClass="govuk-button govuk-button--primary"/>
-    </@fdsForm.htmlForm>
+    <#if signUrl?has_content>
+      <@fdsForm.htmlForm actionUrl=springUrl(signUrl)>
+        <@fdsAction.button buttonText="Approve and issue letter" buttonClass="govuk-button govuk-button--primary"/>
+      </@fdsForm.htmlForm>
+    </#if>
 
     <@fdsAction.link
     linkText="Preview document"

@@ -19,6 +19,7 @@ import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.correct
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.position.LicencePositionBelongsToCorrectionLicence;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.position.LicencePositionBelongsToLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.AdministratorOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.SetEquityOperation;
 import uk.co.nstauthority.licensingmanagementservice.licence.operation.TransferEquityOperation;
@@ -76,6 +77,16 @@ public class InterceptorRuleTestEndpoints {
   @LogWorkAreaItemView(itemType = WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION, pathVariable = "itemId")
   public ResponseEntity<String> logWorkAreaItem() {
     return ResponseEntity.ok("log work area item test endpoint");
+  }
+
+  @GetMapping("/log-work-area-item-continuation-only")
+  @LogWorkAreaItemView(
+      itemType = WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION,
+      pathVariable = "itemId",
+      onlyForApplicationTypes = ApplicationType.CONTINUATION_APPLICATION
+  )
+  public ResponseEntity<String> logWorkAreaItemContinuationOnly() {
+    return ResponseEntity.ok("log work area item continuation only test endpoint");
   }
 
   @GetMapping("/log-work-area-item-disabled")

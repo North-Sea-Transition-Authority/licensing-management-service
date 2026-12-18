@@ -11,33 +11,26 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceDto;
 import uk.co.fivium.digitaldocumentlibrary.document.DocumentInstanceSectionsSummaryView;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.HasRolesInTeamType;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.RolesAndTeamType;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.LogWorkAreaItemView;
-import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.continuationapplication.ContinuationApplicationHasStatus;
+import uk.co.nstauthority.licensingmanagementservice.authorisation.rules.application.InvokingUserCanIssueApplicationDecision;
 import uk.co.nstauthority.licensingmanagementservice.breadcrumbs.Breadcrumbs;
 import uk.co.nstauthority.licensingmanagementservice.breadcrumbs.BreadcrumbsUtil;
 import uk.co.nstauthority.licensingmanagementservice.document.DocumentLinkingService;
 import uk.co.nstauthority.licensingmanagementservice.document.instance.LmsDocumentInstanceService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.Application;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationService;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.letter.ContinuationApplicationDocumentActionsController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
-import uk.co.nstauthority.licensingmanagementservice.teams.Role;
-import uk.co.nstauthority.licensingmanagementservice.teams.TeamType;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaDataItemType;
 
 @Controller
 @RequestMapping("/application/{applicationType}/{applicationId}")
-@ContinuationApplicationHasStatus(value = ApplicationStatus.ISSUE_DECISION)
-@HasRolesInTeamType(value = {
-    @RolesAndTeamType(roles = {Role.CONTINUATION_ISSUER}, teamType = TeamType.REGULATIONS_LICENSING)
-})
+@InvokingUserCanIssueApplicationDecision
 @LogWorkAreaItemView(
     itemType = WorkAreaDataItemType.LICENCE_CONTINUATION_APPLICATION,
-    pathVariable = "applicationId"
+    pathVariable = "applicationId",
+    onlyForApplicationTypes = ApplicationType.CONTINUATION_APPLICATION
 )
 public class ApplicationLetterController {
 
@@ -108,6 +101,20 @@ public class ApplicationLetterController {
 
     BreadcrumbsUtil.addBreadcrumbsToModel(modelAndView, breadcrumbs);
 
+    // TODO LMS1-861: remove this if once ContinuationApplicationDocumentActionsController is made generic
+    if (applicationType == ApplicationType.CONTINUATION_APPLICATION) {
+      modelAndView.addObject(
+          "signUrl",
+          ReverseRouter.route(on(ContinuationApplicationDocumentActionsController.class).approveAndSignDocument(
+              applicationType,
+              applicationId,
+              documentInstanceDto.id(),
+              null,
+              null
+          ))
+      );
+    }
+
     return modelAndView
         .addObject("documentInstanceDto", documentInstanceDto)
         .addObject("pageTitle", pageTitle)
@@ -129,16 +136,6 @@ public class ApplicationLetterController {
                 applicationType,
                 applicationId,
                 documentInstanceDto.id(),
-                null
-            ))
-        )
-        .addObject(
-            "signUrl",
-            ReverseRouter.route(on(ContinuationApplicationDocumentActionsController.class).approveAndSignDocument(
-                applicationType,
-                applicationId,
-                documentInstanceDto.id(),
-                null,
                 null
             ))
         );

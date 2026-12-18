@@ -7,6 +7,7 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CaseManagerRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ContinuationReviewerRoles;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.DecisionIssuerRoles;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.StewardRoles;
 
 @Service
@@ -58,6 +59,10 @@ public class RegulatorRoleService {
 
   public boolean isDecisionIssuer(Set<TeamRole> teamRoles) {
     return hasAnyRole(teamRoles, DECISION_ISSUER_ROLES);
+  }
+
+  public boolean isDecisionIssuerFor(Set<TeamRole> teamRoles, LicenceType licenceType) {
+    return hasRoleFor(teamRoles, DecisionIssuerRoles.getRequiredRoleForLicenceType(licenceType));
   }
 
   public boolean isCaseManagerFor(Set<TeamRole> teamRoles, LicenceType licenceType) {

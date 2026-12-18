@@ -133,6 +133,20 @@ class RegulatorRoleServiceTest {
   }
 
   @Test
+  void isDecisionIssuerFor_whenUserHasDecisionIssuerRoleForLicenceType_returnsTrue() {
+    var teamRole = TeamRoleTestUtil.newBuilder().withRole(Role.DECISION_ISSUER_OFFSHORE).build();
+
+    assertThat(regulatorRoleService.isDecisionIssuerFor(Set.of(teamRole), LicenceType.SEAWARD_PRODUCTION)).isTrue();
+  }
+
+  @Test
+  void isDecisionIssuerFor_whenUserHasDecisionIssuerRoleForDifferentLicenceType_returnsFalse() {
+    var teamRole = TeamRoleTestUtil.newBuilder().withRole(Role.DECISION_ISSUER_ONSHORE).build();
+
+    assertThat(regulatorRoleService.isDecisionIssuerFor(Set.of(teamRole), LicenceType.SEAWARD_PRODUCTION)).isFalse();
+  }
+
+  @Test
   void isCaseManagerFor_whenUserHasCaseManagerRoleForLicenceType_returnsTrue() {
     var teamRole = TeamRoleTestUtil.newBuilder().withRole(Role.CASE_MANAGER_ONSHORE).build();
 

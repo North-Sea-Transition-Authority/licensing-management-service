@@ -3,10 +3,12 @@ package uk.co.nstauthority.licensingmanagementservice.authorisation.rules;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.lang.annotation.Annotation;
+import java.util.List;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import uk.co.nstauthority.licensingmanagementservice.authentication.UserDetailService;
 import uk.co.nstauthority.licensingmanagementservice.authorisation.SecurityRuleResult;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeArgumentResolver;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaItemView;
 import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.WorkAreaItemViewService;
 
@@ -38,7 +40,7 @@ public class LogWorkAreaItemViewInterceptorRule implements AccessInterceptorRule
   ) {
     var logAnnotation = (LogWorkAreaItemView) annotation;
 
-    if (logAnnotation.disable()) {
+    if (logAnnotation.disable() || !isForLoggedApplicationType(logAnnotation, request)) {
       return SecurityRuleResult.continueAsNormal();
     }
 
@@ -51,5 +53,12 @@ public class LogWorkAreaItemViewInterceptorRule implements AccessInterceptorRule
     }
 
     return SecurityRuleResult.continueAsNormal();
+  }
+
+  private static boolean isForLoggedApplicationType(LogWorkAreaItemView logAnnotation, HttpServletRequest request) {
+    var applicationTypes = List.of(logAnnotation.onlyForApplicationTypes());
+
+    return applicationTypes.isEmpty()
+        || applicationTypes.contains(ApplicationTypeArgumentResolver.getFromRequest(request));
   }
 }

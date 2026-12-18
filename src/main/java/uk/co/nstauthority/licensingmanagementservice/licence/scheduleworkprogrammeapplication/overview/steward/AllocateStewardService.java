@@ -13,6 +13,7 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPor
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.StewardRoles;
+import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationRepository;
@@ -34,6 +35,7 @@ class AllocateStewardService {
   private final ClearDownWorkAreaLogService clearDownWorkAreaLogService;
   private final StewardAssignedNotificationService stewardAssignedNotificationService;
   private final CaseEventService caseEventService;
+  private final CrossLicenceEventTrackerService crossLicenceEventTrackerService;
 
   AllocateStewardService(
       TeamQueryService teamQueryService,
@@ -42,7 +44,8 @@ class AllocateStewardService {
       ScheduleWorkProgrammeApplicationDetailRepository scheduleWorkProgrammeApplicationDetailRepository,
       ClearDownWorkAreaLogService clearDownWorkAreaLogService,
       StewardAssignedNotificationService stewardAssignedNotificationService,
-      CaseEventService caseEventService
+      CaseEventService caseEventService,
+      CrossLicenceEventTrackerService crossLicenceEventTrackerService
   ) {
     this.teamQueryService = teamQueryService;
     this.energyPortalUserService = energyPortalUserService;
@@ -51,6 +54,7 @@ class AllocateStewardService {
     this.clearDownWorkAreaLogService = clearDownWorkAreaLogService;
     this.stewardAssignedNotificationService = stewardAssignedNotificationService;
     this.caseEventService = caseEventService;
+    this.crossLicenceEventTrackerService = crossLicenceEventTrackerService;
   }
 
   Map<String, String> getStewardOptions(LicenceType licenceType) {
@@ -84,6 +88,7 @@ class AllocateStewardService {
   public void saveSteward(ScheduleWorkProgrammeApplication application, Long stewardWuaId) {
     application.setStewardWuaId(stewardWuaId);
     scheduleWorkProgrammeApplicationRepository.save(application);
+    crossLicenceEventTrackerService.refreshApplicationCache(application);
     caseEventService.recordCaseEvent(
         CaseEventType.STEWARD_ALLOCATED,
         application,

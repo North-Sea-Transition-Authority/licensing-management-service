@@ -94,6 +94,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
         .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
         .withLicenceNumber("999")
         .withLicenceReference("P 999")
+        .withRoundIssuedOn("12")
         .build();
     entityManager.persist(licence);
 
@@ -104,7 +105,6 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
     eventCache.setCurrentTermPhase("Initial Term");
     eventCache.setNextTermPhase("Second Term");
     eventCache.setEventDate(LocalDate.of(2030, Month.JANUARY, 1));
-    eventCache.setQuadBlock("12/3");
     entityManager.persist(eventCache);
 
     entityManager.flush();
@@ -128,7 +128,7 @@ class CrossLicenceEventTrackerServiceIntegrationTest {
     assertThat(row.get(3).value()).isEqualTo(DateFormatUtil.convertToDisplayText(LocalDate.of(2030, Month.JANUARY, 1)));
     assertThat(row.get(3).sortValue()).isEqualTo("2030-01-01");
     assertThat(row.get(5).value()).isEqualTo("");
-    assertThat(row.get(6).value()).isEqualTo("12/3");
+    assertThat(row.get(6).value()).isEqualTo("12");
   }
 
   @Test

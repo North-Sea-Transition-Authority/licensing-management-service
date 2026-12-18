@@ -148,8 +148,12 @@ public class CrossLicenceEventTrackerService {
         .distinct()
         .toList();
 
+    var licences = licenceService.getLicencesByIds(licenceIds);
+    var roundByLicenceId = licences.stream()
+        .filter(licence -> licence.getRoundIssuedOn() != null)
+        .collect(Collectors.toMap(Licence::getId, Licence::getRoundIssuedOn));
     var responsibleOrganisationsByLicence = licenceResponsibleOrganisationService
-        .getResponsibleOrganisationsByLicences(licenceService.getLicencesByIds(licenceIds));
+        .getResponsibleOrganisationsByLicences(licences);
     var licenseesByLicenceId = toLicenseeNamesByLicenceId(responsibleOrganisationsByLicence);
     var licenseeOrgUnitIdsByLicenceId = getLicenceIdToLicenseeOrgUnitIdMap(responsibleOrganisationsByLicence);
 
@@ -172,7 +176,7 @@ public class CrossLicenceEventTrackerService {
             "Event end / due date",
             "Application status",
             "Licensee(s)",
-            "Quad/block",
+            "Round",
             "Steward"
         )
         .withDefaultSortIndex(4)
@@ -187,7 +191,10 @@ public class CrossLicenceEventTrackerService {
         ))
         .sorted(Comparator.comparing(LicenceEventCache::getEventDate, Comparator.nullsLast(Comparator.naturalOrder())))
         .forEach(eventCache -> tableBuilder.addRow(
-            toRow(eventCache, licenseesByLicenceId, applicationDisplayInfoByApplicationId, stewardNameByWuaId, isRegulator)
+            toRow(
+                eventCache, licenseesByLicenceId, roundByLicenceId, applicationDisplayInfoByApplicationId,
+                stewardNameByWuaId, isRegulator
+            )
         ));
 
     return tableBuilder.build();
@@ -362,6 +369,7 @@ public class CrossLicenceEventTrackerService {
   private SortableTableRow toRow(
       LicenceEventCache eventCache,
       Map<Integer, List<String>> licenseesByLicenceId,
+      Map<Integer, String> roundByLicenceId,
       Map<UUID, ApplicationDisplayInfo> applicationDisplayInfoByApplicationId,
       Map<Long, String> stewardNameByWuaId,
       boolean isRegulator
@@ -411,7 +419,7 @@ public class CrossLicenceEventTrackerService {
         .withValue(new SortableTableValue(eventDate, eventDateSort, null, List.of()))
         .withValue(applicationStatus)
         .withValue(licensees)
-        .withValue(Objects.toString(eventCache.getQuadBlock(), ""))
+        .withValue(roundByLicenceId.getOrDefault(eventCache.getLicenceId(), ""))
         .withValue(steward)
         .build();
   }

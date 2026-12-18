@@ -25,6 +25,7 @@ import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPor
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.EnergyPortalUserService;
 import uk.co.nstauthority.licensingmanagementservice.energyportal.user.WebUserAccountId;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
+import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplication;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
@@ -63,6 +64,9 @@ class AllocateStewardServiceTest {
 
   @Mock
   private CaseEventService caseEventService;
+
+  @Mock
+  private CrossLicenceEventTrackerService crossLicenceEventTrackerService;
 
   @InjectMocks
   private AllocateStewardService allocateStewardService;
@@ -146,6 +150,19 @@ class AllocateStewardServiceTest {
 
     verify(scheduleWorkProgrammeApplicationRepository).save(applicationCaptor.capture());
     assertThat(applicationCaptor.getValue().getStewardWuaId()).isEqualTo(STEWARD_WUA_ID);
+  }
+
+  @Test
+  void saveSteward_refreshesEventTrackerCacheForApplication() {
+    var application = stubApplication();
+
+    when(scheduleWorkProgrammeApplicationDetailRepository
+        .getFirstByApplicationOrderByVersionNumberDesc(application))
+        .thenReturn(Optional.empty());
+
+    allocateStewardService.saveSteward(application, STEWARD_WUA_ID);
+
+    verify(crossLicenceEventTrackerService).refreshApplicationCache(application);
   }
 
   @Test

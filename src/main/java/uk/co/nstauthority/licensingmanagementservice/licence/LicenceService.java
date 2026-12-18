@@ -94,6 +94,10 @@ public class LicenceService {
     return licence.getType().getDisplayName() + " - " + licence.getLicenceReference();
   }
 
+  public String getApplicationPageCaption(Licence licence, String applicationReference) {
+    return getLicencePageCaption(licence) + " - " + applicationReference;
+  }
+
   public boolean isCarbonStorageLicence(Licence licence) {
     return LicenceType.CARBON_STORAGE.equals(licence.getType());
   }

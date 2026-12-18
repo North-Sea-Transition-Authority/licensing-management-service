@@ -55,4 +55,9 @@ class LicenceAssignmentApplicationTypeHandler implements ApplicationTypeHandler 
   ) {
     throw new IllegalStateException("Updates cannot be requested on licence assignment applications yet");
   }
+
+  @Override
+  public void withdraw(ApplicationDetail detail, String withdrawalReason) {
+    throw new IllegalStateException("Licence assignment applications cannot be withdrawn yet");
+  }
 }

@@ -142,6 +142,12 @@ public class ScheduleWorkProgrammeApplicationActionService {
           .requiresAnyRoleFrom(ScheduleWorkProgrammeApplicationActionService::getCaseNoteRoles)
           .isPrimaryButton(false)
           .allowWhenDraftUpdateOpen(true)
+        .registerAction(ScheduleWorkProgrammeApplicationActionItem.WITHDRAW)
+          .requiresAnyStatusFrom(ApplicationStatus.SUBMITTED)
+          .requiresAnyRoleFrom(detail -> StreamUtil.toSet(caseManagerRole(detail)))
+            .orGrantedToUser(detail -> detail.getScheduleWorkProgrammeApplication().getStewardWuaId())
+          .isPrimaryButton(false)
+          .allowWhenDraftUpdateOpen(true)
         .build();
 
     actionsToRoles.putAll(registeredActions.roleMap);

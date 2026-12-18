@@ -12,6 +12,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.CommonA
 import uk.co.nstauthority.licensingmanagementservice.licence.application.casenote.AddCaseNoteController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateController;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.sendback.SendBackDecisionController;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.overview.steward.AllocateStewardController;
@@ -83,6 +84,13 @@ public enum ScheduleWorkProgrammeApplicationActionItem implements Displayable {
       45,
           detail -> ReverseRouter.route(on(SendBackDecisionController.class)
               .renderSendBackToIssueDecision(detail.getId(), null))
+  ),
+  WITHDRAW(
+      "Withdraw",
+      60,
+          detail -> ReverseRouter.route(on(ApplicationWithdrawController.class)
+              .render(ApplicationType.SCHEDULE_AMENDMENT_APPLICATION, detail.getId())),
+      CommonApplicationAction.WITHDRAW
   );
 
   private final String displayName;

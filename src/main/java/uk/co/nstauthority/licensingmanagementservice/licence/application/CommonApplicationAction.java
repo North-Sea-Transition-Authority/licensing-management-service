@@ -5,5 +5,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.application;
  */
 public enum CommonApplicationAction {
   ADD_CASE_NOTE,
-  REQUEST_UPDATE
+  REQUEST_UPDATE,
+  WITHDRAW
 }

@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -333,6 +334,42 @@ class ScheduleWorkProgrammeApplicationServiceTest {
     verify(scheduleWorkProgrammeApplicationDetailRepository).save(scheduleWorkProgrammeApplicationDetailCaptor.capture());
     ScheduleWorkProgrammeApplicationDetail savedEntity = scheduleWorkProgrammeApplicationDetailCaptor.getValue();
     assertThat(savedEntity.getStatus()).isEqualTo(ApplicationStatus.DELETED);
+  }
+
+  @Test
+  void withdraw_thenWithdrawsEveryVersionExceptDeletedAndSavesReason() {
+    var application = scheduleWorkProgrammeApplicationDetail.getScheduleWorkProgrammeApplication();
+    var submittedVersion = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withScheduleWorkProgrammeApplication(application)
+        .withVersionNumber(1)
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .build();
+    var draftUpdateVersion = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withScheduleWorkProgrammeApplication(application)
+        .withVersionNumber(2)
+        .withStatus(ApplicationStatus.DRAFT)
+        .build();
+    var deletedVersion = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withScheduleWorkProgrammeApplication(application)
+        .withVersionNumber(3)
+        .withStatus(ApplicationStatus.DELETED)
+        .build();
+    when(scheduleWorkProgrammeApplicationDetailRepository.findAllByApplicationOrderByVersionNumberDesc(application))
+        .thenReturn(List.of(deletedVersion, draftUpdateVersion, submittedVersion));
+    when(clock.instant()).thenReturn(CURRENT_INSTANT);
+
+    scheduleWorkProgrammeApplicationService.withdraw(submittedVersion, "No longer needed");
+
+    assertThat(List.of(deletedVersion, draftUpdateVersion, submittedVersion))
+        .extracting(ScheduleWorkProgrammeApplicationDetail::getStatus)
+        .containsExactly(ApplicationStatus.DELETED, ApplicationStatus.WITHDRAWN, ApplicationStatus.WITHDRAWN);
+    verify(scheduleWorkProgrammeApplicationDetailRepository).save(draftUpdateVersion);
+    verify(scheduleWorkProgrammeApplicationDetailRepository).save(submittedVersion);
+    verify(scheduleWorkProgrammeApplicationDetailRepository, never()).save(deletedVersion);
+    verify(scheduleWorkProgrammeApplicationRepository).save(application);
+    assertThat(application)
+        .extracting(ScheduleWorkProgrammeApplication::getWithdrawalReason, ScheduleWorkProgrammeApplication::getWithdrawnDatetime)
+        .containsExactly("No longer needed", CURRENT_INSTANT);
   }
 
   @Test

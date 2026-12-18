@@ -88,4 +88,13 @@ class ScheduleWorkProgrammeApplicationTypeHandlerTest {
     assertThat(newDetail.getUpdateReason()).isEqualTo("Map is missing");
     verify(detailRepository).save(newDetail);
   }
+
+  @Test
+  void withdraw() {
+    var detail = new ScheduleWorkProgrammeApplicationDetail(UUID.randomUUID());
+
+    handler.withdraw(detail, "No longer needed");
+
+    verify(scheduleWorkProgrammeApplicationService).withdraw(detail, "No longer needed");
+  }
 }

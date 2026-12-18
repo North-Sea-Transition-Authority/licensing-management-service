@@ -84,6 +84,11 @@ class LicenceContinuationApplicationTypeHandler implements ApplicationTypeHandle
     return newDetail;
   }
 
+  @Override
+  public void withdraw(ApplicationDetail detail, String withdrawalReason) {
+    throw new IllegalStateException("Continuation applications are withdrawn through their own withdraw page");
+  }
+
   private static LicenceContinuationApplicationDetail asContinuationDetail(ApplicationDetail detail) {
     return (LicenceContinuationApplicationDetail) detail;
   }

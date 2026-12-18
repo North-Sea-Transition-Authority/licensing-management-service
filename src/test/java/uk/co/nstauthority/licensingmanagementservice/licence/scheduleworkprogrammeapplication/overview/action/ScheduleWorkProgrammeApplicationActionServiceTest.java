@@ -885,6 +885,60 @@ class ScheduleWorkProgrammeApplicationActionServiceTest {
     assertThat(result).isFalse();
   }
 
+  @Test
+  void getAvailableUserActionItems_withdraw_whenCaseManagerAndSubmitted_thenAvailable() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(Role.CASE_MANAGER_OFFSHORE)));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.WITHDRAW.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_withdraw_whenAllocatedStewardAndSubmitted_thenAvailable() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    applicationDetail.getScheduleWorkProgrammeApplication().setStewardWuaId(USER_WUA_ID);
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .contains(ScheduleWorkProgrammeApplicationActionItem.WITHDRAW.toActionItemView(applicationDetail));
+  }
+
+  @Test
+  void getAvailableUserActionItems_withdraw_whenStewardNotAllocated_thenNotAvailable() {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(ApplicationStatus.SUBMITTED)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(stewardTeamRole()));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.WITHDRAW.toActionItemView(applicationDetail));
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApplicationStatus.class, names = "SUBMITTED", mode = EnumSource.Mode.EXCLUDE)
+  void getAvailableUserActionItems_withdraw_whenNotSubmitted_thenNotAvailable(ApplicationStatus status) {
+    var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStatus(status)
+        .withLicenceType(LicenceType.SEAWARD_PRODUCTION)
+        .build();
+    when(teamQueryService.getTeamRolesForUser(USER_WUA_ID)).thenReturn(Set.of(teamRole(Role.CASE_MANAGER_OFFSHORE)));
+
+    assertThat(scheduleWorkProgrammeApplicationActionService.getAvailableUserActionItems(applicationDetail, serviceUserDetail))
+        .doesNotContain(ScheduleWorkProgrammeApplicationActionItem.WITHDRAW.toActionItemView(applicationDetail));
+  }
+
   private TeamRole teamRole(Role role) {
     return TeamRoleTestUtil.newBuilder()
         .withRole(role)

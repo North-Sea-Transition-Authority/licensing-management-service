@@ -25,4 +25,10 @@ public interface ApplicationTypeHandler {
       @Nullable LocalDate updateDeadlineDate,
       String updateReason
   );
+
+  /**
+   * Moves every version of the application to withdrawn and saves the reason. The case event and emails are left to
+   * the caller.
+   */
+  void withdraw(ApplicationDetail detail, String withdrawalReason);
 }

@@ -84,6 +84,11 @@ class ScheduleWorkProgrammeApplicationTypeHandler implements ApplicationTypeHand
     return newDetail;
   }
 
+  @Override
+  public void withdraw(ApplicationDetail detail, String withdrawalReason) {
+    scheduleWorkProgrammeApplicationService.withdraw(asScheduleDetail(detail), withdrawalReason);
+  }
+
   private static ScheduleWorkProgrammeApplicationDetail asScheduleDetail(ApplicationDetail detail) {
     return (ScheduleWorkProgrammeApplicationDetail) detail;
   }

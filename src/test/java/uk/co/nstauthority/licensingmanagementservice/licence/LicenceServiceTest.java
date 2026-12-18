@@ -143,6 +143,18 @@ class LicenceServiceTest {
   }
 
   @Test
+  void getApplicationPageCaption() {
+    var licence = LicenceTestUtil.builder()
+        .withLicenceType(LicenceType.CARBON_STORAGE)
+        .withLicenceReference("CS1")
+        .build();
+
+    var caption = licenceService.getApplicationPageCaption(licence, "CS1/2026/1");
+
+    assertThat(caption).isEqualTo(LicenceType.CARBON_STORAGE.getDisplayName() + " - CS1 - CS1/2026/1");
+  }
+
+  @Test
   void isCarbonStorageLicence_whenCarbonStorage_returnsTrue() {
     var licence = new Licence();
     licence.setType(LicenceType.CARBON_STORAGE);

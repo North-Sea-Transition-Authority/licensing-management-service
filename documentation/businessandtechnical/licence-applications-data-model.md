@@ -372,12 +372,13 @@ it replaced, so a corrected addendum keeps its number.
 | `DRAFT_DECISION` | yes — set on the latest non-`DELETED` application version when a regulator starts recording the decision | **never set** |
 | `ISSUE_DECISION` | yes — set when the recorded decision is submitted, and again when the case manager sends a sent-back application back to the decision issuer | yes — set when the decision is confirmed, straight from `SUBMITTED` |
 | `COMPLETE` | **never set** | yes — set when the continuation letter is issued |
-| `WITHDRAWN` | **never set** | yes |
+| `WITHDRAWN` | yes — set when a case manager or the allocated steward withdraws a `SUBMITTED` application, on every version that is not `DELETED`, including an open draft update (§11.1.1) | yes |
 | `DELETED` | yes | yes |
 
-An extension and amendment application therefore terminates at `ISSUE_DECISION` today. Do not
-read the absence of `COMPLETE` rows on that side as a data problem, and do not build a
-"completed applications" report that assumes both families reach the same terminal state.
+An extension and amendment application therefore ends at `ISSUE_DECISION` today, or at
+`WITHDRAWN` if it was withdrawn. Do not read the absence of `COMPLETE` rows on that side as a
+data problem, and do not build a "completed applications" report that assumes both families
+reach the same terminal state.
 
 Each continuation status change after submission also records a case event against the
 application, attributed to the user who made it:
@@ -387,6 +388,9 @@ application, attributed to the user who made it:
 | Continuation confirmed | `ISSUE_DECISION` | `CONTINUATION_CONFIRMED` | none |
 | Continuation letter issued | `COMPLETE` | `CONTINUATION_ISSUED` | none |
 | Application withdrawn | `WITHDRAWN` | `APPLICATION_WITHDRAWN` | JSON with `type` `application-withdrawn` and `withdrawalReason`, shown on the case event card as "Withdrawal reason" |
+
+Withdrawing an extension and amendment application records the same "Application withdrawn"
+event, with the same payload.
 
 A continuation confirmed, issued or withdrawn before these events were added has no event for
 that step, so use `application_details.status` and `applications.withdrawn_datetime`, not the
@@ -416,8 +420,8 @@ applications                                          (all types)
   application_type                     TEXT NOT NULL  'SCHEDULE_AMENDMENT_APPLICATION'
   licence_id                           INTEGER        → licences.id  (always set for this type: the schedule's licence, §11.3)
   application_reference                TEXT           UNIQUE, null until submission
-  withdrawal_reason                    TEXT           always null for this type today (§4)
-  withdrawn_datetime                   TIMESTAMPTZ    always null for this type today (§4)
+  withdrawal_reason                    TEXT           set when the application is withdrawn (§4)
+  withdrawn_datetime                   TIMESTAMPTZ    set when the application is withdrawn (§4)
 
 schedule_applications                                 (same id as the application)
   id                                   UUID PK → applications.id
@@ -1169,9 +1173,9 @@ two versions of one application can never share a number.
 
 While a draft update is open on a continuation application, the regulator cannot confirm the
 continuation from the earlier version. Confirming is possible again on the updated version once
-it has been submitted. The other actions (for example withdrawing) stay available. Withdrawing a continuation application
-withdraws every version of it, including an open draft update, but not versions that were
-already `DELETED`.
+it has been submitted. The other actions (for example withdrawing) stay available. Withdrawing an application, of
+either type, withdraws every version of it, including an open draft update, but not versions that were
+already `DELETED`. An extension and amendment application can also be withdrawn while a draft update is open.
 
 Note the side effect on application references: the running number counts *version 1* details
 submitted in the calendar year, so it is effectively a count of distinct applications.

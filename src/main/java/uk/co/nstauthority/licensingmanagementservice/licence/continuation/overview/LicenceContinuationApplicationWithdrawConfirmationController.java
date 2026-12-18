@@ -85,8 +85,8 @@ public class LicenceContinuationApplicationWithdrawConfirmationController {
         .getLicenceSchedule()
         .getLicence();
 
-    var pageCaption = "%s - %s".formatted(
-        licenceService.getLicencePageCaption(licence),
+    var pageCaption = licenceService.getApplicationPageCaption(
+        licence,
         applicationDetail.getLicenceContinuationApplication().getApplicationReference()
     );
 

@@ -160,6 +160,24 @@ public class ScheduleWorkProgrammeApplicationService {
   }
 
   @Transactional
+  public void withdraw(
+      ScheduleWorkProgrammeApplicationDetail scheduleWorkProgrammeApplicationDetail,
+      String withdrawalReason
+  ) {
+    var application = scheduleWorkProgrammeApplicationDetail.getScheduleWorkProgrammeApplication();
+    scheduleWorkProgrammeApplicationDetailRepository.findAllByApplicationOrderByVersionNumberDesc(application).stream()
+        .filter(detail -> detail.getStatus() != ApplicationStatus.DELETED)
+        .forEach(detail -> {
+          detail.setStatus(ApplicationStatus.WITHDRAWN);
+          scheduleWorkProgrammeApplicationDetailRepository.save(detail);
+        });
+
+    application.setWithdrawalReason(withdrawalReason);
+    application.setWithdrawnDatetime(Instant.now(clock));
+    scheduleWorkProgrammeApplicationRepository.save(application);
+  }
+
+  @Transactional
   public void decisionRecorded(
       ScheduleWorkProgrammeApplicationDetail scheduleWorkProgrammeApplicationDetail
   ) {

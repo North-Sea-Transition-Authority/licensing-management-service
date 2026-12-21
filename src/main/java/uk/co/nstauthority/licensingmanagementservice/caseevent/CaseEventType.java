@@ -9,6 +9,7 @@ public enum CaseEventType implements Displayable {
   APPLICATION_UPDATE_REQUESTED("Application update requested"),
   APPLICATION_UPDATE_SUBMITTED("Application update submitted"),
   FURTHER_INFORMATION_REQUESTED("Further information requested"),
+  FURTHER_INFORMATION_SUBMITTED("Further information submitted"),
   APPLICATION_WITHDRAWN("Application withdrawn"),
   CASE_NOTE_ADDED("Case note added"),
   CONTINUATION_CONFIRMED("Continuation confirmed"),

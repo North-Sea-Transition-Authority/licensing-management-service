@@ -30,6 +30,7 @@ import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspAddend
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspCorrectedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.DspUploadedPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationRequestedPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceSchedule;
@@ -220,6 +221,7 @@ class CaseEventIntegrationTest {
         Arguments.of(CaseEventType.STEWARD_ALLOCATED, new CaseAllocationPayload(123L)),
         Arguments.of(CaseEventType.APPLICATION_UPDATE_REQUESTED, new CaseUpdateRequestPayload(LocalDate.of(2026, Month.DECEMBER, 1), "Further information is needed")),
         Arguments.of(CaseEventType.FURTHER_INFORMATION_REQUESTED, new FurtherInformationRequestedPayload(LocalDate.of(2026, Month.DECEMBER, 1), "More detail is needed")),
+        Arguments.of(CaseEventType.FURTHER_INFORMATION_SUBMITTED, new FurtherInformationSubmittedPayload("Here is the detail", List.of(UUID.randomUUID()))),
         Arguments.of(CaseEventType.APPLICATION_WITHDRAWN, new ApplicationWithdrawnPayload("No longer needed")),
         Arguments.of(CaseEventType.APPLICATION_UPDATE_SUBMITTED, new CaseUpdateSubmittedPayload(2)),
         Arguments.of(CaseEventType.DSP_UPLOADED, new DspUploadedPayload(List.of(UUID.randomUUID(), UUID.randomUUID()))),

@@ -22,10 +22,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.co.fivium.fileuploadlibrary.fds.UploadedFileForm;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationRequestedPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateEmailService;
@@ -119,7 +121,7 @@ class FurtherInformationRequestServiceTest {
   }
 
   @Test
-  void saveResponse_marksRequestRespondedSavesItLinksDocumentsAndSendsEmails() {
+  void saveResponse_marksRequestRespondedSavesItLinksDocumentsRecordsCaseEventAndSendsEmails() {
     var applicationDetail = ScheduleWorkProgrammeApplicationDetailTestUtil.builder().withId(UUID.randomUUID()).build();
     var request = new FurtherInformationRequest();
     request.setId(UUID.randomUUID());
@@ -127,8 +129,12 @@ class FurtherInformationRequestServiceTest {
     request.setDeadlineDate(DEADLINE);
     request.setRequestReason(REASON);
     var user = ServiceUserDetailTestUtil.newBuilder().withWuaId(42L).build();
+    var document = new UploadedFileForm();
+    document.setFileId(UUID.randomUUID());
+    document.setFileDescription("Revised work programme");
     var form = new FurtherInformationResponseForm();
     form.setResponseText("Here is the detail");
+    form.setDocuments(List.of(document));
 
     service.saveResponse(applicationDetail, request, form, user);
 
@@ -147,6 +153,11 @@ class FurtherInformationRequestServiceTest {
         FurtherInformationResponseFileUsage.fromRequestId(request.getId()),
         form.getDocuments(),
         user
+    );
+    verify(caseEventService).recordCaseEvent(
+        CaseEventType.FURTHER_INFORMATION_SUBMITTED,
+        applicationDetail.getScheduleWorkProgrammeApplication(),
+        new FurtherInformationSubmittedPayload("Here is the detail", List.of(document.getFileId()))
     );
     verify(applicationSubmissionEmailService).sendFurtherInformationRespondedEmails(applicationDetail);
   }

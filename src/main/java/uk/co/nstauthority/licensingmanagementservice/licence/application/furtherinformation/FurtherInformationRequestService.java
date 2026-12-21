@@ -10,10 +10,12 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import uk.co.fivium.fileuploadlibrary.fds.UploadedFileForm;
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationRequestedPayload;
+import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.FurtherInformationSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.formatting.DateFormatUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
@@ -111,6 +113,16 @@ public class FurtherInformationRequestService {
         FurtherInformationResponseFileUsage.fromRequestId(request.getId()),
         form.getDocuments(),
         user
+    );
+
+    var fileIds = form.getDocuments().stream()
+        .map(UploadedFileForm::getFileId)
+        .toList();
+
+    caseEventService.recordCaseEvent(
+        CaseEventType.FURTHER_INFORMATION_SUBMITTED,
+        applicationDetail.getApplication(),
+        new FurtherInformationSubmittedPayload(request.getResponse(), fileIds)
     );
 
     applicationSubmissionEmailService.sendFurtherInformationRespondedEmails(applicationDetail);

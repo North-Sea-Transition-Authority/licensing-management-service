@@ -122,7 +122,8 @@ class ScheduleWorkProgrammeApplicationOverviewControllerTest extends AbstractCon
             ApplicationStatus.SUBMITTED,
             ApplicationStatus.DSP_UPLOADED,
             ApplicationStatus.DRAFT_DECISION,
-            ApplicationStatus.ISSUE_DECISION);
+            ApplicationStatus.ISSUE_DECISION,
+            ApplicationStatus.WITHDRAWN);
     assertThat(ScheduleWorkProgrammeApplicationOverviewController.class)
         .hasAnnotation(InvokingUserCanAccessScheduleApplication.class);
     assertThat(ScheduleWorkProgrammeApplicationOverviewController.class

@@ -46,7 +46,8 @@ import uk.co.nstauthority.licensingmanagementservice.workarea.workareaitemview.W
     ApplicationStatus.SUBMITTED,
     ApplicationStatus.DSP_UPLOADED,
     ApplicationStatus.DRAFT_DECISION,
-    ApplicationStatus.ISSUE_DECISION
+    ApplicationStatus.ISSUE_DECISION,
+    ApplicationStatus.WITHDRAWN
 })
 @InvokingUserCanAccessScheduleApplication(viewOnly = true)
 @LogWorkAreaItemView(

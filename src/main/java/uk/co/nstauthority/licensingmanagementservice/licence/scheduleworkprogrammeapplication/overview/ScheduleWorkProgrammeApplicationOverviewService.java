@@ -23,7 +23,8 @@ class ScheduleWorkProgrammeApplicationOverviewService {
       ApplicationStatus.SUBMITTED,
       ApplicationStatus.DSP_UPLOADED,
       ApplicationStatus.DRAFT_DECISION,
-      ApplicationStatus.ISSUE_DECISION
+      ApplicationStatus.ISSUE_DECISION,
+      ApplicationStatus.WITHDRAWN
   );
   static final String STEWARD_USER_PURPOSE = "Fetch steward user for application overview";
 

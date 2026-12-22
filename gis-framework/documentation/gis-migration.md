@@ -127,7 +127,10 @@ The most common error preventing shapes from being migrated was child shapes fou
 geodesic lines that overlap their parent. Initially we assumed that on a given block change the geodesic line would only ever be
 cut back, meaning the resulting child shape's geodesic line would overlap the parent. In some cases, however, the geodesic line
 had been completely redrawn, normally to correct an error in how it was drawn. This would lead to the new line being outside the 5
-cm shifting tolerance for blocks and 1 m tolerance for reference blocks, preventing it from being migrated.
+cm shifting tolerance for blocks and 1 m tolerance for reference blocks, preventing it from being migrated. Subareas have no
+shifting tolerance: their start and end points are always shifted onto the parent line, and a shift of more than 5 cm is logged
+as a warning. When a subarea point is connected to a line on a set bearing, the search for its intersection with the parent line
+extends 100 arc seconds either side of the point rather than 1.
 
 Our solution to this was to include these blocks in the `root_block_override` table, which means we treat them as root blocks and
 redensify their geodesic lines, rather than cascade the points down from its root block. We then point all later block changes

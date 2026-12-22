@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import uk.co.fivium.gisframework.feature.Feature;
 import uk.co.fivium.gisframework.feature.FeatureService;
+import uk.co.fivium.gisframework.feature.Layer;
 import uk.co.fivium.gisframework.feature.Line;
 import uk.co.fivium.gisframework.feature.LineService;
 import uk.co.fivium.gisframework.feature.Polygon;
@@ -216,11 +217,14 @@ public class MigrationService {
       }
     }
 
+    var shouldEnforceTolerance = entityBackedShape.shape().getOracleLayer().getLayer() != Layer.SUBAREAS;
+
     var migrationResponseDto = grpcClientService.migrateBlockOrSubarea(
         linesWithRing,
         feature.getCoordinateSystem(),
         parentLines,
-        entityBackedShape.shape().getShapeSiId()
+        entityBackedShape.shape().getShapeSiId(),
+        shouldEnforceTolerance
     );
 
     var boundaryIdToAttributes = oracleService.getIdToAttributeMapForSiIdAndLevel(

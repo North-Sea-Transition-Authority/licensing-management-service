@@ -17,13 +17,17 @@ import {
   getNearestParentStartAndEndNodes,
   mergeParentDensePointsIntoChildLine,
   migrateBlock,
+  ONE_ARC_SECOND,
+  ONE_HUNDRED_ARC_SECONDS,
   shiftNodeAndUpdateConnectedLine,
 } from "../utils/migration-utils";
 
 export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea"] = asyncHandler(async (call): Promise<MigrateBlockOrSubAreaResponse> => {
-  const { geoJsonLineWrappers, coordinateSystem, parentLineEsriJsonStrings, shapeId } = call.request;
+  const { geoJsonLineWrappers, coordinateSystem, parentLineEsriJsonStrings, shapeId, shouldEnforceTolerance } = call.request;
   const wkid = getCoordinateSystemWkid(coordinateSystem);
-  logger.info(`Migrating ${geoJsonLineWrappers.length} lines, srs: ${wkid}, shapeId: ${shapeId}`);
+  logger.info(
+    `Migrating ${geoJsonLineWrappers.length} lines, srs: ${wkid}, shapeId: ${shapeId}, shouldEnforceTolerance: ${shouldEnforceTolerance}`,
+  );
 
   const idToLineWithNavigationWrapper = geoJsonLineInputToLinesWithNavigationTypeAndId(geoJsonLineWrappers, wkid);
 
@@ -33,6 +37,8 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
 
     return { esriJsonLineAndOracleIds };
   }
+
+  const intersectionRange = shouldEnforceTolerance ? ONE_ARC_SECOND : ONE_HUNDRED_ARC_SECONDS;
 
   for (const child of idToLineWithNavigationWrapper.values()) {
     const { line, navigationType, id } = child;
@@ -44,7 +50,7 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
     const { startPoint: childStartPoint, endPoint: childEndPoint } = getLineStartAndEndPoints(line);
     let parent: Polyline;
     try {
-      parent = getParentLineOrThrow(parentLineEsriJsonStrings, childStartPoint, childEndPoint, shapeId);
+      parent = getParentLineOrThrow(parentLineEsriJsonStrings, childStartPoint, childEndPoint, shapeId, shouldEnforceTolerance);
     } catch (error) {
       const errorMessage = `Geodesic parent line not found. ${error instanceof Error ? error.message : error}`;
       logger.error(errorMessage);
@@ -68,6 +74,7 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
       idToLineWithNavigationWrapper,
       parent,
       "start",
+      intersectionRange,
     );
 
     const newEndPoint = shiftNodeAndUpdateConnectedLine(
@@ -77,6 +84,7 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
       idToLineWithNavigationWrapper,
       parent,
       "end",
+      intersectionRange,
     );
 
     const newGeodesicLine = mergeParentDensePointsIntoChildLine(parent, newStartPoint, newEndPoint, line.spatialReference);

@@ -15,6 +15,7 @@ import { findLoxodromeThatConnectsToPointOnSetBearing, SetBearing } from "../typ
 
 // 1 second in degrees (arc second) == 1° (degree) / 60'(minutes) / 60" (seconds)
 export const ONE_ARC_SECOND = 1 / 3600;
+export const ONE_HUNDRED_ARC_SECONDS = ONE_ARC_SECOND * 100;
 export const GEODESIC_DENSE_POINT_METERS_INTERVAL = 100;
 
 /**
@@ -201,6 +202,8 @@ export function mergeParentDensePointsIntoChildLine(
  * @param idToLineWrapper a map of all children {@link LineWithNavigationTypeAndId} to their id.
  * @param parentGeodesicLine the parent geodesic {@link Polyline}
  * @param nodeType for debugging so we know if the point passed was for the start of the end of the line.
+ * @param pointExtension how far to extend the child point in each direction along a set bearing when looking for an
+ * intersection with the parent line, in the same unit as the spatial reference of the parent line.
  * @returns the {@link Point} that the child point was shifted to, which will either be the intersection point between the
  * parent line and the extended connecting line that was on bearing, or the nearest point on the parent line if the connecting
  * line was not on bearing.
@@ -212,6 +215,7 @@ export function shiftNodeAndUpdateConnectedLine(
   idToLineWrapper: Map<number, LineWithNavigationTypeAndId>,
   parentGeodesicLine: Polyline,
   nodeType: "start" | "end",
+  pointExtension: number,
 ): Point {
   const linesWithNavigationTypeAndId = Array.from(idToLineWrapper.values());
   const lineOnBearing = findLoxodromeThatConnectsToPointOnSetBearing(childPoint, linesWithNavigationTypeAndId);
@@ -222,7 +226,7 @@ export function shiftNodeAndUpdateConnectedLine(
       childPoint,
       lineOnBearing.setBearing,
       parentGeodesicLine,
-      ONE_ARC_SECOND,
+      pointExtension,
     );
 
     if (newPoint === undefined) {
@@ -266,7 +270,8 @@ export function shiftNodeAndUpdateConnectedLine(
  * @param parent the line that we want to intersect.
  * @param pointExtension the amount we want to extend the {@link childPoint} by in each direction,
  * uses the same unit as the spatial reference of the parent line.
- * @returns the {@link Point} of intersection if there is an intersection, or undefined if there is no intersection.
+ * @returns the {@link Point} of intersection nearest the {@link childPoint} if there is an intersection, or undefined if
+ * there is no intersection.
  */
 export function findPointOfIntersectionBetweenChildPointOnBearingAndParentLine(
   childPoint: Point,
@@ -325,18 +330,18 @@ export function findPointOfIntersectionBetweenChildPointOnBearingAndParentLine(
 
   if (firstResult.type === "multipoint") {
     logger.debug(`findPointOfIntersection: multipoint result with ${firstResult.points.length} point(s)`);
-    return firstResult.points.length === 0 ? undefined : (firstResult.getPoint(0) as Point);
+    return firstResult.points.length === 0 ? undefined : proximityOperator.getNearestCoordinate(firstResult, childPoint).coordinate;
   }
 
-  // Overlapping (collinear) lines produce a polyline; use the first vertex of the overlap as the intersection point.
+  // Overlapping (collinear) lines produce a polyline; use the point on the overlap nearest the child point as the intersection point.
   logger.debug(`findPointOfIntersection: polyline (overlap) result with ${firstResult.paths.length} path(s)`);
   const firstPath = firstResult.paths[0];
   if (!firstPath || firstPath.length === 0) {
     logger.debug("findPointOfIntersection: polyline result has no usable vertices, returning undefined");
     return undefined;
   }
-  const overlapPoint = firstResult.getPoint(0, 0) as Point;
-  logger.debug(`findPointOfIntersection: polyline overlap first vertex ${overlapPoint.x}, ${overlapPoint.y}`);
+  const overlapPoint = proximityOperator.getNearestCoordinate(firstResult, childPoint).coordinate;
+  logger.debug(`findPointOfIntersection: polyline overlap nearest point ${overlapPoint.x}, ${overlapPoint.y}`);
   return overlapPoint;
 }
 

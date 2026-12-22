@@ -13,4 +13,5 @@ message MigrateBlockOrSubAreaRequest {
   CoordinateSystem coordinateSystem = 2;
   repeated string parentLineEsriJsonStrings = 3;
   string shapeId = 4;
+  bool shouldEnforceTolerance = 5;
 }

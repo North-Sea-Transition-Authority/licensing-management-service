@@ -269,12 +269,14 @@ public class GrpcClientService {
       List<OracleBoundaryLineWithRing> linesWithRing,
       CoordinateSystem coordinateSystem,
       List<String> parentLines,
-      Integer childShapeId
+      Integer childShapeId,
+      boolean shouldEnforceTolerance
   ) {
     var requestBuilder = MigrateBlockOrSubAreaRequest.newBuilder()
         .setCoordinateSystem(coordinateSystem)
         .addAllParentLineEsriJsonStrings(parentLines)
-        .setShapeId(String.valueOf(childShapeId));
+        .setShapeId(String.valueOf(childShapeId))
+        .setShouldEnforceTolerance(shouldEnforceTolerance);
 
     for (var entry : linesWithRing) {
       var oracleLine = entry.oracleBoundaryLine();

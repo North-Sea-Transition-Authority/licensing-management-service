@@ -107,8 +107,9 @@ class MigrationServiceTest {
     assertThat(result).usingRecursiveComparison().ignoringFields("id").isEqualTo(expected);
   }
 
-  @Test
-  void migrateLines() {
+  @ParameterizedTest
+  @MethodSource("layerToShouldEnforceTolerance")
+  void migrateLines_whenLayer_thenEnforcesToleranceForAllButSubarea(Layer layer, boolean expectedShouldEnforceTolerance) {
     var feature = new Feature();
     feature.setCoordinateSystem(CoordinateSystem.ED50);
 
@@ -139,7 +140,9 @@ class MigrationServiceTest {
     var oracleBoundaries = List.of(boundary1, boundary2);
 
     var entityBackedShape = new EntityBackedOracleShape(
-        OracleShapeTestUtil.newBuilder().build(),
+        OracleShapeTestUtil.newBuilder()
+            .withOracleLayer(OracleLayerTestUtil.newBuilder().withLayer(layer).build())
+            .build(),
         Map.of(),
         Map.of(
             boundary1, List.of(oracleLine1),
@@ -159,7 +162,8 @@ class MigrationServiceTest {
         new OracleBoundaryLineWithRing(oracleLine2, 1)
     );
 
-    when(grpcClientService.migrateBlockOrSubarea(linesWithRing, CoordinateSystem.ED50, List.of(), oracleLine1.getShapeSiId()))
+    when(grpcClientService.migrateBlockOrSubarea(
+        linesWithRing, CoordinateSystem.ED50, List.of(), oracleLine1.getShapeSiId(), expectedShouldEnforceTolerance))
         .thenReturn(migrationResponse);
     when(oracleService.getIdToAttributeMapForSiIdAndLevel(
         List.of(boundary1.getBoundarySidId(), boundary2.getBoundarySidId()),
@@ -246,10 +250,10 @@ class MigrationServiceTest {
     when(oracleService.getIdToAttributeMapForSiIdAndLevel(List.of(oracleLine2.getLineSidId()), AttributeLevel.BOUNDARY_LINE))
         .thenReturn(Map.of());
     when(grpcClientService.migrateBlockOrSubarea(
-        List.of(new OracleBoundaryLineWithRing(oracleLine1, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId()))
+        List.of(new OracleBoundaryLineWithRing(oracleLine1, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId(), false))
         .thenReturn(new MigrationResponseDto(Map.of(100, "esri json 1")));
     when(grpcClientService.migrateBlockOrSubarea(
-        List.of(new OracleBoundaryLineWithRing(oracleLine2, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId()))
+        List.of(new OracleBoundaryLineWithRing(oracleLine2, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId(), false))
         .thenReturn(new MigrationResponseDto(Map.of(200, "esri json 2")));
     when(grpcClientService.calculateArea(eq(CoordinateSystem.ED50), anyList())).thenReturn(BigDecimal.valueOf(250));
     doAnswer(invocation -> {
@@ -544,6 +548,17 @@ class MigrationServiceTest {
         Arguments.of(500L, 500L),
         Arguments.of(999999999L, null),
         Arguments.of(-999999999L, null)
+    );
+  }
+
+  private static Stream<Arguments> layerToShouldEnforceTolerance() {
+    return Stream.of(
+        Arguments.of(Layer.SUBAREAS, false),
+        Arguments.of(Layer.BLOCKS, true),
+        Arguments.of(Layer.RETENTION_AREAS, true),
+        Arguments.of(Layer.OFFSHORE_CROP_REF_BLOCKS, true),
+        Arguments.of(Layer.ONSHORE_CROP_REF_BLOCKS, true),
+        Arguments.of(Layer.OFFSHORE_REF_BLOCKS, true)
     );
   }
 }

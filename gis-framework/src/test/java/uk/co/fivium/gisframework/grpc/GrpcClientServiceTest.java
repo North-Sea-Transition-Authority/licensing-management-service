@@ -306,7 +306,8 @@ class GrpcClientServiceTest {
     var expectedRequest = MigrateBlockOrSubAreaRequest.newBuilder()
         .setCoordinateSystem(coordinateSystem)
         .addAllParentLineEsriJsonStrings(parentLines)
-        .setShapeId(String.valueOf(childShapeId));
+        .setShapeId(String.valueOf(childShapeId))
+        .setShouldEnforceTolerance(true);
     expectedRequest.addGeoJsonLineWrappers(GeoJsonLineWrapper.newBuilder()
         .setGeoJsonString("some json 1")
         .setIsGeodesic(true)
@@ -334,7 +335,7 @@ class GrpcClientServiceTest {
         .build();
     when(arcgisClient.migrateBlockOrSubarea(expectedRequest.build())).thenReturn(response);
 
-    assertThat(grpcClientService.migrateBlockOrSubarea(linesWithRing, coordinateSystem, parentLines, childShapeId))
+    assertThat(grpcClientService.migrateBlockOrSubarea(linesWithRing, coordinateSystem, parentLines, childShapeId, true))
         .isEqualTo(new MigrationResponseDto(
             Map.of(1, "some new json 1", 2, "some new json 2")
         ));

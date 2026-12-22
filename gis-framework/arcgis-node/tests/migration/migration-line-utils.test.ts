@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "../../src/config/logger";
 import {
   FIVE_CM_IN_DEGREES_AT_58N_ED50,
   getLineStartAndEndPoints,
@@ -7,7 +8,18 @@ import {
 import { esriJsonToPolyline } from "../../src/util/esrijson-util";
 import { makePolylineEsriJson } from "../test-utils/esrijson-test-util";
 
+vi.mock("../../src/config/logger", () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+  },
+}));
+
 describe("migration-line-utils", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   describe("getLineStartAndEndPoints", () => {
     it("should return the first and last points of the polyline", () => {
       const polyline = esriJsonToPolyline(
@@ -135,6 +147,72 @@ describe("migration-line-utils", () => {
       const { startPoint, endPoint } = getLineStartAndEndPoints(polyline);
 
       expect(() => getParentLineOrThrow([], startPoint, endPoint)).toThrow("Parent line is too far away");
+    });
+
+    it("should throw when no parent lines are provided and tolerance is not enforced", () => {
+      const polyline = esriJsonToPolyline(
+        makePolylineEsriJson([
+          [
+            [0, 0],
+            [5, 0],
+          ],
+        ]),
+      );
+      const { startPoint, endPoint } = getLineStartAndEndPoints(polyline);
+
+      expect(() => getParentLineOrThrow([], startPoint, endPoint, "1", false)).toThrow(
+        "Parent line is too far away. Start difference: Infinity end difference: Infinity, shapeId: 1",
+      );
+    });
+
+    it("should return the parent and log a warning when the parent is beyond 5cm and tolerance is not enforced", () => {
+      const offset = FIVE_CM_IN_DEGREES_AT_58N_ED50 * 10;
+      const parent = makePolylineEsriJson([
+        [
+          [0, 0],
+          [10, 0],
+        ],
+      ]);
+      const polyline = esriJsonToPolyline(
+        makePolylineEsriJson([
+          [
+            [0, offset],
+            [10, offset],
+          ],
+        ]),
+      );
+      const { startPoint, endPoint } = getLineStartAndEndPoints(polyline);
+
+      const result = getParentLineOrThrow([parent], startPoint, endPoint, "1", false);
+
+      expect(result).toStrictEqual(esriJsonToPolyline(parent));
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+        `Shifting start/end points beyond 5cm tolerance. Start difference: ${offset} end difference: ${offset}, shapeId: 1`,
+      );
+    });
+
+    it("should return the parent without a warning when the parent is within 5cm and tolerance is not enforced", () => {
+      const offset = FIVE_CM_IN_DEGREES_AT_58N_ED50 / 2;
+      const parent = makePolylineEsriJson([
+        [
+          [0, 0],
+          [10, 0],
+        ],
+      ]);
+      const polyline = esriJsonToPolyline(
+        makePolylineEsriJson([
+          [
+            [0, offset],
+            [10, offset],
+          ],
+        ]),
+      );
+      const { startPoint, endPoint } = getLineStartAndEndPoints(polyline);
+
+      const result = getParentLineOrThrow([parent], startPoint, endPoint, "1", false);
+
+      expect(result).toStrictEqual(esriJsonToPolyline(parent));
+      expect(logger.warn).not.toHaveBeenCalled();
     });
   });
 

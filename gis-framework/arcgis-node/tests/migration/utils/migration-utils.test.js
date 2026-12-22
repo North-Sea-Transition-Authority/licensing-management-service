@@ -396,6 +396,7 @@ describe("migration-utils", () => {
         idToLineWrapper,
         parentGeodesicLine,
         nodeType,
+        ONE_ARC_SECOND,
       );
 
       const expectedIntersection = new Point({
@@ -455,7 +456,7 @@ describe("migration-utils", () => {
       });
 
       expect(() =>
-        shiftNodeAndUpdateConnectedLine(childPoint, nearestCoordinate, childId, idToLineWrapper, farAwayParentLine, nodeType),
+        shiftNodeAndUpdateConnectedLine(childPoint, nearestCoordinate, childId, idToLineWrapper, farAwayParentLine, nodeType, ONE_ARC_SECOND),
       ).toThrow("No intersection point for line 200 on set bearing was found.");
     });
 
@@ -484,6 +485,7 @@ describe("migration-utils", () => {
         idToLineWrapper,
         parentGeodesicLine,
         nodeType,
+        ONE_ARC_SECOND,
       );
 
       expect(result).toEqual(nearestCoordinate);
@@ -527,7 +529,7 @@ describe("migration-utils", () => {
       });
 
       expect(() =>
-        shiftNodeAndUpdateConnectedLine(childPoint, nearestCoordinate, childId, idToLineWrapper, parentGeodesicLine, nodeType),
+        shiftNodeAndUpdateConnectedLine(childPoint, nearestCoordinate, childId, idToLineWrapper, parentGeodesicLine, nodeType, ONE_ARC_SECOND),
       ).toThrow(`No line connecting to ${nodeType} node with id ${childId} was found.`);
     });
   });
@@ -635,7 +637,7 @@ describe("migration-utils", () => {
       expect(result).toBeUndefined();
     });
 
-    it("returns a vertex when the extended line overlaps the parent collinearly", () => {
+    it("returns the point on the overlap nearest the child point when the extended line overlaps the parent collinearly", () => {
       const childPoint = new Point({ x: 1, y: 50, spatialReference: srs });
 
       const parent = new Polyline({
@@ -655,9 +657,30 @@ describe("migration-utils", () => {
         ONE_ARC_SECOND,
       );
 
-      expect(result).toBeDefined();
-      expect(result.x).toBeCloseTo(1, 3);
-      expect(result.y).toBeCloseTo(50);
+      expect(result.toJSON()).toEqual(new Point({ x: 1, y: 50, spatialReference: srs }).toJSON());
+    });
+
+    it("returns the crossing nearest the child point when the extended line crosses the parent twice", () => {
+      const childPoint = new Point({ x: 1.4, y: 50.5, spatialReference: srs });
+      const parent = new Polyline({
+        paths: [
+          [
+            [0, 50],
+            [1, 51],
+            [2, 50],
+          ],
+        ],
+        spatialReference: srs,
+      });
+
+      const result = findPointOfIntersectionBetweenChildPointOnBearingAndParentLine(
+        childPoint,
+        SetBearing.LONGITUDE,
+        parent,
+        1,
+      );
+
+      expect(result.toJSON()).toEqual(new Point({ x: 1.5, y: 50.5, spatialReference: srs }).toJSON());
     });
 
     it("returns undefined when the child point has no numeric longitude/latitude", () => {

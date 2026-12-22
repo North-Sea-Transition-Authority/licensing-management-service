@@ -2,6 +2,7 @@ package uk.co.fivium.gisframework.migration;
 
 import static uk.co.fivium.gisframework.feature.Layer.REFERENCE_BLOCK_LAYERS;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -63,6 +64,7 @@ public class MigrationValidationService {
       Map<UUID, EntityBackedFeature> entityBackedParentsById = featureService.getEntityBackedFeatures(parentBatch)
           .stream()
           .collect(Collectors.toMap(parent -> parent.feature().getId(), Function.identity()));
+      List<Feature> featuresWithNotes = new ArrayList<>();
 
       for (var parent : parentBatch) {
         var parentFeature = entityBackedParentsById.get(parent.getId());
@@ -70,16 +72,20 @@ public class MigrationValidationService {
         for (var childFeature : featureService.getEntityBackedFeatures(parentToChildFeatures.get(parent))) {
           var response = grpcClientService.validateBlockAndSubarea(childFeature, parentFeature);
           if (!response.getIsValid()) {
-            LOGGER.error("Validation error: {} Child Feature: {} Parent Feature: {}",
+            var message = "Validation error: %s Child Feature: %s Parent Feature: %s".formatted(
                 response.getMessage(),
                 childFeature.feature().getLegacyId(),
                 parent.getLegacyId()
             );
+            LOGGER.error(message);
+            childFeature.feature().addMigrationNote(message);
+            featuresWithNotes.add(childFeature.feature());
           } else {
             LOGGER.info("Child {} passed validation checks", childFeature.feature().getLegacyId());
           }
         }
       }
+      featureService.saveFeatures(featuresWithNotes);
     }
   }
 
@@ -126,6 +132,7 @@ public class MigrationValidationService {
     Map<Integer, EntityBackedFeature> entityBackedParentsByLegacyId = featureService.getEntityBackedFeatures(allParentFeatures)
         .stream()
         .collect(Collectors.toMap(parent -> parent.feature().getLegacyId(), Function.identity()));
+    List<Feature> featuresWithNotes = new ArrayList<>();
 
     for (var entry : childFeatureToParentIds.entrySet()) {
       var parentFeatures = entry.getValue()
@@ -137,15 +144,19 @@ public class MigrationValidationService {
 
       var response = grpcClientService.validateBlockAndSubarea(childFeature, parentFeatures);
       if (!response.getIsValid()) {
-        LOGGER.error("Validation error: {} Child Feature: {} Parent Features: {}",
+        var message = "Validation error: %s Child Feature: %s Parent Features: %s".formatted(
             response.getMessage(),
             childFeature.feature().getLegacyId(),
             entry.getValue()
         );
+        LOGGER.error(message);
+        childFeature.feature().addMigrationNote(message);
+        featuresWithNotes.add(childFeature.feature());
       } else {
         LOGGER.info("Child {} passed validation checks", childFeature.feature().getLegacyId());
       }
     }
+    featureService.saveFeatures(featuresWithNotes);
   }
 
   /**
@@ -163,13 +174,17 @@ public class MigrationValidationService {
     );
 
     for (var blockBatch : blockBatches) {
+      List<Feature> featuresWithNotes = new ArrayList<>();
       for (var entityBackedBlock : featureService.getEntityBackedFeatures(blockBatch)) {
         var subareas = featureService.getEntityBackedFeatures(
             subareasByParentId.getOrDefault(entityBackedBlock.feature().getId(), List.of())
         );
 
         if (subareas.isEmpty()) {
-          LOGGER.warn("Parent {} has no subareas", entityBackedBlock.feature().getLegacyId());
+          var message = "Parent %s has no subareas".formatted(entityBackedBlock.feature().getLegacyId());
+          LOGGER.warn(message);
+          entityBackedBlock.feature().addMigrationNote(message);
+          featuresWithNotes.add(entityBackedBlock.feature());
           continue;
         }
 
@@ -184,14 +199,18 @@ public class MigrationValidationService {
         );
 
         if (!response.getIsValid()) {
-          LOGGER.error("Validation error: {} Parent Feature: {}",
+          var message = "Validation error: %s Parent Feature: %s".formatted(
               response.getMessage(),
               entityBackedBlock.feature().getLegacyId()
           );
+          LOGGER.error(message);
+          entityBackedBlock.feature().addMigrationNote(message);
+          featuresWithNotes.add(entityBackedBlock.feature());
         } else {
           LOGGER.info("Parent {} is topologically equal to all of its children", entityBackedBlock.feature().getLegacyId());
         }
       }
+      featureService.saveFeatures(featuresWithNotes);
     }
   }
 
@@ -208,6 +227,7 @@ public class MigrationValidationService {
     );
 
     for (var refBlockBatch : refBlockBatches) {
+      List<Feature> featuresWithNotes = new ArrayList<>();
       for (var entityBackedRefBlock : featureService.getEntityBackedFeatures(refBlockBatch)) {
         var refblock = entityBackedRefBlock.feature();
 
@@ -226,14 +246,18 @@ public class MigrationValidationService {
         );
 
         if (!response.getIsValid()) {
-          LOGGER.error("Validation error: {} Reference Block: {}",
+          var message = "Validation error: %s Reference Block: %s".formatted(
               response.getMessage(),
               entityBackedRefBlock.feature().getLegacyId()
           );
+          LOGGER.error(message);
+          refblock.addMigrationNote(message);
+          featuresWithNotes.add(refblock);
         } else {
           LOGGER.info("All license blocks are contained by ref block {}", entityBackedRefBlock.feature().getLegacyId());
         }
       }
+      featureService.saveFeatures(featuresWithNotes);
     }
   }
 }

@@ -116,6 +116,25 @@ class FeatureRepositoryIntegrationTest {
     assertThat(featureRepository.findAll()).isEmpty();
   }
 
+  @Test
+  void save_whenFeatureHasMigrationNotes_thenPersistsMigrationNotes() {
+    var feature = FeatureTestUtil.newBuilder()
+        .withId(null)
+        .withFeatureName("feature4")
+        .withLegacyId(4)
+        .build();
+    feature.addMigrationNote("some note 1");
+    feature.addMigrationNote("some note 2");
+
+    featureRepository.save(feature);
+    testEntityManager.flush();
+    testEntityManager.clear();
+
+    var result = featureRepository.findById(feature.getId()).orElseThrow();
+
+    assertThat(result.getMigrationNotes()).containsExactly("some note 1", "some note 2");
+  }
+
   @SpringBootConfiguration
   @EnableAutoConfiguration
   @EntityScan(basePackageClasses = Feature.class)

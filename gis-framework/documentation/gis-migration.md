@@ -51,6 +51,8 @@ GIS specific data we've extracted this data into a separate schema within oracle
       migration.
     - `attributes` will contain the attributes for the shape from the `migration_attributes` table, and also the layer, as a JSONB
       map.
+    - `migration_notes` holds the warnings and validation failures recorded for the feature during migration, and
+      will be dropped (with its `_aud` column) after migration.
 - **gis_framework_polygons:** `legacy_id` (the polygon Sid Id) column will be dropped after migration.
 - **gis_framework_lines:** `legacy_id` (the line Sid Id) column will be dropped after migration.
 

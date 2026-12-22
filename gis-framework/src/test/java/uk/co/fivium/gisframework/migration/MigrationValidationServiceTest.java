@@ -106,6 +106,9 @@ class MigrationValidationServiceTest {
                 : "Validation error: some message Child Feature: %s Parent Feature: %s"
                   .formatted(blockChildFeature.getLegacyId(), parentFeature.getLegacyId())
         ));
+    assertThat(blockChildFeature.getMigrationNotes())
+        .isEqualTo(isValid ? null : List.of("Validation error: some message Child Feature: 1001 Parent Feature: 1000"));
+    verify(featureService).saveFeatures(isValid ? List.of() : List.of(blockChildFeature));
   }
 
   @Test
@@ -210,6 +213,9 @@ class MigrationValidationServiceTest {
                 : "Validation error: some message Child Feature: %s Parent Features: %s"
                   .formatted(retentionAreaFeature.getLegacyId(), List.of(4001, 4002))
         ));
+    assertThat(retentionAreaFeature.getMigrationNotes())
+        .isEqualTo(isValid ? null : List.of("Validation error: some message Child Feature: 3001 Parent Features: [4001, 4002]"));
+    verify(featureService).saveFeatures(isValid ? List.of() : List.of(retentionAreaFeature));
   }
 
   @ParameterizedTest
@@ -278,6 +284,10 @@ class MigrationValidationServiceTest {
                 ? "Parent %s is topologically equal to all of its children".formatted(parentFeature.getLegacyId())
                 : "Validation error: some message Parent Feature: %s".formatted(parentFeature.getLegacyId())
         ));
+    assertThat(parentFeature.getMigrationNotes()).isEqualTo(
+        isValid ? null : List.of("Validation error: some message Parent Feature: 5610939")
+    );
+    verify(featureService).saveFeatures(isValid ? List.of() : List.of(parentFeature));
   }
 
   @Test
@@ -308,6 +318,8 @@ class MigrationValidationServiceTest {
             Level.WARN,
             "Parent %s has no subareas".formatted(parentFeature.getLegacyId())
         ));
+    assertThat(parentFeature.getMigrationNotes()).containsExactly("Parent 7654321 has no subareas");
+    verify(featureService).saveFeatures(List.of(parentFeature));
   }
 
   @ParameterizedTest
@@ -370,6 +382,9 @@ class MigrationValidationServiceTest {
                 ? "All license blocks are contained by ref block %s".formatted(refBlockFeature.getLegacyId())
                 : "Validation error: some message Reference Block: %s".formatted(refBlockFeature.getLegacyId())
         ));
+    assertThat(refBlockFeature.getMigrationNotes())
+        .isEqualTo(isValid ? null : List.of("Validation error: some message Reference Block: 300"));
+    verify(featureService).saveFeatures(isValid ? List.of() : List.of(refBlockFeature));
   }
 
   @Test

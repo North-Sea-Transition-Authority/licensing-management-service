@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { logger } from "../../src/config/logger";
 import {
   FIVE_CM_IN_DEGREES_AT_58N_ED50,
   getLineStartAndEndPoints,
   getParentLineOrThrow,
+  isOutsideTolerance,
 } from "../../src/migration/utils/migration-line-utils";
 import { esriJsonToPolyline } from "../../src/util/esrijson-util";
 import { makePolylineEsriJson } from "../test-utils/esrijson-test-util";
@@ -165,7 +165,7 @@ describe("migration-line-utils", () => {
       );
     });
 
-    it("should return the parent and log a warning when the parent is beyond 5cm and tolerance is not enforced", () => {
+    it("should return the parent when the parent is beyond 5cm and tolerance is not enforced", () => {
       const offset = FIVE_CM_IN_DEGREES_AT_58N_ED50 * 10;
       const parent = makePolylineEsriJson([
         [
@@ -186,33 +186,16 @@ describe("migration-line-utils", () => {
       const result = getParentLineOrThrow([parent], startPoint, endPoint, "1", false);
 
       expect(result).toStrictEqual(esriJsonToPolyline(parent));
-      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
-        `Shifting start/end points beyond 5cm tolerance. Start difference: ${offset} end difference: ${offset}, shapeId: 1`,
-      );
     });
+  });
 
-    it("should return the parent without a warning when the parent is within 5cm and tolerance is not enforced", () => {
-      const offset = FIVE_CM_IN_DEGREES_AT_58N_ED50 / 2;
-      const parent = makePolylineEsriJson([
-        [
-          [0, 0],
-          [10, 0],
-        ],
-      ]);
-      const polyline = esriJsonToPolyline(
-        makePolylineEsriJson([
-          [
-            [0, offset],
-            [10, offset],
-          ],
-        ]),
-      );
-      const { startPoint, endPoint } = getLineStartAndEndPoints(polyline);
-
-      const result = getParentLineOrThrow([parent], startPoint, endPoint, "1", false);
-
-      expect(result).toStrictEqual(esriJsonToPolyline(parent));
-      expect(logger.warn).not.toHaveBeenCalled();
+  describe("isOutsideTolerance", () => {
+    it.each([
+      { startDistance: FIVE_CM_IN_DEGREES_AT_58N_ED50, endDistance: FIVE_CM_IN_DEGREES_AT_58N_ED50, expected: false },
+      { startDistance: FIVE_CM_IN_DEGREES_AT_58N_ED50 * 2, endDistance: 0, expected: true },
+      { startDistance: 0, endDistance: FIVE_CM_IN_DEGREES_AT_58N_ED50 * 2, expected: true },
+    ])("should return $expected when start is $startDistance and end is $endDistance", ({ startDistance, endDistance, expected }) => {
+      expect(isOutsideTolerance(startDistance, endDistance)).toBe(expected);
     });
   });
 

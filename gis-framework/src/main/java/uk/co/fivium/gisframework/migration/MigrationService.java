@@ -126,16 +126,18 @@ public class MigrationService {
           ));
         }
 
+        var areaDifference = newFeature.getFeatureArea().subtract(BigDecimal.valueOf(entityBackedShape.shape().getShareAreaM2()));
+        if (areaDifference.abs().compareTo(BigDecimal.valueOf(50)) > 0) {
+          var message = "Feature %s has area difference of %s".formatted(newFeature.getLegacyId(), areaDifference);
+          LOGGER.warn(message);
+          newFeature.addMigrationNote(message);
+        }
+
         transactionTemplate.executeWithoutResult(transactionStatus -> {
           featureService.saveFeature(newFeature);
           polygonService.savePolygons(polygonToLine.keySet());
           lineService.saveLines(featureLines);
         });
-
-        var areaDifference = newFeature.getFeatureArea().subtract(BigDecimal.valueOf(entityBackedShape.shape().getShareAreaM2()));
-        if (areaDifference.abs().compareTo(BigDecimal.valueOf(50)) > 0) {
-          LOGGER.warn("Feature {} has area difference of {}", newFeature.getLegacyId(), areaDifference);
-        }
       } catch (Exception e) {
         LOGGER.error("Error while migrating shape si id {}", entityBackedShape.shape().getShapeSiId(), e);
       }
@@ -226,6 +228,7 @@ public class MigrationService {
         entityBackedShape.shape().getShapeSiId(),
         shouldEnforceTolerance
     );
+    migrationResponseDto.warnings().forEach(feature::addMigrationNote);
 
     var boundaryIdToAttributes = oracleService.getIdToAttributeMapForSiIdAndLevel(
         linesWithRing.stream()
@@ -256,7 +259,7 @@ public class MigrationService {
       var boundaryAttributeMap = boundaryIdToAttributes.getOrDefault(oracleLine.getOraclePolygonBoundaryId(), Map.of());
       var lineAttributesMap = lineIdToAttributes.getOrDefault(oracleLineSsid, Map.of());
 
-      line.setAttributes(combineAttributeMaps(boundaryAttributeMap, lineAttributesMap));
+      line.setAttributes(combineAttributeMaps(feature, boundaryAttributeMap, lineAttributesMap));
 
       newLines.add(line);
     }
@@ -291,6 +294,7 @@ public class MigrationService {
   }
 
   Map<String, Object> combineAttributeMaps(
+      Feature feature,
       Map<String, String> boundaryAttributes,
       Map<String, String> lineAttributes
   ) {
@@ -300,12 +304,13 @@ public class MigrationService {
         .toList();
 
     if (!duplicateKeys.isEmpty()) {
-      LOGGER.warn(
-          "Duplicate attribute keys found while combining {} and {} attribute maps: {}",
+      var message = "Duplicate attribute keys found while combining %s and %s attribute maps: %s".formatted(
           AttributeLevel.POLYGON_BOUNDARY,
           AttributeLevel.BOUNDARY_LINE,
           duplicateKeys
       );
+      LOGGER.warn(message);
+      feature.addMigrationNote(message);
     }
 
     Map<String, Object> combinedAttributes = new HashMap<>();

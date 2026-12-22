@@ -30,7 +30,7 @@ export function getLineStartAndEndPoints(polyline: Polyline): { startPoint: Poin
 /**
  * Finds the closest parent line to the child line
  * There is a 5cm tolerance for the start and end points of the child line. When enforced, anything further away is
- * considered invalid, otherwise it is logged as a warning.
+ * considered invalid.
  * @param parentLines Possible parent lines
  * @param childStartPoint the first point, e.g., the start of a child line.
  * @param childEndPoint the second point, e.g., the end of a child line.
@@ -65,18 +65,15 @@ export function getParentLineOrThrow(
     }
   });
 
-  const outsideTolerance = closestStartDistance > FIVE_CM_IN_DEGREES_AT_58N_ED50
-    || closestEndDistance > FIVE_CM_IN_DEGREES_AT_58N_ED50;
-
-  if (parent === undefined || (shouldEnforceTolerance && outsideTolerance)) {
+  if (parent === undefined || (shouldEnforceTolerance && isOutsideTolerance(closestStartDistance, closestEndDistance))) {
     const errorMessage = `Parent line is too far away. Start difference: ${closestStartDistance} end difference: ${closestEndDistance}, shapeId: ${shapeId}`;
     logger.error(errorMessage);
     throw new Error(errorMessage);
   }
 
-  if (outsideTolerance) {
-    logger.warn(`Shifting start/end points beyond 5cm tolerance. Start difference: ${closestStartDistance} end difference: ${closestEndDistance}, shapeId: ${shapeId}`);
-  }
-
   return parent;
+}
+
+export function isOutsideTolerance(startDistance: number, endDistance: number): boolean {
+  return startDistance > FIVE_CM_IN_DEGREES_AT_58N_ED50 || endDistance > FIVE_CM_IN_DEGREES_AT_58N_ED50;
 }

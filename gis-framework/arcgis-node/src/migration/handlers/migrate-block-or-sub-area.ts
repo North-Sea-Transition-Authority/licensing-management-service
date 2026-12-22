@@ -12,7 +12,7 @@ import { GrpcError } from "../../handlers/grpc-error";
 import { getCoordinateSystemWkid } from "../../util/coordinate-system-utils";
 import { geoJsonLineInputToLinesWithNavigationTypeAndId } from "../types/line-with-navigation-wrapper";
 import { fixDirectionOfAllLines } from "../utils/fix-direction-of-all-lines";
-import { getLineStartAndEndPoints, getParentLineOrThrow } from "../utils/migration-line-utils";
+import { getLineStartAndEndPoints, getParentLineOrThrow, isOutsideTolerance } from "../utils/migration-line-utils";
 import {
   getNearestParentStartAndEndNodes,
   mergeParentDensePointsIntoChildLine,
@@ -35,10 +35,11 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
     const lineWithNavigationTypeAndIds = await migrateBlock(Array.from(idToLineWithNavigationWrapper.values()));
     const esriJsonLineAndOracleIds = esriJsonLineAndOracleIdsFrom(lineWithNavigationTypeAndIds);
 
-    return { esriJsonLineAndOracleIds };
+    return { esriJsonLineAndOracleIds, warnings: [] };
   }
 
   const intersectionRange = shouldEnforceTolerance ? ONE_ARC_SECOND : ONE_HUNDRED_ARC_SECONDS;
+  const warnings: string[] = [];
 
   for (const child of idToLineWithNavigationWrapper.values()) {
     const { line, navigationType, id } = child;
@@ -58,6 +59,11 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
     }
 
     const { nearestStartPoint, nearestEndPoint } = getNearestParentStartAndEndNodes(parent, childStartPoint, childEndPoint);
+    if (isOutsideTolerance(nearestStartPoint.distance, nearestEndPoint.distance)) {
+      const message = `Geodesic line ${id} shifted beyond 5cm tolerance onto parent line. Start difference: ${nearestStartPoint.distance}, end difference: ${nearestEndPoint.distance} (degrees), shapeId: ${shapeId}`;
+      logger.warn(message);
+      warnings.push(message);
+    }
     const pointsNeedShifting = Math.abs(nearestStartPoint.distance) !== 0 || Math.abs(nearestEndPoint.distance) !== 0;
     if (!pointsNeedShifting) {
       logger.debug(
@@ -97,7 +103,7 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
   const lineWithNavigationWrappers = Array.from(idToLineWithNavigationWrapper.values());
   const esriJsonLineAndOracleIds = esriJsonLineAndOracleIdsFrom(lineWithNavigationWrappers);
 
-  return { esriJsonLineAndOracleIds };
+  return { esriJsonLineAndOracleIds, warnings };
 });
 
 function esriJsonLineAndOracleIdsFrom(lineWithNavigationWrappers: LineWithNavigationTypeAndId[]) {

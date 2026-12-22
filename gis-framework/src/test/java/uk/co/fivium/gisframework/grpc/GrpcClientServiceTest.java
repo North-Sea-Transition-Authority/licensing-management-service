@@ -332,12 +332,15 @@ class GrpcClientServiceTest {
             .setEsriJsonString("some new json 2")
             .setOracleLineSsid(2)
             .build())
+        .addWarnings("warning 1")
+        .addWarnings("warning 2")
         .build();
     when(arcgisClient.migrateBlockOrSubarea(expectedRequest.build())).thenReturn(response);
 
     assertThat(grpcClientService.migrateBlockOrSubarea(linesWithRing, coordinateSystem, parentLines, childShapeId, true))
         .isEqualTo(new MigrationResponseDto(
-            Map.of(1, "some new json 1", 2, "some new json 2")
+            Map.of(1, "some new json 1", 2, "some new json 2"),
+            List.of("warning 1", "warning 2")
         ));
 
     verify(arcgisClient).migrateBlockOrSubarea(expectedRequest.build());

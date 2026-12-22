@@ -37,6 +37,11 @@ public class FeatureService {
     featureRepository.save(feature);
   }
 
+  @Transactional
+  public void saveFeatures(Collection<Feature> features) {
+    featureRepository.saveAll(features);
+  }
+
   public List<Feature> getFeaturesByIds(Collection<UUID> ids) {
     return featureRepository.findAllById(ids);
   }

@@ -11,4 +11,5 @@ message MigrateBlockOrSubAreaResponse {
   reserved 2;
   reserved "area";
   repeated EsriJsonPolylineAndOracleId esriJsonLineAndOracleIds = 1;
+  repeated string warnings = 3;
 }

@@ -297,7 +297,7 @@ public class GrpcClientService {
       oracleSsidToEsriJsonLineString.put(lineOutput.getOracleLineSsid(), lineOutput.getEsriJsonString());
     }
 
-    return new MigrationResponseDto(oracleSsidToEsriJsonLineString);
+    return new MigrationResponseDto(oracleSsidToEsriJsonLineString, response.getWarningsList());
   }
 
   /**

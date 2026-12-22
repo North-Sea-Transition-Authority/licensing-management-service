@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -154,7 +155,8 @@ class MigrationServiceTest {
         Map.of(
             100, "esri json 1",
             200, "esri json 2"
-        )
+        ),
+        List.of()
     );
 
     var linesWithRing = List.of(
@@ -251,10 +253,10 @@ class MigrationServiceTest {
         .thenReturn(Map.of());
     when(grpcClientService.migrateBlockOrSubarea(
         List.of(new OracleBoundaryLineWithRing(oracleLine1, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId(), false))
-        .thenReturn(new MigrationResponseDto(Map.of(100, "esri json 1")));
+        .thenReturn(new MigrationResponseDto(Map.of(100, "esri json 1"), List.of()));
     when(grpcClientService.migrateBlockOrSubarea(
         List.of(new OracleBoundaryLineWithRing(oracleLine2, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId(), false))
-        .thenReturn(new MigrationResponseDto(Map.of(200, "esri json 2")));
+        .thenReturn(new MigrationResponseDto(Map.of(200, "esri json 2"), List.of()));
     when(grpcClientService.calculateArea(eq(CoordinateSystem.ED50), anyList())).thenReturn(BigDecimal.valueOf(250));
     doAnswer(invocation -> {
       invocation.getArgument(0, Consumer.class).accept(null);
@@ -314,6 +316,32 @@ class MigrationServiceTest {
     assertThat(featureCaptor.getValue().getFeatureArea()).isEqualByComparingTo(BigDecimal.ZERO);
     verify(polygonService).savePolygons(Set.of());
     verify(lineService).saveLines(List.of());
+  }
+
+  @ParameterizedTest
+  @MethodSource("calculatedAreaToExpectedMigrationNotes")
+  void migrateBlocksAndSubarea_whenAreaDifference_thenAddsMigrationNoteOnlyWhenOverFifty(
+      BigDecimal calculatedArea,
+      List<String> expectedMigrationNotes
+  ) {
+    var entityBackedShape = setUpSinglePolygonShape(calculatedArea, List.of());
+
+    migrationService.migrateBlocksAndSubarea(List.of(entityBackedShape));
+
+    verify(featureService).saveFeature(assertArg(feature ->
+        assertThat(feature.getMigrationNotes()).isEqualTo(expectedMigrationNotes)
+    ));
+  }
+
+  @Test
+  void migrateBlocksAndSubarea_whenMigrationResponseHasWarnings_thenAddsWarningsAsMigrationNotes() {
+    var entityBackedShape = setUpSinglePolygonShape(BigDecimal.valueOf(250.0), List.of("warning 1", "warning 2"));
+
+    migrationService.migrateBlocksAndSubarea(List.of(entityBackedShape));
+
+    verify(featureService).saveFeature(assertArg(feature ->
+        assertThat(feature.getMigrationNotes()).isEqualTo(List.of("warning 1", "warning 2"))
+    ));
   }
 
   @Test
@@ -463,11 +491,13 @@ class MigrationServiceTest {
 
   @Test
   void combineAttributeMaps() {
+    var feature = FeatureTestUtil.newBuilder().build();
     var logAppender = getLogAppender(MigrationService.class);
 
     Map<String, Object> result;
     try {
       result = migrationService.combineAttributeMaps(
+          feature,
           Map.of("SHARED_KEY", "boundary value"),
           Map.of("SHARED_KEY", "line value")
       );
@@ -485,6 +515,9 @@ class MigrationServiceTest {
             Level.WARN,
             "Duplicate attribute keys found while combining POLYGON_BOUNDARY and BOUNDARY_LINE attribute maps: [SHARED_KEY]"
         ));
+    assertThat(feature.getMigrationNotes()).containsExactly(
+        "Duplicate attribute keys found while combining POLYGON_BOUNDARY and BOUNDARY_LINE attribute maps: [SHARED_KEY]"
+    );
   }
 
   @Test
@@ -541,6 +574,58 @@ class MigrationServiceTest {
             Level.INFO,
             "Line numbering for shape %s was updated: 100: 1 -> 2, 200: 2 -> 1".formatted(feature.getLegacyId())
         ));
+  }
+
+  private EntityBackedOracleShape setUpSinglePolygonShape(BigDecimal calculatedArea, List<String> warnings) {
+    var shape = OracleShapeTestUtil.newBuilder()
+        .withShapeSiId(1)
+        .withShapeSidId(1)
+        .withShapeName("Subarea A")
+        .withShapeSrs("ED 50")
+        .withShareAreaM2(250.0)
+        .build();
+    var boundary = OraclePolygonBoundaryTestUtil.newBuilder().withBoundarySidId(10).build();
+    var oracleLine = OracleBoundaryLineTestUtil.newBuilder()
+        .withLineSidId(100)
+        .withOraclePolygonBoundaryId(boundary.getBoundarySidId())
+        .withConnectionOrder(1L)
+        .withLineNavigationType(LineNavigationType.LOXODROME)
+        .build();
+
+    when(oracleService.getAttributeMapForSiIdAndLevel(shape.getShapeSidId(), AttributeLevel.SHAPE))
+        .thenReturn(new HashMap<>());
+    when(oracleService.getLinkedParentShapeSiIds(shape.getShapeSiId())).thenReturn(List.of());
+    when(oracleService.getIdToAttributeMapForSiIdAndLevel(List.of(1), AttributeLevel.SHAPE_POLYGON))
+        .thenReturn(Map.of());
+    when(oracleService.getIdToAttributeMapForSiIdAndLevel(List.of(boundary.getBoundarySidId()), AttributeLevel.POLYGON_BOUNDARY))
+        .thenReturn(Map.of());
+    when(oracleService.getIdToAttributeMapForSiIdAndLevel(List.of(oracleLine.getLineSidId()), AttributeLevel.BOUNDARY_LINE))
+        .thenReturn(Map.of());
+    when(grpcClientService.migrateBlockOrSubarea(
+        List.of(new OracleBoundaryLineWithRing(oracleLine, 0)), CoordinateSystem.ED50, List.of(), shape.getShapeSiId(), false))
+        .thenReturn(new MigrationResponseDto(Map.of(100, "esri json 1"), warnings));
+    when(grpcClientService.calculateArea(eq(CoordinateSystem.ED50), anyList())).thenReturn(calculatedArea);
+    doAnswer(invocation -> {
+      invocation.getArgument(0, Consumer.class).accept(null);
+      return null;
+    }).when(transactionTemplate).executeWithoutResult(any());
+
+    var polygon = OracleShapePolygonTestUtil.newBuilder().withPolygonSidId(1).build();
+
+    return new EntityBackedOracleShape(
+        shape,
+        Map.of(polygon, List.of(boundary)),
+        Map.of(boundary, List.of(oracleLine))
+    );
+  }
+
+  private static Stream<Arguments> calculatedAreaToExpectedMigrationNotes() {
+    return Stream.of(
+        Arguments.of(BigDecimal.valueOf(300.5), List.of("Feature 1 has area difference of 50.5")),
+        Arguments.of(BigDecimal.valueOf(199.5), List.of("Feature 1 has area difference of -50.5")),
+        Arguments.of(BigDecimal.valueOf(300.0), null),
+        Arguments.of(BigDecimal.valueOf(200.0), null)
+    );
   }
 
   private static Stream<Arguments> depthToExpectedValue() {

@@ -56,6 +56,13 @@ class FeatureServiceTest {
   }
 
   @Test
+  void saveFeatures() {
+    featureService.saveFeatures(List.of(FEATURE));
+
+    verify(featureRepository).saveAll(List.of(FEATURE));
+  }
+
+  @Test
   void getFeaturesByIds() {
     var ids = List.of(UUID.randomUUID());
     when(featureRepository.findAllById(ids)).thenReturn(List.of(FEATURE));

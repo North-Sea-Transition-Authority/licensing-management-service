@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -53,6 +55,10 @@ public class Feature {
    * Used only for the GIS test page, will remove in the future.
    */
   private String testCase;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(columnDefinition = "jsonb")
+  private List<String> migrationNotes;
 
   @VisibleForTesting
   Feature(UUID id) {
@@ -147,5 +153,16 @@ public class Feature {
 
   public void setTestCase(String testCase) {
     this.testCase = testCase;
+  }
+
+  public List<String> getMigrationNotes() {
+    return migrationNotes;
+  }
+
+  public void addMigrationNote(String migrationNote) {
+    if (migrationNotes == null) {
+      migrationNotes = new ArrayList<>();
+    }
+    migrationNotes.add(migrationNote);
   }
 }

@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1162 1572" width="1162" height="1572" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Licence continuation application">
+<title>Licence continuation application</title>
+<defs>
+<marker id="arrow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#33475b"/></marker>
+<marker id="arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10,0L0,5L10,10z" fill="#33475b"/></marker>
+</defs>
+<rect width="1162" height="1572" fill="#fff"/>
+<text x="16" y="30" font-size="20" font-weight="700" fill="#14202e" text-anchor="start" >Licence continuation application</text>
+<text x="16" y="53" font-size="13" font-weight="400" fill="#51606f" text-anchor="start" >Continue into the next term or phase. Seaward production and landward production licences only.</text>
+<text x="63" y="156" font-size="12" font-weight="700" fill="#51606f" text-anchor="middle" >Status</text>
+<rect x="116" y="170" width="1030" height="354" fill="#f7f9fb"/>
+<rect x="10" y="170" width="106" height="354" fill="#eef2f6" stroke="#c9d2db"/>
+<text x="63" y="352" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >Draft</text>
+<line x1="116" x2="1146" y1="524" y2="524" stroke="#c9d2db"/>
+<rect x="10" y="524" width="106" height="472" fill="#eef2f6" stroke="#c9d2db"/>
+<text x="63" y="765" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >Submitted</text>
+<line x1="116" x2="1146" y1="996" y2="996" stroke="#c9d2db"/>
+<rect x="116" y="996" width="1030" height="236" fill="#f7f9fb"/>
+<rect x="10" y="996" width="106" height="236" fill="#eef2f6" stroke="#c9d2db"/>
+<text x="63" y="1110" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >Issue</text>
+<text x="63" y="1128" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >decision</text>
+<line x1="116" x2="1146" y1="1232" y2="1232" stroke="#c9d2db"/>
+<rect x="10" y="1232" width="106" height="118" fill="#eef2f6" stroke="#c9d2db"/>
+<text x="63" y="1296" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >Complete</text>
+<line x1="116" x2="1146" y1="1350" y2="1350" stroke="#c9d2db"/>
+<rect x="116" y="74" width="206" height="50" fill="#1f4e78" stroke="#fff"/>
+<text x="219" y="104" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >External contributors</text>
+<rect x="116" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="219" y="144" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Contributors on this</text>
+<text x="219" y="158" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >application</text>
+<line x1="116" x2="116" y1="170" y2="1350" stroke="#c9d2db" stroke-width="2"/>
+<rect x="322" y="74" width="206" height="50" fill="#1f4e78" stroke="#fff"/>
+<text x="425" y="104" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >Organisations</text>
+<rect x="322" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="425" y="144" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Application editor or</text>
+<text x="425" y="158" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >submitter</text>
+<line x1="322" x2="322" y1="170" y2="1350" stroke="#c9d2db" stroke-width="2"/>
+<rect x="528" y="74" width="412" height="50" fill="#1f4e78" stroke="#fff"/>
+<text x="734" y="96" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >Licensing team for the licence type: Offshore or</text>
+<text x="734" y="112" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >Onshore production</text>
+<rect x="528" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="631" y="151" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Continuation reviewer</text>
+<line x1="528" x2="528" y1="170" y2="1350" stroke="#c9d2db" stroke-width="2"/>
+<rect x="734" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="837" y="151" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Case manager</text>
+<line x1="734" x2="734" y1="170" y2="1350" stroke="#c9d2db" stroke-width="1" stroke-dasharray="4 4"/>
+<rect x="940" y="74" width="206" height="50" fill="#1f4e78" stroke="#fff"/>
+<text x="1043" y="104" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >Regulations licensing</text>
+<rect x="940" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="1043" y="151" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Continuation issuer</text>
+<line x1="940" x2="940" y1="170" y2="1350" stroke="#c9d2db" stroke-width="2"/>
+<line x1="1146" x2="1146" y1="170" y2="1350" stroke="#c9d2db" stroke-width="2"/>
+<polyline points="425,273 425,303" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="335,347 309,347" fill="none" stroke="#33475b" stroke-width="1.7" stroke-dasharray="5 4" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)"/>
+<polyline points="425,391 425,421" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="515,465 631,465 631,531" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="631,635 631,657" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="541,701 515,701" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="335,701 309,701" fill="none" stroke="#33475b" stroke-width="1.7" stroke-dasharray="5 4" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)"/>
+<polyline points="425,657 425,583 534,583" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="728,583 740,583 740,819 721,819" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="740,819 740,937 721,937" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="631,981 631,1055 953,1055" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="1043,1099 1043,1129" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="1043,1217 1043,1247" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<rect x="335.0" y="185.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="425" y="220" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Start the application</text>
+<text x="425" y="234" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Choose the licence and confirm</text>
+<text x="425" y="247" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >the licensee details</text>
+<rect x="335.0" y="303.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="425" y="330" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Fill in the continuation</text>
+<text x="425" y="346" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >requirements</text>
+<text x="425" y="360" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Work programme, operators,</text>
+<text x="425" y="373" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >other requirements</text>
+<rect x="129.0" y="303.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="219" y="330" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Help fill in the</text>
+<text x="219" y="346" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >application</text>
+<text x="219" y="360" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >External application editor, if</text>
+<text x="219" y="373" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >invited</text>
+<rect x="335.0" y="421.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="425" y="456" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Review and submit</text>
+<text x="425" y="470" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Application submitter only</text>
+<text x="425" y="483" font-size="11" font-weight="400" fill="#1f4e78" text-anchor="middle" >Emails the case managers</text>
+<polygon points="534.0,583.0 631.0,531.0 728.0,583.0 631.0,635.0" fill="#fff6dc" stroke="#a86f00" stroke-width="1.6"/>
+<text x="631" y="588" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Ready to confirm?</text>
+<rect x="541.0" y="657.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="631" y="684" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Request an update or</text>
+<text x="631" y="700" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >further information</text>
+<text x="631" y="714" font-size="11" font-weight="400" fill="#1f4e78" text-anchor="middle" >Emails submitters and licence</text>
+<text x="631" y="727" font-size="11" font-weight="400" fill="#1f4e78" text-anchor="middle" >contact</text>
+<rect x="335.0" y="657.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="425" y="691" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Resubmit the update, or</text>
+<text x="425" y="707" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >respond</text>
+<text x="425" y="720" font-size="11" font-weight="400" fill="#1f4e78" text-anchor="middle" >Emails the case managers</text>
+<rect x="129.0" y="657.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="219" y="691" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Help with the update, or</text>
+<text x="219" y="707" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >respond</text>
+<text x="219" y="720" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >External application editor</text>
+<rect x="541.0" y="775.0" width="180" height="88" rx="26" fill="#fbe6e4" stroke="#b03a2e" stroke-width="1.6"/>
+<text x="631" y="817" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Withdraw with a reason</text>
+<text x="631" y="830" font-size="11" font-weight="400" fill="#1f4e78" text-anchor="middle" >Emails submitters</text>
+<rect x="541.0" y="893.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="631" y="942" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Confirm the continuation</text>
+<rect x="747.0" y="539.0" width="180" height="442" rx="6" fill="#f5f8fb" stroke="#8a9bad" stroke-width="1.6" stroke-dasharray="3 3"/>
+<text x="837" y="744" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Emailed only</text>
+<text x="837" y="758" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Told about each submission,</text>
+<text x="837" y="771" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >resubmission and response.</text>
+<text x="837" y="785" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Cannot act on a continuation</text>
+<rect x="953.0" y="1011.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="1043" y="1045" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Prepare the continuation</text>
+<text x="1043" y="1061" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >letter</text>
+<text x="1043" y="1074" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Edit and preview</text>
+<rect x="953.0" y="1129.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="1043" y="1163" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Approve and issue the</text>
+<text x="1043" y="1179" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >letter</text>
+<text x="1043" y="1192" font-size="11" font-weight="400" fill="#1f4e78" text-anchor="middle" >Emails submitters</text>
+<rect x="953.0" y="1247.0" width="180" height="88" rx="26" fill="#e3f3e6" stroke="#2c7a3f" stroke-width="1.6"/>
+<text x="1043" y="1296" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Continuation complete</text>
+<rect x="638" y="637" width="73" height="18" rx="3" fill="#fff" stroke="#c9d2db"/>
+<text x="675" y="650" font-size="11" font-weight="600" fill="#33475b" text-anchor="middle" >Needs more</text>
+<rect x="342" y="558" width="161" height="18" rx="3" fill="#fff" stroke="#c9d2db"/>
+<text x="423" y="571" font-size="11" font-weight="600" fill="#33475b" text-anchor="middle" >Resubmitted or responded</text>
+<rect x="684" y="754" width="60" height="18" rx="3" fill="#fff" stroke="#c9d2db"/>
+<text x="714" y="767" font-size="11" font-weight="600" fill="#33475b" text-anchor="middle" >Withdraw</text>
+<rect x="699" y="868" width="42" height="18" rx="3" fill="#fff" stroke="#c9d2db"/>
+<text x="720" y="881" font-size="11" font-weight="600" fill="#33475b" text-anchor="middle" >Ready</text>
+<rect x="16" y="1369" width="22" height="14" rx="3" fill="#ffffff" stroke="#1f4e78" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="45" y="1381" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Step</text>
+<rect x="96" y="1369" width="22" height="14" rx="3" fill="#fff6dc" stroke="#a86f00" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="125" y="1381" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Decision</text>
+<rect x="204" y="1369" width="22" height="14" rx="3" fill="#e3f3e6" stroke="#2c7a3f" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="233" y="1381" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Completed</text>
+<rect x="319" y="1369" width="22" height="14" rx="3" fill="#fbe6e4" stroke="#b03a2e" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="348" y="1381" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Ended early</text>
+<rect x="448" y="1369" width="22" height="14" rx="3" fill="#f3f4f6" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="477" y="1381" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Not built yet</text>
+<rect x="591" y="1369" width="22" height="14" rx="3" fill="#f5f8fb" stroke="#8a9bad" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="620" y="1381" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >No step in the flow</text>
+<text x="16" y="1410" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• Draft: the applicant can delete a draft before its first submission. The application reference LMS/CA/{year}/{n}/{version} is given on submission.</text>
+<text x="16" y="1428" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• Withdraw: also possible while the applicant has an update open. It withdraws every version of the application.</text>
+<text x="16" y="1446" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• Update or further information: an update creates a new version, which only an Application submitter can resubmit. A further information request keeps the same version, and an</text>
+<text x="16" y="1464" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">  External application editor can also respond to it.</text>
+<text x="16" y="1482" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• Case managers are emailed about continuations but cannot act on them. Continuation reviewers are not emailed: they find new work in their work area. Whether that is intended</text>
+<text x="16" y="1500" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">  is an open question in the system testing summary.</text>
+<text x="16" y="1518" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• There is no send back: once confirmed, a continuation can only be issued.</text>
+<text x="16" y="1536" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• Case notes: any Continuation reviewer or Decision issuer, the Continuation issuer and the Decision executor can add one at any time after submission.</text>
+</svg>

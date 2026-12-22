@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 910" width="900" height="910" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Licence assignment application (in development)">
+<title>Licence assignment application (in development)</title>
+<defs>
+<marker id="arrow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#33475b"/></marker>
+<marker id="arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10,0L0,5L10,10z" fill="#33475b"/></marker>
+</defs>
+<rect width="900" height="910" fill="#fff"/>
+<text x="16" y="30" font-size="20" font-weight="700" fill="#14202e" text-anchor="start" >Licence assignment application (in development)</text>
+<text x="16" y="53" font-size="13" font-weight="400" fill="#51606f" text-anchor="start" >Change the licensees, equity, beneficial interests or operators on a licence. Part of LMS2.</text>
+<text x="63" y="156" font-size="12" font-weight="700" fill="#51606f" text-anchor="middle" >Status</text>
+<rect x="116" y="170" width="412" height="472" fill="#f7f9fb"/>
+<rect x="10" y="170" width="106" height="472" fill="#eef2f6" stroke="#c9d2db"/>
+<text x="63" y="411" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >Draft</text>
+<line x1="116" x2="528" y1="642" y2="642" stroke="#c9d2db"/>
+<rect x="10" y="642" width="106" height="118" fill="#eef2f6" stroke="#c9d2db"/>
+<text x="63" y="706" font-size="13" font-weight="700" fill="#14202e" text-anchor="middle" >Not built yet</text>
+<line x1="116" x2="528" y1="760" y2="760" stroke="#c9d2db"/>
+<rect x="116" y="74" width="206" height="50" fill="#1f4e78" stroke="#fff"/>
+<text x="219" y="104" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >Organisations</text>
+<rect x="116" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="219" y="144" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Application editor or</text>
+<text x="219" y="158" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >submitter</text>
+<line x1="116" x2="116" y1="170" y2="760" stroke="#c9d2db" stroke-width="2"/>
+<rect x="322" y="74" width="206" height="50" fill="#1f4e78" stroke="#fff"/>
+<text x="425" y="104" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" >Regulator teams</text>
+<rect x="322" y="124" width="206" height="46" fill="#ddebf7" stroke="#fff"/>
+<text x="425" y="151" font-size="12" font-weight="600" fill="#14202e" text-anchor="middle" >Not defined in LMS yet</text>
+<line x1="322" x2="322" y1="170" y2="760" stroke="#c9d2db" stroke-width="2"/>
+<line x1="528" x2="528" y1="170" y2="760" stroke="#c9d2db" stroke-width="2"/>
+<polyline points="219,273 219,303" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="219,391 219,421" fill="none" stroke="#33475b" stroke-width="1.7" marker-end="url(#arrow-end)"/>
+<polyline points="219,509 219,539" fill="none" stroke="#33475b" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#arrow-end)"/>
+<polyline points="309,583 425,583 425,657" fill="none" stroke="#33475b" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#arrow-end)"/>
+<rect x="129.0" y="185.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="219" y="220" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Start the application</text>
+<text x="219" y="234" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Choose the licences, give a</text>
+<text x="219" y="247" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >reference and planned date</text>
+<rect x="129.0" y="303.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="219" y="344" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Select the changes being</text>
+<text x="219" y="360" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >made to each licence</text>
+<rect x="129.0" y="421.0" width="180" height="88" rx="6" fill="#ffffff" stroke="#1f4e78" stroke-width="1.6"/>
+<text x="219" y="448" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Answer the application</text>
+<text x="219" y="464" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >questions</text>
+<text x="219" y="478" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >The questions depend on the</text>
+<text x="219" y="491" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >changes selected</text>
+<rect x="129.0" y="539.0" width="180" height="88" rx="6" fill="#f3f4f6" stroke="#7b8794" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="219" y="574" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Review and submit</text>
+<text x="219" y="588" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >Shown on the task list as not</text>
+<text x="219" y="601" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >available</text>
+<rect x="335.0" y="657.0" width="180" height="88" rx="6" fill="#f3f4f6" stroke="#7b8794" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="425" y="692" font-size="13" font-weight="600" fill="#14202e" text-anchor="middle" >Review and decision</text>
+<text x="425" y="706" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >No roles, statuses or steps</text>
+<text x="425" y="719" font-size="11" font-weight="400" fill="#51606f" text-anchor="middle" >defined yet</text>
+<rect x="16" y="779" width="22" height="14" rx="3" fill="#ffffff" stroke="#1f4e78" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="45" y="791" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Step</text>
+<rect x="96" y="779" width="22" height="14" rx="3" fill="#fff6dc" stroke="#a86f00" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="125" y="791" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Decision</text>
+<rect x="204" y="779" width="22" height="14" rx="3" fill="#e3f3e6" stroke="#2c7a3f" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="233" y="791" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Completed</text>
+<rect x="319" y="779" width="22" height="14" rx="3" fill="#fbe6e4" stroke="#b03a2e" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="348" y="791" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Ended early</text>
+<rect x="448" y="779" width="22" height="14" rx="3" fill="#f3f4f6" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="477" y="791" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >Not built yet</text>
+<rect x="591" y="779" width="22" height="14" rx="3" fill="#f5f8fb" stroke="#8a9bad" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="620" y="791" font-size="12" font-weight="400" fill="#51606f" text-anchor="start" >No step in the flow</text>
+<text x="16" y="820" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• Only the draft exists today. It can be started, filled in and deleted, but not submitted.</text>
+<text x="16" y="838" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• One application can cover several licences, all of the same licence type: carbon storage, seaward or landward production.</text>
+<text x="16" y="856" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• External contributors are not part of this journey yet.</text>
+<text x="16" y="874" font-size="12" font-weight="400" fill="#14202e" text-anchor="start" xml:space="preserve">• The application is only available where the LMS2 release features are enabled (enable-lms2).</text>
+</svg>

@@ -16,7 +16,6 @@ import uk.co.fivium.digitalnotificationlibrary.core.notification.email.EmailReci
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetail;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.ApplicationWithdrawnPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
@@ -30,7 +29,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.ScheduleState;
@@ -58,7 +56,6 @@ public class LicenceContinuationService {
   private final LicenceScheduleDetailService licenceScheduleDetailService;
   private final Clock clock;
   private final ApplicationLetterService applicationLetterService;
-  private final ApplicationWithdrawService applicationWithdrawService;
   private final OrganisationUnitQueryService organisationUnitQueryService;
   private final EmailService emailService;
   private final IndustryTeamService industryTeamService;
@@ -77,7 +74,6 @@ public class LicenceContinuationService {
       Clock clock,
       IndustryRoleService industryRoleService,
       ApplicationLetterService applicationLetterService,
-      ApplicationWithdrawService applicationWithdrawService,
       OrganisationUnitQueryService organisationUnitQueryService,
       EmailService emailService,
       IndustryTeamService industryTeamService,
@@ -95,7 +91,6 @@ public class LicenceContinuationService {
     this.clock = clock;
     this.industryRoleService = industryRoleService;
     this.applicationLetterService = applicationLetterService;
-    this.applicationWithdrawService = applicationWithdrawService;
     this.organisationUnitQueryService = organisationUnitQueryService;
     this.emailService = emailService;
     this.industryTeamService = industryTeamService;
@@ -336,7 +331,7 @@ public class LicenceContinuationService {
   }
 
   @Transactional
-  public void withdrawContinuationChangeStatus(
+  public void withdraw(
       LicenceContinuationApplicationDetail licenceContinuationApplicationDetail,
       String withdrawalReason
   ) {
@@ -351,23 +346,6 @@ public class LicenceContinuationService {
     application.setWithdrawalReason(withdrawalReason);
     application.setWithdrawnDatetime(Instant.now(clock));
     licenceContinuationApplicationRepository.save(application);
-
-    caseEventService.recordCaseEvent(
-        CaseEventType.APPLICATION_WITHDRAWN,
-        application,
-        new ApplicationWithdrawnPayload(withdrawalReason)
-    );
-
-    var orgGroupId = getOrgGroupIdForContinuationApplication(licenceContinuationApplicationDetail);
-
-    var submitters = industryTeamService.getSubmitterDetails(orgGroupId);
-
-    applicationWithdrawService.sendApplicationWithdrawnEmails(
-        application.getWithdrawalReason(),
-        submitters,
-        application
-    );
-
   }
 
   @Transactional

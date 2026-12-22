@@ -86,7 +86,7 @@ class LicenceContinuationApplicationTypeHandler implements ApplicationTypeHandle
 
   @Override
   public void withdraw(ApplicationDetail detail, String withdrawalReason) {
-    throw new IllegalStateException("Continuation applications are withdrawn through their own withdraw page");
+    licenceContinuationService.withdraw(asContinuationDetail(detail), withdrawalReason);
   }
 
   private static LicenceContinuationApplicationDetail asContinuationDetail(ApplicationDetail detail) {

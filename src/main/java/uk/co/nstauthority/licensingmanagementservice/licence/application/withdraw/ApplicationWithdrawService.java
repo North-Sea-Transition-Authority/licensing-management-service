@@ -1,7 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw;
 
 import jakarta.transaction.Transactional;
-import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +17,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationEmailDomainReference;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationTypeHandler;
-import uk.co.nstauthority.licensingmanagementservice.teams.management.view.TeamMemberView;
 
 @Service
 public class ApplicationWithdrawService {
@@ -57,41 +55,21 @@ public class ApplicationWithdrawService {
     );
   }
 
-  public void sendApplicationWithdrawnEmails(
-      String withdrawalReason,
-      List<TeamMemberView> submitters,
-      Application application
-  ) {
-    if (submitters == null || submitters.isEmpty()) {
-      return;
-    }
-
-    var template = getWithdrawnTemplate(withdrawalReason, application);
-
-    for (TeamMemberView submitter : submitters) {
-      var mergedTemplate = template.withMailMergeField("USER_NAME", submitter.getDisplayName()).merge();
-      sendWithdrawnEmail(mergedTemplate, submitter.email(), application);
-    }
-  }
-
   private void sendWithdrawnEmails(String withdrawalReason, Set<String> recipientEmails, Application application) {
     if (recipientEmails.isEmpty()) {
       LOGGER.warn("No recipients found to notify of withdrawal for Application ID: {}", application.getId());
       return;
     }
 
-    var mergedTemplate = getWithdrawnTemplate(withdrawalReason, application).merge();
+    var mergedTemplate = emailService.getTemplate(GovukNotifyTemplate.APPLICATION_WITHDRAWAL_V1)
+        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName().toLowerCase())
+        .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
+        .withMailMergeField("WITHDRAWAL_REASON", withdrawalReason)
+        .merge();
 
     for (var email : recipientEmails) {
       sendWithdrawnEmail(mergedTemplate, email, application);
     }
-  }
-
-  private MergedTemplate.MergedTemplateBuilder getWithdrawnTemplate(String withdrawalReason, Application application) {
-    return emailService.getTemplate(GovukNotifyTemplate.APPLICATION_WITHDRAWAL_V1)
-        .withMailMergeField("APPLICATION_TYPE", application.getApplicationType().getDisplayName().toLowerCase())
-        .withMailMergeField("APPLICATION_REFERENCE", application.getApplicationReference())
-        .withMailMergeField("WITHDRAWAL_REASON", withdrawalReason);
   }
 
   private void sendWithdrawnEmail(MergedTemplate mergedTemplate, String email, Application application) {

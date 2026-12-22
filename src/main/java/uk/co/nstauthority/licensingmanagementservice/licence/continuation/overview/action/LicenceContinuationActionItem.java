@@ -11,9 +11,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.CommonApplicationAction;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.casenote.AddCaseNoteController;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.requestupdate.RequestUpdateController;
+import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawController;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.LicenceContinuationApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationReviewConfirmationController;
-import uk.co.nstauthority.licensingmanagementservice.licence.continuation.overview.LicenceContinuationApplicationWithdrawConfirmationController;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.util.enumutil.Displayable;
 
@@ -27,8 +27,9 @@ public enum LicenceContinuationActionItem implements Displayable {
   WITHDRAW_CONTINUATION(
       "Withdraw",
       2,
-          detail -> ReverseRouter.route(on(LicenceContinuationApplicationWithdrawConfirmationController.class)
-                                            .renderWithdrawConfirmation(detail.getId(), null))
+          detail -> ReverseRouter.route(on(ApplicationWithdrawController.class)
+                                            .render(ApplicationType.CONTINUATION_APPLICATION, detail.getId())),
+      CommonApplicationAction.WITHDRAW
   ),
   REQUEST_UPDATE(
       "Updates and FIRs",

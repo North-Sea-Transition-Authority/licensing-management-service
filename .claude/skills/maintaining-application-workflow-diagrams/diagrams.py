@@ -395,7 +395,7 @@ def continuation():
            actions=["REQUEST_UPDATE"])
     d.step(organisation, 4, "Resubmit the update, or respond", email="Emails the case managers")
     d.step(external, 4, "Help with the update, or respond", "External application editor")
-    d.step(reviewer, 5, "Withdraw with a reason", email="Emails submitters", kind="stop",
+    d.step(reviewer, 5, "Withdraw with a reason", email="Emails submitters and licence contact", kind="stop",
            actions=["WITHDRAW_CONTINUATION"])
     d.step(reviewer, 6, "Confirm the continuation", actions=["CONFIRM_CONTINUATION"])
     d.step(case_manager, 3, "Emailed only",

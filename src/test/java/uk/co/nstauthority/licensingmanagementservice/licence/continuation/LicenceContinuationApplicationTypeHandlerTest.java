@@ -47,7 +47,8 @@ class LicenceContinuationApplicationTypeHandlerTest {
   @ParameterizedTest
   @CsvSource({
       "ADD_CASE_NOTE, ADD_CASE_NOTE",
-      "REQUEST_UPDATE, REQUEST_UPDATE"
+      "REQUEST_UPDATE, REQUEST_UPDATE",
+      "WITHDRAW, WITHDRAW_CONTINUATION"
   })
   void userCanUseAction_checksTheMatchingContinuationAction(
       CommonApplicationAction action,
@@ -86,5 +87,14 @@ class LicenceContinuationApplicationTypeHandlerTest {
     assertThat(newDetail.getUpdateDeadlineDate()).isEqualTo(DEADLINE);
     assertThat(newDetail.getUpdateReason()).isEqualTo("Map is missing");
     verify(detailRepository).save(newDetail);
+  }
+
+  @Test
+  void withdraw() {
+    var detail = new LicenceContinuationApplicationDetail(UUID.randomUUID());
+
+    handler.withdraw(detail, "No longer needed");
+
+    verify(licenceContinuationService).withdraw(detail, "No longer needed");
   }
 }

@@ -38,7 +38,6 @@ import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserD
 import uk.co.nstauthority.licensingmanagementservice.authentication.ServiceUserDetailTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventService;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.CaseEventType;
-import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.ApplicationWithdrawnPayload;
 import uk.co.nstauthority.licensingmanagementservice.caseevent.payload.CaseUpdateSubmittedPayload;
 import uk.co.nstauthority.licensingmanagementservice.email.EmailService;
 import uk.co.nstauthority.licensingmanagementservice.email.GovukNotifyTemplate;
@@ -51,7 +50,6 @@ import uk.co.nstauthority.licensingmanagementservice.licence.application.Applica
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationSubmissionEmailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.letter.ApplicationLetterService;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.licenseeinformation.LicenseeInformationForm;
-import uk.co.nstauthority.licensingmanagementservice.licence.application.withdraw.ApplicationWithdrawService;
 import uk.co.nstauthority.licensingmanagementservice.licence.crosslicenceeventtracker.CrossLicenceEventTrackerService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
@@ -87,9 +85,6 @@ class LicenceContinuationServiceTest {
   private IndustryRoleService industryRoleService;
 
   @Mock
-  private ApplicationWithdrawService applicationWithdrawService;
-
-  @Mock
   private ApplicationLetterService applicationLetterService;
 
   @Mock
@@ -109,7 +104,8 @@ class LicenceContinuationServiceTest {
 
   @Mock
   private CrossLicenceEventTrackerService crossLicenceEventTrackerService;
-
+
+
   @Mock
   private ApplicationSubmissionEmailService applicationSubmissionEmailService;
 
@@ -449,15 +445,9 @@ class LicenceContinuationServiceTest {
   }
 
   @Test
-  void withdrawContinuationChangeStatus(){
+  void withdraw() {
     String reason = "User requested withdrawal";
     when(clock.instant()).thenReturn(FIXED_INSTANT);
-
-    licenceContinuationApplicationDetail.setResponsibleOrganisationUnitId(orgUnitId);
-    when(organisationUnitQueryService.findOrganisationGroupIdByUnitId(orgUnitId)).thenReturn(Optional.of(orgGroupId));
-
-    List<TeamMemberView> teamMemberViews = List.of();
-    when(industryTeamService.getSubmitterDetails(orgGroupId)).thenReturn(teamMemberViews);
 
     var continuationApplication = licenceContinuationApplicationDetail.getLicenceContinuationApplication();
     var updateDraft = new LicenceContinuationApplicationDetail(UUID.randomUUID());
@@ -467,7 +457,7 @@ class LicenceContinuationServiceTest {
     when(licenceContinuationApplicationDetailRepository.findAllByApplication(continuationApplication))
         .thenReturn(List.of(licenceContinuationApplicationDetail, updateDraft, deletedDraft));
 
-    licenceContinuationService.withdrawContinuationChangeStatus(licenceContinuationApplicationDetail, reason);
+    licenceContinuationService.withdraw(licenceContinuationApplicationDetail, reason);
 
     verify(licenceContinuationApplicationDetailRepository).save(licenceContinuationApplicationDetail);
     assertThat(licenceContinuationApplicationDetail.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
@@ -479,18 +469,6 @@ class LicenceContinuationServiceTest {
     verify(licenceContinuationApplicationRepository).save(continuationApplication);
     assertThat(continuationApplication.getWithdrawalReason()).isEqualTo(reason);
     assertThat(continuationApplication.getWithdrawnDatetime()).isEqualTo(FIXED_INSTANT);
-
-    verify(caseEventService).recordCaseEvent(
-        CaseEventType.APPLICATION_WITHDRAWN,
-        continuationApplication,
-        new ApplicationWithdrawnPayload(reason)
-    );
-
-    verify(applicationWithdrawService).sendApplicationWithdrawnEmails(
-        reason,
-        teamMemberViews,
-        licenceContinuationApplicationDetail.getLicenceContinuationApplication()
-    );
   }
 
   @Test

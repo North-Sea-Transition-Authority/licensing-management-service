@@ -1,18 +1,21 @@
-"""Draws the swim lane diagrams in this folder, one SVG per application journey.
+"""Draws the application workflow diagrams, and checks them against the code.
 
-Run it after changing a journey below:
-
-    python build_diagrams.py
+    python diagrams.py build    write one SVG per application type to the documentation
+    python diagrams.py check    list what the code has that the diagrams don't, and the reverse
 
 It needs Python 3 and nothing else. Lanes are columns, numbered from 0 on the left, and steps sit
 on rows, numbered from 0 at the top. A step is placed with diagram.step(lane, row, ...) and joined
 to others with diagram.connect([points], ...).
 """
 import html
+import re
+import sys
 import textwrap
 from pathlib import Path
 
-OUTPUT_FOLDER = Path(__file__).resolve().parent
+REPOSITORY = Path(__file__).resolve().parents[3]
+OUTPUT_FOLDER = REPOSITORY / "documentation/businessandtechnical/application-workflows"
+LICENCE_PACKAGE = REPOSITORY / "src/main/java/uk/co/nstauthority/licensingmanagementservice/licence"
 
 STATUS_WIDTH = 116
 LANE_WIDTH = 206
@@ -58,9 +61,19 @@ def centred_lines(x, y, lines, line_height, *style):
 
 
 class Diagram:
-    """teams is [(team type, [role, ...])], statuses is [(status, number of rows)]."""
+    """One application type's journey.
 
-    def __init__(self, title, subtitle, teams, statuses, notes):
+    application_type is the ApplicationType constant, and action_enum the enum listing the actions
+    on its overview page (None until it has one). teams is [(team type, [role, ...])] and statuses
+    is [(status, number of rows)]. actions_in_notes are the actions only the notes describe.
+    """
+
+    def __init__(self, file_name, application_type, action_enum, title, subtitle, teams, statuses, notes,
+                 actions_in_notes=()):
+        self.file_name = file_name
+        self.application_type = application_type
+        self.action_enum = action_enum
+        self.actions = set(actions_in_notes)
         self.title = title
         self.subtitle = subtitle
         self.teams = teams
@@ -96,8 +109,12 @@ class Diagram:
 
     # Drawing
 
-    def step(self, lane, row, title, detail="", email="", kind="step", rows=1):
-        """A box: what happens, then who or how, then who is emailed."""
+    def step(self, lane, row, title, detail="", email="", kind="step", rows=1, actions=()):
+        """A box: what happens, then who or how, then who is emailed.
+
+        actions are the action_enum constants the box stands for, which is what check compares.
+        """
+        self.actions.update(actions)
         fill, outline, dashes, _ = KINDS[kind]
         x = self.x(lane)
         height = BOX_HEIGHT + (rows - 1) * ROW_HEIGHT
@@ -197,7 +214,7 @@ class Diagram:
             x += 52 + len(name) * 7
         return out
 
-    def save(self, file_name):
+    def svg(self):
         note_lines = []
         for note in self.notes:
             wrapped = textwrap.wrap(note, int((self.width - 40) / 6.4))
@@ -224,8 +241,7 @@ class Diagram:
         out += self.draw_statuses() + self.draw_lanes() + self.lines + self.boxes + self.draw_key(key_y)
         out += [text(16, key_y + 30 + i * 18, line, 12, anchor="start", extra='xml:space="preserve"')
                 for i, line in enumerate(note_lines)]
-        (OUTPUT_FOLDER / file_name).write_text("\n".join(out) + "\n</svg>\n", encoding="utf-8", newline="\n")
-        print(f"Wrote {file_name}")
+        return "\n".join(out) + "\n</svg>\n"
 
 
 UPDATE_NOTE = (
@@ -249,6 +265,9 @@ def draft_note(prefix):
 def extension_and_amendment():
     external, organisation, case_manager, steward, issuer, executor = range(6)
     d = Diagram(
+        "extension-and-amendment-application.svg",
+        "SCHEDULE_AMENDMENT_APPLICATION",
+        "ScheduleWorkProgrammeApplicationActionItem",
         "Extension and amendment application",
         "Schedule and work programme extension and amendment. Carbon storage, seaward production and "
         "landward production licences.",
@@ -278,6 +297,7 @@ def extension_and_amendment():
             "Case notes: the case manager and steward for the licence type, any Decision issuer and the "
             "Decision executor can add one at any time after submission.",
         ],
+        actions_in_notes=["SEND_BACK_TO_ISSUE_DECISION"],
     )
 
     # Draft
@@ -286,23 +306,27 @@ def extension_and_amendment():
     d.step(external, 1, "Help fill in the application", "External application editor, if invited")
     d.step(organisation, 2, "Review and submit", "Application submitter only", "Emails the case managers")
     # Submitted
-    d.step(case_manager, 3, "Allocate a steward", "Case manager or any steward", "Emails the steward")
+    d.step(case_manager, 3, "Allocate a steward", "Case manager or any steward", "Emails the steward",
+           actions=["ALLOCATE_STEWARD"])
     d.step(steward, 4, "Ready for a decision?", kind="gate")
     d.step(steward, 5, "Request an update or further information", "Steward or case manager",
-           "Emails submitters and licence contact")
+           "Emails submitters and licence contact", actions=["REQUEST_UPDATE"])
     d.step(organisation, 5, "Resubmit the update, or respond",
            email="Emails the case managers and allocated steward")
     d.step(external, 5, "Help with the update, or respond", "External application editor")
     d.step(case_manager, 6, "Withdraw with a reason", "Case manager or allocated steward",
-           "Emails submitters and licence contact", kind="stop")
-    d.step(steward, 7, "Upload the decision support paper (DSP)", "Allocated steward or case manager")
+           "Emails submitters and licence contact", kind="stop", actions=["WITHDRAW"])
+    d.step(steward, 7, "Upload the decision support paper (DSP)", "Allocated steward or case manager",
+           actions=["UPLOAD_DSP"])
     # DSP uploaded, then Draft decision
-    d.step(case_manager, 8, "Record the decision, or correct it after a send back", "Can be saved as a draft")
+    d.step(case_manager, 8, "Record the decision, or correct it after a send back", "Can be saved as a draft",
+           actions=["RECORD_DECISION", "RESUME_DRAFT_DECISION", "CORRECT_DECISION_RECORD"])
     # Issue decision
-    d.step(issuer, 9, "Decision record correct?", kind="gate")
-    d.step(issuer, 10, "Prepare the decision letter", "Edit and preview")
+    d.step(issuer, 9, "Decision record correct?", kind="gate", actions=["SEND_BACK_TO_RECORD_DECISION"])
+    d.step(issuer, 10, "Prepare the decision letter", "Edit and preview", actions=["PREPARE_DECISION_LETTER"])
     d.step(issuer, 11, "Approve and issue the letter", "Moves to Complete (LMS1-861)", kind="todo")
-    d.step(executor, 3, "Can add case notes", "No other action in LMS on this application", kind="info", rows=9)
+    d.step(executor, 3, "Can add case notes", "No other action in LMS on this application", kind="info", rows=9,
+           actions=["ADD_CASE_NOTE"])
 
     d.connect([d.below(organisation, 0), d.above(organisation, 1)])
     d.connect([d.left(organisation, 1), d.right(external, 1)], dashed=True, both_ways=True)
@@ -326,12 +350,15 @@ def extension_and_amendment():
               "No: send back", (d.x(steward) - 10, d.y(9)))
     d.connect([d.below(issuer, 9, gate=True), d.above(issuer, 10)], "Yes", (d.x(issuer) + 24, d.y(9) + 63))
     d.connect([d.below(issuer, 10), d.above(issuer, 11)], dashed=True)
-    d.save("extension-and-amendment-application.svg")
+    return d
 
 
 def continuation():
     external, organisation, reviewer, case_manager, issuer = range(5)
     d = Diagram(
+        "continuation-application.svg",
+        "CONTINUATION_APPLICATION",
+        "LicenceContinuationActionItem",
         "Licence continuation application",
         "Continue into the next term or phase. Seaward production and landward production licences only.",
         teams=[
@@ -353,6 +380,7 @@ def continuation():
             "Case notes: any Continuation reviewer or Decision issuer, the Continuation issuer and the "
             "Decision executor can add one at any time after submission.",
         ],
+        actions_in_notes=["ADD_CASE_NOTE"],
     )
 
     # Draft
@@ -363,11 +391,13 @@ def continuation():
     d.step(organisation, 2, "Review and submit", "Application submitter only", "Emails the case managers")
     # Submitted
     d.step(reviewer, 3, "Ready to confirm?", kind="gate")
-    d.step(reviewer, 4, "Request an update or further information", email="Emails submitters and licence contact")
+    d.step(reviewer, 4, "Request an update or further information", email="Emails submitters and licence contact",
+           actions=["REQUEST_UPDATE"])
     d.step(organisation, 4, "Resubmit the update, or respond", email="Emails the case managers")
     d.step(external, 4, "Help with the update, or respond", "External application editor")
-    d.step(reviewer, 5, "Withdraw with a reason", email="Emails submitters", kind="stop")
-    d.step(reviewer, 6, "Confirm the continuation")
+    d.step(reviewer, 5, "Withdraw with a reason", email="Emails submitters", kind="stop",
+           actions=["WITHDRAW_CONTINUATION"])
+    d.step(reviewer, 6, "Confirm the continuation", actions=["CONFIRM_CONTINUATION"])
     d.step(case_manager, 3, "Emailed only",
            "Told about each submission, resubmission and response. Cannot act on a continuation",
            kind="info", rows=4)
@@ -395,12 +425,15 @@ def continuation():
     d.connect([d.below(reviewer, 6), (d.x(reviewer), d.y(7)), d.left(issuer, 7)])
     d.connect([d.below(issuer, 7), d.above(issuer, 8)])
     d.connect([d.below(issuer, 8), d.above(issuer, 9)])
-    d.save("continuation-application.svg")
+    return d
 
 
 def licence_assignment():
     organisation, regulator = range(2)
     d = Diagram(
+        "licence-assignment-application.svg",
+        "LICENCE_ASSIGNMENT_APPLICATION",
+        None,
         "Licence assignment application (in development)",
         "Change the licensees, equity, beneficial interests or operators on a licence. Part of LMS2.",
         teams=[
@@ -427,10 +460,103 @@ def licence_assignment():
     d.connect([d.below(organisation, 1), d.above(organisation, 2)])
     d.connect([d.below(organisation, 2), d.above(organisation, 3)], dashed=True)
     d.connect([d.right(organisation, 3), (d.x(regulator), d.y(3)), d.above(regulator, 4)], dashed=True)
-    d.save("licence-assignment-application.svg")
+    return d
+
+
+# Add each new application type's function here
+JOURNEYS = [extension_and_amendment, continuation, licence_assignment]
+
+# Statuses the diagrams show as something other than a band on the left
+STATUSES_NOT_IN_BANDS = {
+    "DELETED": "the draft note",
+    "WITHDRAWN": "the withdraw step",
+}
+
+
+def enum_constants(source):
+    """The constants of a Java enum, each with its first string argument if it has one."""
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    source = re.sub(r"//[^\n]*", "", source)
+    body = source[re.search(r"\benum\s+\w+[^{]*{", source).end():]
+    constants = {}
+    depth = 0
+    current = None
+    for token in re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\w\s]', body):
+        if depth == 0 and token in ";}":
+            break
+        if token in "({":
+            depth += 1
+        elif token in ")}":
+            depth -= 1
+        elif depth == 0 and re.fullmatch(r"[A-Z][A-Z0-9_]*", token):
+            current = token
+            constants[current] = None
+        elif depth == 1 and token.startswith('"') and current and constants[current] is None:
+            constants[current] = token[1:-1]
+    return constants
+
+
+def find_problems(diagrams):
+    problems = []
+
+    types_in_code = set(enum_constants((LICENCE_PACKAGE / "application/ApplicationType.java").read_text("utf-8")))
+    types_drawn = {diagram.application_type for diagram in diagrams}
+    problems += [f"{name}: application type has no diagram" for name in sorted(types_in_code - types_drawn)]
+    problems += [f"{name}: diagram is for an application type that no longer exists"
+                 for name in sorted(types_drawn - types_in_code)]
+
+    action_enums = {
+        path.stem: set(enum_constants(source))
+        for path in sorted(LICENCE_PACKAGE.rglob("*ActionItem.java"))
+        if "CommonApplicationAction" in (source := path.read_text("utf-8"))
+    }
+    for name in sorted(set(action_enums) - {diagram.action_enum for diagram in diagrams}):
+        problems.append(f"{name}: application actions that no diagram is linked to")
+    for diagram in diagrams:
+        if diagram.action_enum and diagram.action_enum not in action_enums:
+            problems.append(f"{diagram.file_name}: {diagram.action_enum} not found")
+            continue
+        actions = action_enums.get(diagram.action_enum, set())
+        problems += [f"{diagram.file_name}: action {action} is not on the diagram"
+                     for action in sorted(actions - diagram.actions)]
+        problems += [f"{diagram.file_name}: action {action} no longer exists"
+                     for action in sorted(diagram.actions - actions)]
+
+    bands = " | ".join(status for diagram in diagrams for status, _ in diagram.statuses).lower()
+    statuses = enum_constants((LICENCE_PACKAGE / "application/ApplicationStatus.java").read_text("utf-8"))
+    problems += [f"{name}: status '{display_name}' is not on any diagram"
+                 for name, display_name in statuses.items()
+                 if display_name.lower() not in bands and name not in STATUSES_NOT_IN_BANDS]
+
+    for diagram in diagrams:
+        path = OUTPUT_FOLDER / diagram.file_name
+        if not path.exists() or path.read_text("utf-8") != diagram.svg():
+            problems.append(f"{diagram.file_name}: out of date, run build")
+    expected = {diagram.file_name for diagram in diagrams}
+    problems += [f"{path.name}: not drawn by this script" for path in sorted(OUTPUT_FOLDER.glob("*.svg"))
+                 if path.name not in expected]
+    return problems
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) == 2 else None
+    if command not in ("build", "check"):
+        sys.exit(__doc__)
+
+    diagrams = [journey() for journey in JOURNEYS]
+    if command == "build":
+        OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
+        for diagram in diagrams:
+            (OUTPUT_FOLDER / diagram.file_name).write_text(diagram.svg(), encoding="utf-8", newline="\n")
+            print(f"Wrote {diagram.file_name}")
+
+    problems = find_problems(diagrams)
+    for problem in problems:
+        print(f"PROBLEM  {problem}")
+    if problems:
+        sys.exit(1)
+    print("The diagrams have every application type, action and status in the code")
 
 
 if __name__ == "__main__":
-    extension_and_amendment()
-    continuation()
-    licence_assignment()
+    main()

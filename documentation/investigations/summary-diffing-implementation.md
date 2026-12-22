@@ -263,7 +263,7 @@ Edit the two overview templates:
    - Change a text value, add a file, remove a file, rename a file and change a file description between versions; each is marked as expected.
    - A file that was copied unchanged to the new version is **not** marked (this proves matching by name, not ID).
    - Draft and deleted versions are never offered as the previous version.
-4. Update `../businessandtechnical` if the `changing-documented-licence-areas` skill says the overview behaviour is documented there.
+4. Update `../businessandtechnical/data-models` if the `changing-documented-licence-areas` skill says the overview behaviour is documented there.
 5. Optionally add `documentation/adr/0013-summary-diffing.md` from `adr-template.md` recording the three-layer design and the matching rules.
 
 ## 5. Matching rules, in one place

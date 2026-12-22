@@ -14,4 +14,4 @@ applyTo: "src/main/resources/db/migration/**"
 * The column type matches the entity field that maps it. Persisted enums are stored as their name, matching
   `@Enumerated(EnumType.STRING)`.
 * If the migration changes a table in one of the documented licence areas, check that
-  `documentation/businessandtechnical/` is updated in the same PR.
+  `documentation/businessandtechnical/data-models/` is updated in the same PR.

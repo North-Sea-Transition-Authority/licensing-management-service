@@ -312,7 +312,7 @@ Each step builds and passes tests on its own, so they can be separate commits.
 Before step 1, check whether the `changing-documented-licence-areas` skill applies. The action services live in
 `licence/continuation` and `licence/scheduleworkprogrammeapplication`, but this plan doesn't change which roles
 or statuses can use an action. Step 8 moves code that writes a new draft version and records a case event, but
-doesn't change what gets written, and none of the documents in `documentation/businessandtechnical/` name the
+doesn't change what gets written, and none of the documents in `documentation/businessandtechnical/data-models/` name the
 classes it deletes.
 
 ## Adding an application type afterwards

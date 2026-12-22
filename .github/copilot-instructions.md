@@ -50,5 +50,5 @@ Don't report:
 ## Documentation
 
 A change to the schema, a persisted enum, a status transition or behaviour in the licence packages listed in
-`.claude/skills/changing-documented-licence-areas/SKILL.md` must update `documentation/businessandtechnical/`. Flag
+`.claude/skills/changing-documented-licence-areas/SKILL.md` must update `documentation/businessandtechnical/data-models/`. Flag
 the section that is now out of date.

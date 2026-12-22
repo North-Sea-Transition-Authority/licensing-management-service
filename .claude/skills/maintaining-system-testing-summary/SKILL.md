@@ -94,7 +94,7 @@ Where the answers live:
 | Event Tracker status and filters | `ApplicationStatus` (`regulatorOnly`), `EventTrackerApplicationStatus`, and `licence-event-cache-data-model.md` |
 | Test accounts | `internalonly/DataBootstrapper.java` |
 
-The data model documents in `documentation/businessandtechnical/` describe much of this
+The data model documents in `documentation/businessandtechnical/data-models/` describe much of this
 behaviour in prose; use them as a map, but confirm against the code.
 
 ## Step 3 — write the tests

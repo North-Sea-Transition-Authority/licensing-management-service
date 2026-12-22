@@ -9,14 +9,14 @@ description: >
   date and reference calculation, duplication behaviour, which questions a journey asks,
   reminder sending, bounce and missing-contact reporting, event cache refresh, what the licence
   sync overwrites or deletes, file usage types, document templates and team scoping. Six documents
-  in documentation/businessandtechnical/ describe both the schema and that behaviour to people
+  in documentation/businessandtechnical/data-models/ describe both the schema and that behaviour to people
   outside the team, nothing regenerates them, and keeping them true is part of the change.
   Also use when asked whether those documents still match the code.
 ---
 
 # Changing documented licence areas
 
-The documents in `documentation/businessandtechnical/` describe this part of the service to
+The documents in `documentation/businessandtechnical/data-models/` describe this part of the service to
 people who do not read the code — analysts writing reporting queries, testers checking data,
 and developers new to the service. At the time of writing there are six; Step 1 is how you
 confirm that is still the case:
@@ -99,7 +99,7 @@ The table above is a snapshot and this skill is edited by hand, so it goes stale
 someone adds a document without updating it. Start by listing the directory:
 
 ```bash
-ls documentation/businessandtechnical/
+ls documentation/businessandtechnical/data-models/
 ```
 
 | What you see | What to do |
@@ -141,12 +141,13 @@ documents may already be out of date for reasons that have nothing to do with th
 hand. Do this audit **before** editing: otherwise you carefully preserve wording around a
 claim that stopped being true three sprints ago.
 
-Each document carries its own baseline — the commit that last touched it:
+Each document carries its own baseline — the commit that last changed its content. The options
+skip commits that only moved the file, which would otherwise hide earlier drift:
 
 ```bash
-DOC=documentation/businessandtechnical/licence-schedules-data-model.md
-SHA=$(git log -1 --format=%H -- "$DOC")
-git log -1 --format='last documented: %h %ad %s' --date=short -- "$DOC"
+DOC=documentation/businessandtechnical/data-models/licence-schedules-data-model.md
+SHA=$(git log -1 --follow --diff-filter=AM --format=%H -- "$DOC")
+git log -1 --follow --diff-filter=AM --format='last documented: %h %ad %s' --date=short -- "$DOC"
 ```
 
 Then look at what has changed in the code that document describes since that commit:
@@ -191,7 +192,7 @@ grep -rhoiE "CREATE TABLE (IF NOT EXISTS )?[a-z_]+" src/main/resources/db/migrat
   | awk '{print tolower($NF)}' | grep -vE "_aud$" | sort -u \
   | grep -E "schedule|work_programme|continuation|licence_|event_" \
   | while read -r t; do
-      grep -qr "$t" documentation/businessandtechnical/ || echo "UNDOCUMENTED: $t"
+      grep -qr "$t" documentation/businessandtechnical/data-models/ || echo "UNDOCUMENTED: $t"
     done
 ```
 

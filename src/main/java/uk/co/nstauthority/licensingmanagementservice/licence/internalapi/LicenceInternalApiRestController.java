@@ -61,4 +61,22 @@ public class LicenceInternalApiRestController {
     );
   }
 
+  @GetMapping("/continuableSchedules/{licenceTypeSlugList}")
+  public RestSearchResult searchContinuableLicenceSchedulesByReferenceAndType(
+      @PathVariable String licenceTypeSlugList,
+      @RequestParam(value = "term") String term,
+      ServiceUserDetail serviceUserDetail
+  ) {
+    var licenceTypes = LicenceType.getFromSlugListOrThrow(licenceTypeSlugList);
+
+    return searchSelectorService.search(
+        term,
+        licenceInternalApiService.searchLicencesThatCanBeContinuedByReferenceAndType(
+            term,
+            licenceTypes,
+            serviceUserDetail
+        )
+    );
+  }
+
 }

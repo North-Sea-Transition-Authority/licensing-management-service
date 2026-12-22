@@ -74,4 +74,28 @@ class LicenceInternalApiRestControllerTest extends AbstractControllerTest {
         )
         .andExpect(status().isOk());
   }
+
+  @Test
+  void searchContinuableLicenceSchedulesByReferenceAndType() throws Exception {
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+
+    var licenceType = LicenceType.SEAWARD_PRODUCTION;
+    var searchTerm = "searchTerm";
+
+    var response = List.of(new LicenceJson(1, "P001"));
+
+    when(licenceInternalApiService.searchLicencesThatCanBeContinuedByReferenceAndType(
+        searchTerm,
+        List.of(licenceType),
+        null)
+    )
+        .thenReturn(response);
+
+    mockMvc.perform(
+            get(ReverseRouter.route(on(LicenceInternalApiRestController.class).searchContinuableLicenceSchedulesByReferenceAndType(licenceType.getUrlSlug(), null, null)))
+                .with(user(user))
+                .param("term", searchTerm)
+        )
+        .andExpect(status().isOk());
+  }
 }

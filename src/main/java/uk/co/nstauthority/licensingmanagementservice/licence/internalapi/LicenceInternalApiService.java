@@ -16,6 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceSchedule;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
@@ -30,19 +31,22 @@ public class LicenceInternalApiService {
   private final IndustryRoleService industryRoleService;
   private final LicenceService licenceService;
   private final LicenceStatusService licenceStatusService;
+  private final LicenceScheduleStateService licenceScheduleStateService;
 
   public LicenceInternalApiService(
       LicenceResponsibleOrganisationService licenceResponsibleOrganisationService,
       LicenceScheduleDetailService licenceScheduleDetailService,
       IndustryRoleService industryRoleService,
       LicenceService licenceService,
-      LicenceStatusService licenceStatusService
+      LicenceStatusService licenceStatusService,
+      LicenceScheduleStateService licenceScheduleStateService
   ) {
     this.licenceResponsibleOrganisationService = licenceResponsibleOrganisationService;
     this.licenceScheduleDetailService = licenceScheduleDetailService;
     this.industryRoleService = industryRoleService;
     this.licenceService = licenceService;
     this.licenceStatusService = licenceStatusService;
+    this.licenceScheduleStateService = licenceScheduleStateService;
   }
 
   List<LicenceJson> searchLicencesByReferenceAndType(
@@ -62,13 +66,42 @@ public class LicenceInternalApiService {
       LicenceScheduleDetailStatus status,
       ServiceUserDetail serviceUserDetail
   ) {
-    var usersOrganisationUnitIds = industryRoleService.getEditorOrSubmitterOrganisationUnitIds(serviceUserDetail.wuaId());
-
     var licenceScheduleDetails = licenceScheduleDetailService.searchByLicenceReferenceLicenceTypeAndStatus(
         searchTerm,
         types,
         status
     );
+
+    return getDetailsOfExtantLicencesForUser(licenceScheduleDetails, serviceUserDetail)
+        .stream()
+        .map(this::toLicenceJson)
+        .toList();
+  }
+
+  List<LicenceJson> searchLicencesThatCanBeContinuedByReferenceAndType(
+      String searchTerm,
+      List<LicenceType> types,
+      ServiceUserDetail serviceUserDetail
+  ) {
+    var licenceScheduleDetails = licenceScheduleDetailService.searchByLicenceReferenceLicenceTypeAndStatus(
+        searchTerm,
+        types,
+        LicenceScheduleDetailStatus.ACTIVE
+    );
+
+    var detailsOfExtantLicencesForUser = getDetailsOfExtantLicencesForUser(licenceScheduleDetails, serviceUserDetail);
+
+    return licenceScheduleStateService.getDetailsWithNextTermOrPhase(detailsOfExtantLicencesForUser)
+        .stream()
+        .map(this::toLicenceJson)
+        .toList();
+  }
+
+  private List<LicenceScheduleDetail> getDetailsOfExtantLicencesForUser(
+      List<LicenceScheduleDetail> licenceScheduleDetails,
+      ServiceUserDetail serviceUserDetail
+  ) {
+    var usersOrganisationUnitIds = industryRoleService.getEditorOrSubmitterOrganisationUnitIds(serviceUserDetail.wuaId());
 
     var candidateLicences = licenceScheduleDetails.stream()
         .map(LicenceScheduleDetail::getLicenceSchedule)
@@ -84,11 +117,23 @@ public class LicenceInternalApiService {
     var organisationByLicence = licenceResponsibleOrganisationService.getAllByLicenceIn(licences).stream()
         .collect(Collectors.groupingBy(LicenceResponsibleOrganisation::getLicence));
 
-    return licences.stream()
-        .filter(licence -> isUserInLicenseeOrganisation(licence, organisationByLicence, usersOrganisationUnitIds))
-        .sorted(Comparator.comparing(Licence::getPrefix).thenComparing(Licence::getLicenceNumber))
-        .map(this::toLicenceJson)
+    return licenceScheduleDetails.stream()
+        .filter(detail -> currentStatusesByLicenceId.get(getLicence(detail).getId()) == LicenceStatusType.EXTANT)
+        .filter(detail -> isUserInLicenseeOrganisation(getLicence(detail), organisationByLicence, usersOrganisationUnitIds))
+        .sorted(Comparator.comparing(this::getLicencePrefix).thenComparing(this::getLicenceNumber))
         .toList();
+  }
+
+  private Licence getLicence(LicenceScheduleDetail licenceScheduleDetail) {
+    return licenceScheduleDetail.getLicenceSchedule().getLicence();
+  }
+
+  private String getLicencePrefix(LicenceScheduleDetail licenceScheduleDetail) {
+    return getLicence(licenceScheduleDetail).getPrefix();
+  }
+
+  private String getLicenceNumber(LicenceScheduleDetail licenceScheduleDetail) {
+    return getLicence(licenceScheduleDetail).getLicenceNumber();
   }
 
   private boolean isUserInLicenseeOrganisation(
@@ -100,6 +145,10 @@ public class LicenceInternalApiService {
 
     return organisations.stream()
         .anyMatch(org -> usersOrganisationUnitIds.contains(org.getResponsibleOrganisationId()));
+  }
+
+  private LicenceJson toLicenceJson(LicenceScheduleDetail licenceScheduleDetail) {
+    return toLicenceJson(getLicence(licenceScheduleDetail));
   }
 
   private LicenceJson toLicenceJson(Licence licence) {

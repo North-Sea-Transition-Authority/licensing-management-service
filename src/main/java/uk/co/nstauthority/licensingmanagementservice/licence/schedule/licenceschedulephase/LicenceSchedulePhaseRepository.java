@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.schedule.licenceschedulephase;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,8 @@ public interface LicenceSchedulePhaseRepository
   List<LicenceSchedulePhase> findAllByLicenceScheduleDetail(LicenceScheduleDetail licenceScheduleDetail);
 
   List<LicenceSchedulePhase> findAllByLicenceScheduleTerm(LicenceScheduleTerm licenceScheduleTerm);
+
+  List<LicenceSchedulePhase> findAllByLicenceScheduleTermIn(Collection<LicenceScheduleTerm> licenceScheduleTerms);
 
   List<LicenceSchedulePhase> findAllByEndDateBetweenAndLicenceScheduleDetail_Status(
       LocalDate earliestEndDate,

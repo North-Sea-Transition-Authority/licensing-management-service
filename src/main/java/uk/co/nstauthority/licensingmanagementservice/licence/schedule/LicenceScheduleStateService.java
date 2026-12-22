@@ -4,7 +4,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import uk.co.nstauthority.licensingmanagementservice.licence.rules.LicenceTypeRulesResolver;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
@@ -213,6 +217,46 @@ public class LicenceScheduleStateService {
     }
 
     return false;
+  }
+
+  public boolean hasNextTermOrPhase(LicenceScheduleDetail licenceScheduleDetail) {
+    var scheduleState = getScheduleState(licenceScheduleDetail);
+    return scheduleState.nextTerm() != null || scheduleState.nextPhase() != null;
+  }
+
+  public List<LicenceScheduleDetail> getDetailsWithNextTermOrPhase(List<LicenceScheduleDetail> licenceScheduleDetails) {
+    var termsByDetailId = licenceScheduleTermService.getTermsByLicenceScheduleDetails(licenceScheduleDetails)
+        .stream()
+        .collect(Collectors.groupingBy(term -> term.getLicenceScheduleDetail().getId()));
+
+    var currentTerms = licenceScheduleDetails.stream()
+        .map(detail -> getCurrentTerm(termsByDetailId.getOrDefault(detail.getId(), List.of())))
+        .filter(Objects::nonNull)
+        .toList();
+
+    var phasesByTermId = licenceSchedulePhaseService.getPhasesByTerms(currentTerms)
+        .stream()
+        .collect(Collectors.groupingBy(phase -> phase.getLicenceScheduleTerm().getId()));
+
+    return licenceScheduleDetails.stream()
+        .filter(detail -> hasNextTermOrPhase(termsByDetailId.getOrDefault(detail.getId(), List.of()), phasesByTermId))
+        .toList();
+  }
+
+  private boolean hasNextTermOrPhase(
+      List<LicenceScheduleTerm> terms,
+      Map<UUID, List<LicenceSchedulePhase>> phasesByTermId
+  ) {
+    var currentTerm = getCurrentTerm(terms);
+
+    if (currentTerm == null) {
+      return false;
+    }
+
+    var currentTermPhases = phasesByTermId.getOrDefault(currentTerm.getId(), List.of());
+    var nextPhase = getNextPhaseInSameTerm(currentTermPhases, getCurrentPhase(currentTermPhases));
+
+    return nextPhase != null || getNextTerm(terms, currentTerm).isPresent();
   }
 
   public List<WorkProgrammeActivityView> getCurrentWorkProgrammeActivitiesViews(

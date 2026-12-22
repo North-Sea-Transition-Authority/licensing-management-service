@@ -19,6 +19,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisation;
 import uk.co.nstauthority.licensingmanagementservice.licence.licenceresponsibleorganisation.LicenceResponsibleOrganisationService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
@@ -42,6 +43,9 @@ class LicenceInternalApiServiceTest {
 
   @Mock
   private LicenceStatusService licenceStatusService;
+
+  @Mock
+  private LicenceScheduleStateService licenceScheduleStateService;
 
   @InjectMocks
   private LicenceInternalApiService licenceInternalApiService;
@@ -168,5 +172,69 @@ class LicenceInternalApiServiceTest {
     ))
         .usingRecursiveComparison()
         .isEqualTo(List.of(licenceJson));
+  }
+
+  @Test
+  void searchLicencesThatCanBeContinuedByReferenceAndType() {
+    serviceUserDetail = ServiceUserDetailTestUtil.newBuilder().withWuaId(1L).build();
+    int authorizedUnitId = 99;
+    when(industryRoleService.getEditorOrSubmitterOrganisationUnitIds(serviceUserDetail.wuaId())).thenReturn(Set.of(authorizedUnitId));
+
+    var searchTerm = "term";
+    var licenceType = LicenceType.SEAWARD_PRODUCTION;
+
+    var continuableLicence = LicenceTestUtil.builder()
+        .withId(3)
+        .withLicenceReference("P001")
+        .withLicencePrefix("P")
+        .withLicenceNumber("1")
+        .withLicenceType(licenceType)
+        .build();
+
+    var lastTermLicence = LicenceTestUtil.builder()
+        .withId(4)
+        .withLicenceReference("P002")
+        .withLicencePrefix("P")
+        .withLicenceNumber("2")
+        .withLicenceType(licenceType)
+        .build();
+
+    var continuableLicenceOrganisation = new LicenceResponsibleOrganisation();
+    continuableLicenceOrganisation.setResponsibleOrganisationId(authorizedUnitId);
+    continuableLicenceOrganisation.setLicence(continuableLicence);
+
+    var lastTermLicenceOrganisation = new LicenceResponsibleOrganisation();
+    lastTermLicenceOrganisation.setResponsibleOrganisationId(authorizedUnitId);
+    lastTermLicenceOrganisation.setLicence(lastTermLicence);
+
+    when(licenceResponsibleOrganisationService.getAllByLicenceIn(List.of(continuableLicence, lastTermLicence)))
+        .thenReturn(List.of(continuableLicenceOrganisation, lastTermLicenceOrganisation));
+
+    var continuableScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
+        LicenceScheduleTestUtil.createLicenceSchedule(continuableLicence));
+    var lastTermScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
+        LicenceScheduleTestUtil.createLicenceSchedule(lastTermLicence));
+
+    when(licenceScheduleDetailService.searchByLicenceReferenceLicenceTypeAndStatus(
+        searchTerm,
+        List.of(licenceType),
+        LicenceScheduleDetailStatus.ACTIVE)
+    ).thenReturn(List.of(continuableScheduleDetail, lastTermScheduleDetail));
+
+    when(licenceStatusService.getCurrentStatusesByLicenceId(List.of(continuableLicence, lastTermLicence)))
+        .thenReturn(Map.of(3, LicenceStatusType.EXTANT, 4, LicenceStatusType.EXTANT));
+
+    when(licenceScheduleStateService.getDetailsWithNextTermOrPhase(List.of(continuableScheduleDetail, lastTermScheduleDetail)))
+        .thenReturn(List.of(continuableScheduleDetail));
+
+    var result = licenceInternalApiService.searchLicencesThatCanBeContinuedByReferenceAndType(
+        searchTerm,
+        List.of(licenceType),
+        serviceUserDetail
+    );
+
+    assertThat(result)
+        .usingRecursiveComparison()
+        .isEqualTo(List.of(new LicenceJson(3, "P001")));
   }
 }

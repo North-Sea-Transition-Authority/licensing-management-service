@@ -30,6 +30,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceInternalApiRestController;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @ContextConfiguration(classes = SelectContinuationApplicationLicenceController.class)
@@ -68,7 +70,7 @@ class SelectContinuationApplicationLicenceControllerTest extends AbstractControl
         .andExpect(model().attribute("pageCaption", LICENCE_TYPE.getDisplayName()))
         .andExpect(model().attribute("searchUrl",
             SearchSelectorService.route(on(LicenceInternalApiRestController.class)
-                .searchActiveLicenceSchedulesByReferenceAndType(LICENCE_TYPE.getUrlSlug(), null, null))))
+                .searchContinuableLicenceSchedulesByReferenceAndType(LICENCE_TYPE.getUrlSlug(), null, null))))
         .andExpect(model().attribute("backUrl",
             ReverseRouter.route(on(StartContinuationApplicationController.class).render(LICENCE_TYPE.getUrlSlug()))));
   }
@@ -102,6 +104,12 @@ class SelectContinuationApplicationLicenceControllerTest extends AbstractControl
         .withLicenceType(LICENCE_TYPE)
         .build();
     when(licenceService.findLicenceByIdOrThrow(parseInt(form.getLicenceId()))).thenReturn(licence);
+
+    var activeScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
+        LicenceScheduleTestUtil.createLicenceSchedule(licence));
+    when(licenceScheduleDetailService.getScheduleDetailByLicenceAndStatusOrThrow(licence, LicenceScheduleDetailStatus.ACTIVE))
+        .thenReturn(activeScheduleDetail);
+    when(licenceScheduleStateService.hasNextTermOrPhase(activeScheduleDetail)).thenReturn(true);
 
     mockMvc.perform(
             post(ReverseRouter.route(on(SelectContinuationApplicationLicenceController.class)
@@ -142,6 +150,38 @@ class SelectContinuationApplicationLicenceControllerTest extends AbstractControl
   }
 
   @Test
+  void submit_whenLicenceHasNoNextTermOrPhase_thenBadRequest() throws Exception {
+    var licenceId = 1;
+
+    var form = new SelectContinuationApplicationLicenceForm();
+    form.setLicenceId(String.valueOf(licenceId));
+    when(selectContinuationApplicationLicenceFormValidator.isValid(any())).thenReturn(true);
+    when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
+    givenContinuationRelevantToLicenceType();
+
+    var licence = LicenceTestUtil.builder()
+        .withId(licenceId)
+        .withLicenceType(LICENCE_TYPE)
+        .build();
+    when(licenceService.findLicenceByIdOrThrow(licenceId)).thenReturn(licence);
+
+    var activeScheduleDetail = LicenceScheduleTestUtil.createLicenceScheduleDetail(
+        LicenceScheduleTestUtil.createLicenceSchedule(licence));
+    when(licenceScheduleDetailService.getScheduleDetailByLicenceAndStatusOrThrow(licence, LicenceScheduleDetailStatus.ACTIVE))
+        .thenReturn(activeScheduleDetail);
+    when(licenceScheduleStateService.hasNextTermOrPhase(activeScheduleDetail)).thenReturn(false);
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(SelectContinuationApplicationLicenceController.class)
+                .submit(LICENCE_TYPE.getUrlSlug(), form, null)))
+                .with(user(organisationUser))
+                .with(csrf())
+                .flashAttr("form", form)
+        )
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
   void submit_invalidForm() throws Exception {
     when(industryRoleService.userHasEditorOrSubmitterRole(organisationUser.wuaId())).thenReturn(true);
     givenContinuationRelevantToLicenceType();
@@ -159,7 +199,7 @@ class SelectContinuationApplicationLicenceControllerTest extends AbstractControl
         .andExpect(model().attribute("pageCaption", LICENCE_TYPE.getDisplayName()))
         .andExpect(model().attribute("searchUrl",
             SearchSelectorService.route(on(LicenceInternalApiRestController.class)
-                .searchActiveLicenceSchedulesByReferenceAndType(LICENCE_TYPE.getUrlSlug(), null, null))))
+                .searchContinuableLicenceSchedulesByReferenceAndType(LICENCE_TYPE.getUrlSlug(), null, null))))
         .andExpect(model().attribute("backUrl",
             ReverseRouter.route(on(StartContinuationApplicationController.class).render(LICENCE_TYPE.getUrlSlug()))));
   }

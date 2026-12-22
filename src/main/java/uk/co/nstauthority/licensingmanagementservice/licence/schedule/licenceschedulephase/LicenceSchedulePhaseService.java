@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencesc
 
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -63,6 +64,10 @@ public class LicenceSchedulePhaseService {
 
   public List<LicenceSchedulePhase> getPhasesByTerm(LicenceScheduleTerm licenceScheduleTerm) {
     return licenceSchedulePhaseRepository.findAllByLicenceScheduleTerm(licenceScheduleTerm);
+  }
+
+  public List<LicenceSchedulePhase> getPhasesByTerms(Collection<LicenceScheduleTerm> licenceScheduleTerms) {
+    return licenceSchedulePhaseRepository.findAllByLicenceScheduleTermIn(licenceScheduleTerms);
   }
 
   boolean canDeletePhase(LicenceSchedulePhase licenceSchedulePhase) {

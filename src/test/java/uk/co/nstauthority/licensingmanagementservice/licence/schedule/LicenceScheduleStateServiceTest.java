@@ -12,6 +12,7 @@ import java.time.Month;
 import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -358,6 +359,111 @@ class LicenceScheduleStateServiceTest {
     when(licenceScheduleTermRequestCache.getTermsByLicenceScheduleDetail(detail)).thenReturn(Collections.emptyList());
 
     assertThat(licenceScheduleStateService.hasCurrentWorkProgrammeActivities(detail)).isFalse();
+  }
+
+  @Test
+  void hasNextTermOrPhase_whenCurrentTermHasANextTerm_returnsTrue() {
+    when(clock.instant()).thenReturn(LocalDate.of(2025, Month.JUNE, 1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+    when(clock.getZone()).thenReturn(ZoneId.systemDefault());
+
+    var detail = new LicenceScheduleDetail();
+
+    var currentTerm = new LicenceScheduleTerm();
+    currentTerm.setStartDate(LocalDate.of(2025, Month.JANUARY, 1));
+    currentTerm.setEndDate(LocalDate.of(2030, Month.JANUARY, 1));
+
+    var nextTerm = new LicenceScheduleTerm();
+    nextTerm.setStartDate(LocalDate.of(2030, Month.JANUARY, 1));
+    nextTerm.setEndDate(LocalDate.of(2035, Month.JANUARY, 1));
+
+    when(licenceScheduleTermRequestCache.getTermsByLicenceScheduleDetail(detail)).thenReturn(List.of(currentTerm, nextTerm));
+    when(licenceSchedulePhaseRequestCache.getPhasesByTerm(currentTerm)).thenReturn(Collections.emptyList());
+    when(licenceSchedulePhaseRequestCache.getPhasesByTerm(nextTerm)).thenReturn(Collections.emptyList());
+
+    assertThat(licenceScheduleStateService.hasNextTermOrPhase(detail)).isTrue();
+  }
+
+  @Test
+  void hasNextTermOrPhase_whenCurrentTermIsTheLastTerm_returnsFalse() {
+    when(clock.instant()).thenReturn(LocalDate.of(2025, Month.JUNE, 1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+    when(clock.getZone()).thenReturn(ZoneId.systemDefault());
+
+    var detail = new LicenceScheduleDetail();
+
+    var currentTerm = new LicenceScheduleTerm();
+    currentTerm.setStartDate(LocalDate.of(2025, Month.JANUARY, 1));
+    currentTerm.setEndDate(LocalDate.of(2030, Month.JANUARY, 1));
+
+    when(licenceScheduleTermRequestCache.getTermsByLicenceScheduleDetail(detail)).thenReturn(List.of(currentTerm));
+    when(licenceSchedulePhaseRequestCache.getPhasesByTerm(currentTerm)).thenReturn(Collections.emptyList());
+
+    assertThat(licenceScheduleStateService.hasNextTermOrPhase(detail)).isFalse();
+  }
+
+  @Test
+  void hasNextTermOrPhase_whenNoCurrentTerm_returnsFalse() {
+    var detail = new LicenceScheduleDetail();
+
+    when(licenceScheduleTermRequestCache.getTermsByLicenceScheduleDetail(detail)).thenReturn(Collections.emptyList());
+
+    assertThat(licenceScheduleStateService.hasNextTermOrPhase(detail)).isFalse();
+  }
+
+  @Test
+  void getDetailsWithNextTermOrPhase() {
+    when(clock.instant()).thenReturn(LocalDate.of(2025, Month.JUNE, 1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+    when(clock.getZone()).thenReturn(ZoneId.systemDefault());
+
+    var nextTermDetail = createDetail();
+    var nextTermCurrentTerm = createTerm(nextTermDetail, LocalDate.of(2025, Month.JANUARY, 1), LocalDate.of(2030, Month.JANUARY, 1));
+    var nextTerm = createTerm(nextTermDetail, LocalDate.of(2030, Month.JANUARY, 1), LocalDate.of(2035, Month.JANUARY, 1));
+
+    var nextPhaseDetail = createDetail();
+    var nextPhaseCurrentTerm = createTerm(nextPhaseDetail, LocalDate.of(2025, Month.JANUARY, 1), LocalDate.of(2030, Month.JANUARY, 1));
+    var currentPhase = createPhase(nextPhaseCurrentTerm, LocalDate.of(2025, Month.JANUARY, 1), LocalDate.of(2027, Month.JANUARY, 1));
+    var nextPhase = createPhase(nextPhaseCurrentTerm, LocalDate.of(2027, Month.JANUARY, 1), LocalDate.of(2030, Month.JANUARY, 1));
+
+    var finalPhaseDetail = createDetail();
+    var finalPhaseCurrentTerm = createTerm(finalPhaseDetail, LocalDate.of(2025, Month.JANUARY, 1), LocalDate.of(2030, Month.JANUARY, 1));
+    var finalPhase = createPhase(finalPhaseCurrentTerm, LocalDate.of(2025, Month.JANUARY, 1), LocalDate.of(2030, Month.JANUARY, 1));
+
+    var noCurrentTermDetail = createDetail();
+    var endedTerm = createTerm(noCurrentTermDetail, LocalDate.of(2020, Month.JANUARY, 1), LocalDate.of(2025, Month.JANUARY, 1));
+
+    var details = List.of(nextTermDetail, nextPhaseDetail, finalPhaseDetail, noCurrentTermDetail);
+
+    when(licenceScheduleTermService.getTermsByLicenceScheduleDetails(details))
+        .thenReturn(List.of(nextTermCurrentTerm, nextTerm, nextPhaseCurrentTerm, finalPhaseCurrentTerm, endedTerm));
+    when(licenceSchedulePhaseService.getPhasesByTerms(List.of(nextTermCurrentTerm, nextPhaseCurrentTerm, finalPhaseCurrentTerm)))
+        .thenReturn(List.of(currentPhase, nextPhase, finalPhase));
+
+    var result = licenceScheduleStateService.getDetailsWithNextTermOrPhase(details);
+
+    assertThat(result).containsExactly(nextTermDetail, nextPhaseDetail);
+  }
+
+  private LicenceScheduleDetail createDetail() {
+    var detail = new LicenceScheduleDetail();
+    detail.setId(UUID.randomUUID());
+    return detail;
+  }
+
+  private LicenceScheduleTerm createTerm(LicenceScheduleDetail detail, LocalDate startDate, LocalDate endDate) {
+    return LicenceScheduleTermTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withLicenceScheduleDetail(detail)
+        .withStartDate(startDate)
+        .withEndDate(endDate)
+        .build();
+  }
+
+  private LicenceSchedulePhase createPhase(LicenceScheduleTerm term, LocalDate startDate, LocalDate endDate) {
+    return LicenceSchedulePhaseTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withLicenceScheduleTerm(term)
+        .withStartDate(startDate)
+        .withEndDate(endDate)
+        .build();
   }
 
   @Test

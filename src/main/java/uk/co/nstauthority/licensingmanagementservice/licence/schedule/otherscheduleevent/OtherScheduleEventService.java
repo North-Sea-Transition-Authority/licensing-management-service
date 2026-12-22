@@ -139,6 +139,10 @@ public class OtherScheduleEventService {
       return true;
     }
 
+    if (scheduleState.currentTerm() == null) {
+      return false;
+    }
+
     return otherScheduleEventRepository
         .findAllByLicenceScheduleDetailAndEventDateBetween(
             licenceScheduleDetail,

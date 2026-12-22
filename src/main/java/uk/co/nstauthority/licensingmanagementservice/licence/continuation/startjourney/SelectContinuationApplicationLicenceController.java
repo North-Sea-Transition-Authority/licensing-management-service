@@ -19,6 +19,9 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.SelectApplicationTypeService;
 import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceInternalApiRestController;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.LicenceScheduleStateService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetailStatus;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 
 @Controller
@@ -32,15 +35,21 @@ public class SelectContinuationApplicationLicenceController {
   private final SelectContinuationApplicationLicenceFormValidator selectLicenceFormValidator;
   private final LicenceService licenceService;
   private final SelectApplicationTypeService selectApplicationTypeService;
+  private final LicenceScheduleDetailService licenceScheduleDetailService;
+  private final LicenceScheduleStateService licenceScheduleStateService;
 
   public SelectContinuationApplicationLicenceController(
       SelectContinuationApplicationLicenceFormValidator selectLicenceFormValidator,
       LicenceService licenceService,
-      SelectApplicationTypeService selectApplicationTypeService
+      SelectApplicationTypeService selectApplicationTypeService,
+      LicenceScheduleDetailService licenceScheduleDetailService,
+      LicenceScheduleStateService licenceScheduleStateService
   ) {
     this.selectLicenceFormValidator = selectLicenceFormValidator;
     this.licenceService = licenceService;
     this.selectApplicationTypeService = selectApplicationTypeService;
+    this.licenceScheduleDetailService = licenceScheduleDetailService;
+    this.licenceScheduleStateService = licenceScheduleStateService;
   }
 
   @GetMapping
@@ -69,6 +78,18 @@ public class SelectContinuationApplicationLicenceController {
       );
     }
 
+    var activeScheduleDetail = licenceScheduleDetailService.getScheduleDetailByLicenceAndStatusOrThrow(
+        licence,
+        LicenceScheduleDetailStatus.ACTIVE
+    );
+
+    if (!licenceScheduleStateService.hasNextTermOrPhase(activeScheduleDetail)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Licence %s has no next term or phase to continue into".formatted(licence.getId())
+      );
+    }
+
     return ReverseRouter.redirect(on(LicenceContinuationLicenseeInformationController.class)
                                       .renderConfirmLicenseePermission(licence.getId(), null, null));
   }
@@ -84,7 +105,7 @@ public class SelectContinuationApplicationLicenceController {
         .addObject("pageCaption", licenceType.getDisplayName())
         .addObject("searchUrl",
             SearchSelectorService.route(on(LicenceInternalApiRestController.class)
-                .searchActiveLicenceSchedulesByReferenceAndType(licenceType.getUrlSlug(), null, null))
+                .searchContinuableLicenceSchedulesByReferenceAndType(licenceType.getUrlSlug(), null, null))
         ).addObject("backUrl", ReverseRouter.route(on(StartContinuationApplicationController.class)
             .render(licenceType.getUrlSlug())));
   }

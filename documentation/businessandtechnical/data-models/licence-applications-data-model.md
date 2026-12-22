@@ -708,6 +708,13 @@ The four term and phase columns are a **snapshot of the schedule state taken at 
 submission — a licence in its final term has no next term, and a licence type that does not
 capture phases has neither phase.
 
+A continuation can only be started on a licence whose active schedule has a next term or a
+next phase on the day it is started. This is enforced in application code, not by a database
+constraint. It is checked only when the application is started, so a draft whose current term
+ends before it is submitted can still reach submission with no current or next term, and
+continuations started before the rule was added may have been started on a licence with no
+current term at all.
+
 Which term or phase is "current" is evaluated as `start_date <= today AND end_date > today` —
 start inclusive, end exclusive, the same rule the schedule model uses throughout.
 
@@ -745,7 +752,7 @@ all three are driven off the *next* term or phase — the one being continued in
 |---|---|
 | Financial capacity | the next phase is `PHASE_C`, or the next term is `SECOND` or `THIRD` |
 | Development consent | the next term is `THIRD` |
-| Relinquishment | the schedule has a `MANDATORY_RELINQUISHMENT` other schedule event falling within the relevant schedule window |
+| Relinquishment | the schedule has a `MANDATORY_RELINQUISHMENT` other schedule event falling within the relevant schedule window. Never shown when the licence has no current term, because there is then no window to check |
 
 So nulls in this table are the normal case, and a null does not mean an unanswered question —
 it usually means the question was never asked. Reconstructing which questions *were* asked

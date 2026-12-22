@@ -96,6 +96,15 @@ class LicenceSchedulePhaseServiceTest {
   }
 
   @Test
+  void getPhasesByTerms() {
+    var licenceScheduleTerms = List.of(new LicenceScheduleTerm());
+
+    licenceSchedulePhaseService.getPhasesByTerms(licenceScheduleTerms);
+
+    verify(licenceSchedulePhaseRepository).findAllByLicenceScheduleTermIn(licenceScheduleTerms);
+  }
+
+  @Test
   void deletePhase_whenCanDeletePhase_deletesSuccessfully() {
     var licenceSchedulePhase = new LicenceSchedulePhase();
 

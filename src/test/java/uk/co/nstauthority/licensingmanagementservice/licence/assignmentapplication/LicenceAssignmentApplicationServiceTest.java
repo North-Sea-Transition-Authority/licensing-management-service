@@ -9,8 +9,11 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,7 +78,7 @@ class LicenceAssignmentApplicationServiceTest {
         LicenceType.SEAWARD_PRODUCTION,
         10,
         "My reference",
-        LocalDate.of(2027, 3, 1),
+        LocalDate.of(2027, Month.MARCH, 1),
         user
     );
 
@@ -88,7 +91,7 @@ class LicenceAssignmentApplicationServiceTest {
     expected.setResponsibleOrganisationUnitId(10);
     expected.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
     expected.setApplicantReference("My reference");
-    expected.setPlannedDate(LocalDate.of(2027, 3, 1));
+    expected.setPlannedDate(LocalDate.of(2027, Month.MARCH, 1));
     assertThat(result).usingRecursiveComparison().isEqualTo(expected);
   }
 
@@ -169,6 +172,62 @@ class LicenceAssignmentApplicationServiceTest {
             applicationLicence,
             AddPositionChangeType.FIELD_OPERATOR
         ));
+  }
+
+  @Test
+  void getChangeTypesForLicence_whenSavedChangeTypeNotOfferedForLicenceType_thenIgnoredAndRestInDisplayOrder() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    var applicationLicence = applicationLicence(licence(1), 1);
+    when(licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence(applicationLicence))
+        .thenReturn(List.of(
+            new LicenceAssignmentApplicationChange(applicationLicence, AddPositionChangeType.LICENSEE),
+            new LicenceAssignmentApplicationChange(applicationLicence, AddPositionChangeType.STORAGE_OPERATOR),
+            new LicenceAssignmentApplicationChange(applicationLicence, AddPositionChangeType.ADMINISTRATOR)
+        ));
+
+    var result = licenceAssignmentApplicationService.getChangeTypesForLicence(applicationLicence);
+
+    assertThat(result).containsExactly(AddPositionChangeType.ADMINISTRATOR, AddPositionChangeType.LICENSEE);
+  }
+
+  @Test
+  void getChangeTypesForApplication_whenChangeTypeNotOfferedForLicenceType_thenIgnored() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    var firstApplicationLicence = applicationLicence(licence(1), 1);
+    var secondApplicationLicence = applicationLicence(licence(2), 2);
+    when(licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence_ApplicationDetail(detail))
+        .thenReturn(List.of(
+            new LicenceAssignmentApplicationChange(firstApplicationLicence, AddPositionChangeType.LICENSEE),
+            new LicenceAssignmentApplicationChange(firstApplicationLicence, AddPositionChangeType.STORAGE_OPERATOR),
+            new LicenceAssignmentApplicationChange(secondApplicationLicence, AddPositionChangeType.ADMINISTRATOR)
+        ));
+
+    var result = licenceAssignmentApplicationService.getChangeTypesForApplication(detail);
+
+    assertThat(result).containsExactly(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR);
+  }
+
+  @Test
+  void getChangeTypesByApplicationLicenceId_whenChangesOnSeveralLicences_thenGroupedWithUnofferedIgnoredAndRestInDisplayOrder() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    var firstApplicationLicence = applicationLicence(licence(1), 1);
+    firstApplicationLicence.setId(UUID.randomUUID());
+    var secondApplicationLicence = applicationLicence(licence(2), 2);
+    secondApplicationLicence.setId(UUID.randomUUID());
+    when(licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence_ApplicationDetail(detail))
+        .thenReturn(List.of(
+            new LicenceAssignmentApplicationChange(firstApplicationLicence, AddPositionChangeType.LICENSEE),
+            new LicenceAssignmentApplicationChange(firstApplicationLicence, AddPositionChangeType.STORAGE_OPERATOR),
+            new LicenceAssignmentApplicationChange(firstApplicationLicence, AddPositionChangeType.ADMINISTRATOR),
+            new LicenceAssignmentApplicationChange(secondApplicationLicence, AddPositionChangeType.LICENSEE)
+        ));
+
+    var result = licenceAssignmentApplicationService.getChangeTypesByApplicationLicenceId(detail);
+
+    assertThat(result).isEqualTo(Map.of(
+        firstApplicationLicence.getId(), List.of(AddPositionChangeType.ADMINISTRATOR, AddPositionChangeType.LICENSEE),
+        secondApplicationLicence.getId(), List.of(AddPositionChangeType.LICENSEE)
+    ));
   }
 
   private Licence licence(int id) {

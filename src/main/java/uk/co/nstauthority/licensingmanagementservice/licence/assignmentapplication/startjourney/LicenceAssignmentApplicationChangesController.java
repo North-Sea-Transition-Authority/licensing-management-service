@@ -43,7 +43,7 @@ public class LicenceAssignmentApplicationChangesController {
     var applicationLicence = licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence);
 
     var form = new LicenceAssignmentApplicationChangesForm();
-    form.setChangeTypes(licenceAssignmentApplicationService.getChangeTypes(applicationLicence).stream()
+    form.setChangeTypes(licenceAssignmentApplicationService.getChangeTypesForLicence(applicationLicence).stream()
         .map(AddPositionChangeType::name)
         .collect(Collectors.toCollection(ArrayList::new)));
 

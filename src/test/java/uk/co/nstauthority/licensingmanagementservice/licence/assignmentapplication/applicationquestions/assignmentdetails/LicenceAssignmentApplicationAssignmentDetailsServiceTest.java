@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +24,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 @ExtendWith(MockitoExtension.class)
 class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
 
-  private static final LocalDate PRE_EMPTION_LATEST_DATE = LocalDate.of(2027, 1, 31);
+  private static final LocalDate PRE_EMPTION_LATEST_DATE = LocalDate.of(2027, Month.JANUARY, 31);
 
   private final LicenceAssignmentApplicationDetail detail = new LicenceAssignmentApplicationDetail(UUID.randomUUID());
 
@@ -185,7 +186,7 @@ class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
   }
 
   private void givenChangeTypes(AddPositionChangeType... changeTypes) {
-    when(licenceAssignmentApplicationService.getChangeTypes(detail)).thenReturn(List.of(changeTypes));
+    when(licenceAssignmentApplicationService.getChangeTypesForApplication(detail)).thenReturn(List.of(changeTypes));
   }
 
   private LicenceAssignmentApplicationDetail expectedDetail(Boolean masterDeedUsed, Boolean counterpartyDeed) {

@@ -90,7 +90,7 @@ public class LicenceAssignmentApplicationSupportingInformationService implements
   }
 
   boolean hasOperatorChange(LicenceAssignmentApplicationDetail detail) {
-    return licenceAssignmentApplicationService.getChangeTypes(detail).stream()
+    return licenceAssignmentApplicationService.getChangeTypesForApplication(detail).stream()
         .anyMatch(OPERATOR_CHANGE_TYPES::contains);
   }
 

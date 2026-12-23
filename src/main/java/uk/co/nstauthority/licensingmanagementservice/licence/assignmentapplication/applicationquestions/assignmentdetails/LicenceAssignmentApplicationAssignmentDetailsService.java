@@ -76,7 +76,7 @@ public class LicenceAssignmentApplicationAssignmentDetailsService implements Lic
     if (!detail.getLicenceType().isProduction()) {
       return false;
     }
-    return licenceAssignmentApplicationService.getChangeTypes(detail).contains(AddPositionChangeType.LICENSEE);
+    return licenceAssignmentApplicationService.getChangeTypesForApplication(detail).contains(AddPositionChangeType.LICENSEE);
   }
 
 }

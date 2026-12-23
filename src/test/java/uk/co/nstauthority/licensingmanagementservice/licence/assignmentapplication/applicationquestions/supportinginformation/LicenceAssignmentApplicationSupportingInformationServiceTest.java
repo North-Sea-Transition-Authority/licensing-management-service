@@ -131,7 +131,7 @@ class LicenceAssignmentApplicationSupportingInformationServiceTest {
       names = {"SUBAREA_OPERATOR", "FIELD_OPERATOR", "STORAGE_OPERATOR", "EXPLORATION_OPERATOR"}
   )
   void hasOperatorChange_whenAnyLicenceHasOperatorChange_thenTrue(AddPositionChangeType operatorChangeType) {
-    when(licenceAssignmentApplicationService.getChangeTypes(detail))
+    when(licenceAssignmentApplicationService.getChangeTypesForApplication(detail))
         .thenReturn(List.of(AddPositionChangeType.LICENSEE, operatorChangeType));
 
     var hasOperatorChange = supportingInformationService.hasOperatorChange(detail);
@@ -146,7 +146,7 @@ class LicenceAssignmentApplicationSupportingInformationServiceTest {
       mode = EnumSource.Mode.EXCLUDE
   )
   void hasOperatorChange_whenNoOperatorChange_thenFalse(AddPositionChangeType nonOperatorChangeType) {
-    when(licenceAssignmentApplicationService.getChangeTypes(detail)).thenReturn(List.of(nonOperatorChangeType));
+    when(licenceAssignmentApplicationService.getChangeTypesForApplication(detail)).thenReturn(List.of(nonOperatorChangeType));
 
     var hasOperatorChange = supportingInformationService.hasOperatorChange(detail);
 

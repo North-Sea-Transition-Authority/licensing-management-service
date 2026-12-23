@@ -54,7 +54,7 @@ class LicenceAssignmentApplicationTaskListService
     var changeTypesByLicenceId = applicationLicences.stream()
         .collect(Collectors.toMap(
             applicationLicence -> applicationLicence.getLicence().getId(),
-            applicationLicence -> getChangeTypes(detail, applicationLicence)
+            licenceAssignmentApplicationService::getChangeTypesForLicence
         ));
     var state = new TaskListState(detail, licences, changeTypesByLicenceId);
 
@@ -80,19 +80,13 @@ class LicenceAssignmentApplicationTaskListService
       case SUBMIT -> new TaskListSection(
           SUBMIT,
           SectionType.SUBMIT.displayOrder,
-          List.of(getNotAvailableItem(state, REVIEW_AND_SUBMIT))
+          List.of(new TaskListItem(
+              REVIEW_AND_SUBMIT,
+              ReverseRouter.route(on(LicenceAssignmentApplicationReviewAndSubmitController.class)
+                  .render(state.detail(), null))
+          ))
       );
     });
-  }
-
-  private List<AddPositionChangeType> getChangeTypes(
-      LicenceAssignmentApplicationDetail detail,
-      LicenceAssignmentApplicationLicence applicationLicence
-  ) {
-    return licenceAssignmentApplicationService.getChangeTypes(applicationLicence).stream()
-        .filter(changeType -> changeType.isAvailableForAssignment(detail.getLicenceType()))
-        .sorted(Comparator.comparing(AddPositionChangeType::getDisplayOrder))
-        .toList();
   }
 
   private TaskListSection getTailorSection(TaskListState state) {

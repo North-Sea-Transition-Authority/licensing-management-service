@@ -71,7 +71,7 @@ class LicenceAssignmentApplicationChangesControllerTest extends AbstractControll
   void renderSelectChanges_whenChangeTypesSaved_thenTheyAreTicked() throws Exception {
     when(licenceAssignmentApplicationStartJourneyService.getApplicationLicence(detail, licence))
         .thenReturn(applicationLicence);
-    when(licenceAssignmentApplicationService.getChangeTypes(applicationLicence))
+    when(licenceAssignmentApplicationService.getChangeTypesForLicence(applicationLicence))
         .thenReturn(List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR));
     var expectedForm = new LicenceAssignmentApplicationChangesForm();
     expectedForm.setChangeTypes(List.of("LICENSEE", "ADMINISTRATOR"));

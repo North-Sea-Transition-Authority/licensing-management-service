@@ -86,9 +86,9 @@ class LicenceAssignmentApplicationTaskListServiceTest {
   void getSections() {
     when(licenceAssignmentApplicationService.getLicences(detail))
         .thenReturn(List.of(firstApplicationLicence, secondApplicationLicence));
-    when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence))
-        .thenReturn(List.of(AddPositionChangeType.LICENSEE, AddPositionChangeType.ADMINISTRATOR));
-    when(licenceAssignmentApplicationService.getChangeTypes(secondApplicationLicence)).thenReturn(List.of());
+    when(licenceAssignmentApplicationService.getChangeTypesForLicence(firstApplicationLicence))
+        .thenReturn(List.of(AddPositionChangeType.ADMINISTRATOR, AddPositionChangeType.LICENSEE));
+    when(licenceAssignmentApplicationService.getChangeTypesForLicence(secondApplicationLicence)).thenReturn(List.of());
     when(transactionBackgroundTask.isComplete(detail)).thenReturn(true);
     when(transactionBackgroundTask.getUrl(detail)).thenReturn("/transaction-background");
     when(supportingInformationTask.isComplete(detail)).thenReturn(true);
@@ -136,26 +136,18 @@ class LicenceAssignmentApplicationTaskListServiceTest {
             new TaskListItem("Supporting information", TaskListLabel.COMPLETE, "/supporting-information")
         )),
         new TaskListSection("Submit", 40, List.of(
-            notAvailableItem("Review and submit")
+            new TaskListItem(
+                "Review and submit",
+                ReverseRouter.route(on(LicenceAssignmentApplicationReviewAndSubmitController.class).render(detail, null))
+            )
         ))
     );
   }
 
   @Test
-  void getSections_whenSavedChangeTypeNotOfferedForLicenceType_thenIgnored() {
-    when(licenceAssignmentApplicationService.getLicences(detail)).thenReturn(List.of(firstApplicationLicence));
-    when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence))
-        .thenReturn(List.of(AddPositionChangeType.STORAGE_OPERATOR, AddPositionChangeType.LICENSEE));
-
-    var result = licenceAssignmentApplicationTaskListService.getSections(detail, user);
-
-    assertThat(result.get(1)).isEqualTo(new TaskListSection("P1", 20, List.of(notAvailableItem("Licensee"))));
-  }
-
-  @Test
   void getSections_whenNoChangesSelected_thenOnlySupportingInformationQuestion() {
     when(licenceAssignmentApplicationService.getLicences(detail)).thenReturn(List.of(firstApplicationLicence));
-    when(licenceAssignmentApplicationService.getChangeTypes(firstApplicationLicence)).thenReturn(List.of());
+    when(licenceAssignmentApplicationService.getChangeTypesForLicence(firstApplicationLicence)).thenReturn(List.of());
     when(supportingInformationTask.isComplete(detail)).thenReturn(false);
     when(supportingInformationTask.getUrl(detail)).thenReturn("/supporting-information");
 

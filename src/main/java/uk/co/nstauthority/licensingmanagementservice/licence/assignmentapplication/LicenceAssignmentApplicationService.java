@@ -5,8 +5,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -121,16 +123,32 @@ public class LicenceAssignmentApplicationService {
     licenceAssignmentApplicationLicenceRepository.saveAll(applicationLicences);
   }
 
-  public List<AddPositionChangeType> getChangeTypes(LicenceAssignmentApplicationLicence applicationLicence) {
+  public List<AddPositionChangeType> getChangeTypesForLicence(LicenceAssignmentApplicationLicence applicationLicence) {
+    var licenceType = applicationLicence.getApplicationDetail().getLicenceType();
     return licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence(applicationLicence).stream()
         .map(LicenceAssignmentApplicationChange::getChangeType)
+        .filter(changeType -> changeType.isAvailableForAssignment(licenceType))
+        .sorted(Comparator.comparing(AddPositionChangeType::getDisplayOrder))
         .toList();
   }
 
-  public List<AddPositionChangeType> getChangeTypes(LicenceAssignmentApplicationDetail detail) {
+  public List<AddPositionChangeType> getChangeTypesForApplication(LicenceAssignmentApplicationDetail detail) {
+    var licenceType = detail.getLicenceType();
     return licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence_ApplicationDetail(detail).stream()
         .map(LicenceAssignmentApplicationChange::getChangeType)
+        .filter(changeType -> changeType.isAvailableForAssignment(licenceType))
         .toList();
+  }
+
+  public Map<UUID, List<AddPositionChangeType>> getChangeTypesByApplicationLicenceId(LicenceAssignmentApplicationDetail detail) {
+    var licenceType = detail.getLicenceType();
+    return licenceAssignmentApplicationChangeRepository.findAllByApplicationLicence_ApplicationDetail(detail).stream()
+        .filter(change -> change.getChangeType().isAvailableForAssignment(licenceType))
+        .sorted(Comparator.comparing(change -> change.getChangeType().getDisplayOrder()))
+        .collect(Collectors.groupingBy(
+            change -> change.getApplicationLicence().getId(),
+            Collectors.mapping(LicenceAssignmentApplicationChange::getChangeType, Collectors.toList())
+        ));
   }
 
   @Transactional

@@ -19,6 +19,7 @@ public class EntityAutoConfiguration implements ImportBeanDefinitionRegistrar {
 
   private static final String BASE_PACKAGE = "uk.co.fivium.gisframework";
   private static final String EXCLUDED_PACKAGE = "uk.co.fivium.gisframework.migration";
+  private static final String FAILED_SHAPE_MIGRATION_PACKAGE = "uk.co.fivium.gisframework.migration.failedshape";
 
   @Override
   public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata, BeanDefinitionRegistry registry) {
@@ -31,7 +32,7 @@ public class EntityAutoConfiguration implements ImportBeanDefinitionRegistrar {
         .map(BeanDefinition::getBeanClassName)
         .filter(Objects::nonNull)
         .map(className -> className.substring(0, className.lastIndexOf('.')))
-        .filter(pkg -> !pkg.startsWith(EXCLUDED_PACKAGE))
+        .filter(pkg -> !pkg.startsWith(EXCLUDED_PACKAGE) || pkg.equals(FAILED_SHAPE_MIGRATION_PACKAGE))
         .collect(Collectors.toSet());
 
     AutoConfigurationPackages.register(registry, packages.toArray(String[]::new));

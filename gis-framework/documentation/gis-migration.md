@@ -55,6 +55,8 @@ GIS specific data we've extracted this data into a separate schema within oracle
       will be dropped (with its `_aud` column) after migration.
 - **gis_framework_polygons:** `legacy_id` (the polygon Sid Id) column will be dropped after migration.
 - **gis_framework_lines:** `legacy_id` (the line Sid Id) column will be dropped after migration.
+- **gis_framework_failed_shape_migrations:** holds the si id, errors and failure time of each shape that could not be
+  migrated, and will be dropped after migration.
 
 ## Oracle Spatial vs ArcGIS framework
 

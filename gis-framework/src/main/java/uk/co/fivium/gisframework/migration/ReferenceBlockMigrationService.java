@@ -17,6 +17,7 @@ import uk.co.fivium.gisframework.feature.LineService;
 import uk.co.fivium.gisframework.feature.Polygon;
 import uk.co.fivium.gisframework.feature.PolygonService;
 import uk.co.fivium.gisframework.grpc.GrpcClientService;
+import uk.co.fivium.gisframework.migration.failedshape.FailedShapeMigrationService;
 import uk.co.fivium.gisframework.migration.oracle.AttributeLevel;
 import uk.co.fivium.gisframework.migration.oracle.EntityBackedOracleShape;
 import uk.co.fivium.gisframework.migration.oracle.OracleBoundaryLineWithRing;
@@ -39,6 +40,7 @@ public class ReferenceBlockMigrationService {
 
   private final MigrationService migrationService;
   private final OracleService oracleService;
+  private final FailedShapeMigrationService failedShapeMigrationService;
 
   public ReferenceBlockMigrationService(
       FeatureService featureService,
@@ -46,7 +48,8 @@ public class ReferenceBlockMigrationService {
       LineService lineService,
       GrpcClientService grpcClientService,
       MigrationService migrationService,
-      OracleService oracleService
+      OracleService oracleService,
+      FailedShapeMigrationService failedShapeMigrationService
   ) {
     this.featureService = featureService;
     this.polygonService = polygonService;
@@ -54,6 +57,7 @@ public class ReferenceBlockMigrationService {
     this.grpcClientService = grpcClientService;
     this.migrationService = migrationService;
     this.oracleService = oracleService;
+    this.failedShapeMigrationService = failedShapeMigrationService;
   }
 
   public void migrate(Collection<EntityBackedOracleShape> entityBackedOracleShapes) {
@@ -64,7 +68,9 @@ public class ReferenceBlockMigrationService {
         LOGGER.info("migrating {} {}", entityBackedShape.shape().getShapeSidId(), entityBackedShape.shape().getShapeName());
         if (entityBackedShape.shape().getShapeSrs().equals("ETRS89_DS")) {
           // shape in invalid state
-          LOGGER.warn("Skipping ShapeSiId {} due to ETRS89_DS", entityBackedShape.shape().getShapeSiId());
+          var message = "Skipping ShapeSiId %s due to ETRS89_DS".formatted(entityBackedShape.shape().getShapeSiId());
+          LOGGER.info(message);
+          failedShapeMigrationService.saveFailedShapeMigration(entityBackedShape.shape().getShapeSiId(), List.of(message));
           continue;
         }
 
@@ -120,7 +126,12 @@ public class ReferenceBlockMigrationService {
           lineService.saveLines(lines);
         }
       } catch (Exception e) {
-        LOGGER.error("Error while migrating shape si id {}", entityBackedShape.shape().getShapeSiId(), e);
+        var message = "Error while migrating shape si id %s: %s".formatted(
+            entityBackedShape.shape().getShapeSiId(),
+            e.getMessage()
+        );
+        LOGGER.info(message, e);
+        failedShapeMigrationService.saveFailedShapeMigration(entityBackedShape.shape().getShapeSiId(), List.of(message));
       }
 
     }

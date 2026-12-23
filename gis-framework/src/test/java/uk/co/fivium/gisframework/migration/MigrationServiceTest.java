@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.co.fivium.gisframework.LoggerTestUtil.detachLogAppender;
 import static uk.co.fivium.gisframework.LoggerTestUtil.getLogAppender;
@@ -47,6 +48,7 @@ import uk.co.fivium.gisframework.feature.Polygon;
 import uk.co.fivium.gisframework.feature.PolygonService;
 import uk.co.fivium.gisframework.feature.PolygonTestUtil;
 import uk.co.fivium.gisframework.grpc.GrpcClientService;
+import uk.co.fivium.gisframework.migration.failedshape.FailedShapeMigrationService;
 import uk.co.fivium.gisframework.migration.oracle.AttributeLevel;
 import uk.co.fivium.gisframework.migration.oracle.EntityBackedOracleShape;
 import uk.co.fivium.gisframework.migration.oracle.OracleBoundaryLineTestUtil;
@@ -85,6 +87,9 @@ class MigrationServiceTest {
 
   @Mock
   private TransactionTemplate transactionTemplate;
+
+  @Mock
+  private FailedShapeMigrationService failedShapeMigrationService;
 
   @InjectMocks
   private MigrationService migrationService;
@@ -284,6 +289,7 @@ class MigrationServiceTest {
     assertThat(featureCaptor.getValue().getFeatureArea()).isEqualByComparingTo(BigDecimal.valueOf(250));
     verify(polygonService).savePolygons(argThat(polygons -> polygons.size() == 2));
     verify(lineService).saveLines(argThat(lines -> lines.size() == 2));
+    verifyNoInteractions(failedShapeMigrationService);
   }
 
   @Test
@@ -316,6 +322,37 @@ class MigrationServiceTest {
     assertThat(featureCaptor.getValue().getFeatureArea()).isEqualByComparingTo(BigDecimal.ZERO);
     verify(polygonService).savePolygons(Set.of());
     verify(lineService).saveLines(List.of());
+  }
+
+  @Test
+  void migrateBlocksAndSubarea_whenShapeSrsIsEtrs89Ds_thenSavesFailedShapeMigration() {
+    var shape = OracleShapeTestUtil.newBuilder()
+        .withShapeSiId(1)
+        .withShapeSrs("ETRS89_DS")
+        .build();
+    var entityBackedShape = new EntityBackedOracleShape(shape, Map.of(), Map.of());
+
+    migrationService.migrateBlocksAndSubarea(List.of(entityBackedShape));
+
+    verify(failedShapeMigrationService).saveFailedShapeMigration(1, List.of("Skipping ShapeSiId 1 due to ETRS89_DS"));
+    verifyNoInteractions(transactionTemplate);
+  }
+
+  @Test
+  void migrateBlocksAndSubarea_whenShapeFailsToMigrate_thenSavesFailedShapeMigration() {
+    var shape = OracleShapeTestUtil.newBuilder()
+        .withShapeSiId(1)
+        .withShapeSrs("UNKNOWN SRS")
+        .build();
+    var entityBackedShape = new EntityBackedOracleShape(shape, Map.of(), Map.of());
+
+    migrationService.migrateBlocksAndSubarea(List.of(entityBackedShape));
+
+    verify(failedShapeMigrationService).saveFailedShapeMigration(
+        1,
+        List.of("Error while migrating shape si id 1: Unknown oracle coordinate system: UNKNOWN SRS")
+    );
+    verifyNoInteractions(transactionTemplate);
   }
 
   @ParameterizedTest
@@ -512,7 +549,7 @@ class MigrationServiceTest {
     assertThat(logAppender.list)
         .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
         .containsExactly(tuple(
-            Level.WARN,
+            Level.INFO,
             "Duplicate attribute keys found while combining POLYGON_BOUNDARY and BOUNDARY_LINE attribute maps: [SHARED_KEY]"
         ));
     assertThat(feature.getMigrationNotes()).containsExactly(

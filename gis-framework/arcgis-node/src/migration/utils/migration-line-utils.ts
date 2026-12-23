@@ -67,7 +67,7 @@ export function getParentLineOrThrow(
 
   if (parent === undefined || (shouldEnforceTolerance && isOutsideTolerance(closestStartDistance, closestEndDistance))) {
     const errorMessage = `Parent line is too far away. Start difference: ${closestStartDistance} end difference: ${closestEndDistance}, shapeId: ${shapeId}`;
-    logger.error(errorMessage);
+    logger.info(errorMessage);
     throw new Error(errorMessage);
   }
 

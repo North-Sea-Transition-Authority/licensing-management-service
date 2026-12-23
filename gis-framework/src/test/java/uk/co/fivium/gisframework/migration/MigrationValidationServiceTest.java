@@ -100,7 +100,7 @@ class MigrationValidationServiceTest {
     assertThat(logAppender.list)
         .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
         .containsExactly(tuple(
-            isValid ? Level.INFO : Level.ERROR,
+            Level.INFO,
             isValid
                 ? "Child %s passed validation checks".formatted(blockChildFeature.getLegacyId())
                 : "Validation error: some message Child Feature: %s Parent Feature: %s"
@@ -207,7 +207,7 @@ class MigrationValidationServiceTest {
     assertThat(logAppender.list)
         .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
         .containsExactly(tuple(
-            isValid ? Level.INFO : Level.ERROR,
+            Level.INFO,
             isValid
                 ? "Child %s passed validation checks".formatted(retentionAreaFeature.getLegacyId())
                 : "Validation error: some message Child Feature: %s Parent Features: %s"
@@ -279,7 +279,7 @@ class MigrationValidationServiceTest {
     assertThat(logAppender.list)
         .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
         .containsExactly(tuple(
-            isValid ? Level.INFO : Level.ERROR,
+            Level.INFO,
             isValid
                 ? "Parent %s is topologically equal to all of its children".formatted(parentFeature.getLegacyId())
                 : "Validation error: some message Parent Feature: %s".formatted(parentFeature.getLegacyId())
@@ -315,7 +315,7 @@ class MigrationValidationServiceTest {
     assertThat(logAppender.list)
         .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
         .containsExactly(tuple(
-            Level.WARN,
+            Level.INFO,
             "Parent %s has no subareas".formatted(parentFeature.getLegacyId())
         ));
     assertThat(parentFeature.getMigrationNotes()).containsExactly("Parent 7654321 has no subareas");
@@ -377,7 +377,7 @@ class MigrationValidationServiceTest {
     assertThat(logAppender.list)
         .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
         .containsExactly(tuple(
-            isValid ? Level.INFO : Level.ERROR,
+            Level.INFO,
             isValid
                 ? "All license blocks are contained by ref block %s".formatted(refBlockFeature.getLegacyId())
                 : "Validation error: some message Reference Block: %s".formatted(refBlockFeature.getLegacyId())

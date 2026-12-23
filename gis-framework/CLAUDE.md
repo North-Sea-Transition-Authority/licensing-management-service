@@ -53,7 +53,8 @@ attributes, persist. Every step is a gRPC call.
 Registered via `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
 
 - `GisFrameworkAutoConfiguration` — component-scans the package and enables configuration properties.
-- `EntityAutoConfiguration` — registers JPA entity packages, **excluding `migration`**, so host apps pick
+- `EntityAutoConfiguration` — registers JPA entity packages, **excluding `migration`** (except
+  `migration.failedshape`), so host apps pick
   up GIS entities without needing Oracle on the runtime classpath.
 - `GisFrameworkFlywayConfiguration` — runs the framework's own migrations from
   `classpath:db/gis-framework-migration` against its own history table

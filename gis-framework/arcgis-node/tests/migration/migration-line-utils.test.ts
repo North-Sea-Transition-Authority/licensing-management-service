@@ -10,8 +10,7 @@ import { makePolylineEsriJson } from "../test-utils/esrijson-test-util";
 
 vi.mock("../../src/config/logger", () => ({
   logger: {
-    error: vi.fn(),
-    warn: vi.fn(),
+    info: vi.fn(),
   },
 }));
 

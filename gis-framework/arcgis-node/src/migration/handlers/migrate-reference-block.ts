@@ -50,7 +50,7 @@ export const migrateReferenceBlockHandler: ArcGisServiceHandlers["migrateReferen
     .filter(line => line.navigationType === LineNavigationType.GEODESIC)
     .map(line => esriJsonToPolyline(line.esriJsonString));
   return await migrateReferenceBlock(combinedGeodesicAndLoxodromes, geodesicLicenseLines);
-});
+}, "info");
 
 async function migrateReferenceBlock(
   combinedGeodesicAndLoxodromes: LineWithNavigationTypeAndId[],

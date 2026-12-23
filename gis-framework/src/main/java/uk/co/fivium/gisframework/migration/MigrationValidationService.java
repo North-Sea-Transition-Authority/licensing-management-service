@@ -77,7 +77,7 @@ public class MigrationValidationService {
                 childFeature.feature().getLegacyId(),
                 parent.getLegacyId()
             );
-            LOGGER.error(message);
+            LOGGER.info(message);
             childFeature.feature().addMigrationNote(message);
             featuresWithNotes.add(childFeature.feature());
           } else {
@@ -149,7 +149,7 @@ public class MigrationValidationService {
             childFeature.feature().getLegacyId(),
             entry.getValue()
         );
-        LOGGER.error(message);
+        LOGGER.info(message);
         childFeature.feature().addMigrationNote(message);
         featuresWithNotes.add(childFeature.feature());
       } else {
@@ -182,7 +182,7 @@ public class MigrationValidationService {
 
         if (subareas.isEmpty()) {
           var message = "Parent %s has no subareas".formatted(entityBackedBlock.feature().getLegacyId());
-          LOGGER.warn(message);
+          LOGGER.info(message);
           entityBackedBlock.feature().addMigrationNote(message);
           featuresWithNotes.add(entityBackedBlock.feature());
           continue;
@@ -203,7 +203,7 @@ public class MigrationValidationService {
               response.getMessage(),
               entityBackedBlock.feature().getLegacyId()
           );
-          LOGGER.error(message);
+          LOGGER.info(message);
           entityBackedBlock.feature().addMigrationNote(message);
           featuresWithNotes.add(entityBackedBlock.feature());
         } else {
@@ -250,7 +250,7 @@ public class MigrationValidationService {
               response.getMessage(),
               entityBackedRefBlock.feature().getLegacyId()
           );
-          LOGGER.error(message);
+          LOGGER.info(message);
           refblock.addMigrationNote(message);
           featuresWithNotes.add(refblock);
         } else {

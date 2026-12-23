@@ -16,6 +16,7 @@ import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.fivium.gisframework.feature.Layer;
 import uk.co.fivium.gisframework.feature.LineService;
 import uk.co.fivium.gisframework.feature.PolygonService;
+import uk.co.fivium.gisframework.migration.failedshape.FailedShapeMigrationService;
 import uk.co.fivium.gisframework.migration.oracle.OracleService;
 
 @Profile("gis-migration")
@@ -35,6 +36,7 @@ public class GisMigrationEndpoint {
   private final FeatureJourneyStateService featureJourneyStateService;
   private final OperatorCommandService operatorCommandService;
   private final CommandJourneyService commandJourneyService;
+  private final FailedShapeMigrationService failedShapeMigrationService;
 
   public GisMigrationEndpoint(
       FeatureService featureService,
@@ -46,7 +48,8 @@ public class GisMigrationEndpoint {
       MigrationValidationService migrationValidationService,
       FeatureJourneyStateService featureJourneyStateService,
       OperatorCommandService operatorCommandService,
-      CommandJourneyService commandJourneyService
+      CommandJourneyService commandJourneyService,
+      FailedShapeMigrationService failedShapeMigrationService
   ) {
     this.featureService = featureService;
     this.polygonService = polygonService;
@@ -58,6 +61,7 @@ public class GisMigrationEndpoint {
     this.featureJourneyStateService = featureJourneyStateService;
     this.operatorCommandService = operatorCommandService;
     this.commandJourneyService = commandJourneyService;
+    this.failedShapeMigrationService = failedShapeMigrationService;
   }
 
   @WriteOperation
@@ -122,6 +126,7 @@ public class GisMigrationEndpoint {
     featureService.deleteAll();
     operatorCommandService.deleteAll();
     commandJourneyService.deleteAll();
+    failedShapeMigrationService.deleteAll();
 
     LOGGER.info("GIS migration clear down finished");
   }

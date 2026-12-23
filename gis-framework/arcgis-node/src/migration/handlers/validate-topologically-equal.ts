@@ -29,7 +29,7 @@ export const validateTopologicallyEqual: ArcGisServiceHandlers["validateTopologi
     }
     callback(null, { isValid: true });
   } catch (error) {
-    logger.error({ error }, "Error validating topological equality");
+    logger.info({ error }, "Error validating topological equality");
     callback(toGrpcInternalError(error), null);
   }
 };

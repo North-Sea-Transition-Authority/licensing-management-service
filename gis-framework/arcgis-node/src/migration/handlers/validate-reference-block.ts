@@ -59,7 +59,7 @@ export const validateReferenceBlock: ArcGisServiceHandlers["validateReferenceBlo
 
     callback(null, { isValid: true });
   } catch (error) {
-    logger.error({ error }, "Error validating reference block");
+    logger.info({ error }, "Error validating reference block");
     callback(toGrpcInternalError(error), null);
   }
 };

@@ -43,7 +43,7 @@ export const validateBlockAndSubarea: ArcGisServiceHandlers["validateBlockAndSub
 
     callback(null, { isValid: true });
   } catch (error) {
-    logger.error({ error }, "Error validating block and subarea");
+    logger.info({ error }, "Error validating block and subarea");
     callback(toGrpcInternalError(error), null);
   }
 };

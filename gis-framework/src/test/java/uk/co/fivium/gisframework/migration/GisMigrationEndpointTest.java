@@ -19,6 +19,7 @@ import uk.co.fivium.gisframework.feature.FeatureService;
 import uk.co.fivium.gisframework.feature.Layer;
 import uk.co.fivium.gisframework.feature.LineService;
 import uk.co.fivium.gisframework.feature.PolygonService;
+import uk.co.fivium.gisframework.migration.failedshape.FailedShapeMigrationService;
 import uk.co.fivium.gisframework.migration.oracle.EntityBackedOracleShape;
 import uk.co.fivium.gisframework.migration.oracle.OracleService;
 import uk.co.fivium.gisframework.migration.oracle.OracleShapeTestUtil;
@@ -55,6 +56,9 @@ class GisMigrationEndpointTest {
 
   @Mock
   private CommandJourneyService commandJourneyService;
+
+  @Mock
+  private FailedShapeMigrationService failedShapeMigrationService;
 
   @InjectMocks
   private GisMigrationEndpoint gisMigrationEndpoint;
@@ -115,7 +119,8 @@ class GisMigrationEndpointTest {
         polygonService,
         featureService,
         operatorCommandService,
-        commandJourneyService
+        commandJourneyService,
+        failedShapeMigrationService
     );
     inOrder.verify(featureJourneyStateService).deleteAll();
     inOrder.verify(lineService).deleteAll();
@@ -123,6 +128,7 @@ class GisMigrationEndpointTest {
     inOrder.verify(featureService).deleteAll();
     inOrder.verify(operatorCommandService).deleteAll();
     inOrder.verify(commandJourneyService).deleteAll();
+    inOrder.verify(failedShapeMigrationService).deleteAll();
     inOrder.verifyNoMoreInteractions();
     verifyNoInteractions(oracleService, migrationService, referenceBlockMigrationService, migrationValidationService);
   }

@@ -47,10 +47,10 @@ export function childGeodesicLinesOverlapParents(
   });
 
   orphanedChildLinesJson.forEach(line =>
-    logger.warn({ orphanedLineJson: line }, "Parent geodesic not found for child geodesic line"),
+    logger.info({ orphanedLineJson: line }, "Parent geodesic not found for child geodesic line"),
   );
   nonOverlappingChildLinesJson.forEach(line =>
-    logger.warn({ nonOverlappingLineJson: line }, "Non-overlapping child geodesic line"),
+    logger.info({ nonOverlappingLineJson: line }, "Non-overlapping child geodesic line"),
   );
 
   return orphanedChildLinesJson.length === 0 && nonOverlappingChildLinesJson.length === 0;

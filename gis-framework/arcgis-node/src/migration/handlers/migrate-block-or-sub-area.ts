@@ -54,14 +54,14 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
       parent = getParentLineOrThrow(parentLineEsriJsonStrings, childStartPoint, childEndPoint, shapeId, shouldEnforceTolerance);
     } catch (error) {
       const errorMessage = `Geodesic parent line not found. ${error instanceof Error ? error.message : error}`;
-      logger.error(errorMessage);
+      logger.info(errorMessage);
       throw new GrpcError(status.INVALID_ARGUMENT, errorMessage);
     }
 
     const { nearestStartPoint, nearestEndPoint } = getNearestParentStartAndEndNodes(parent, childStartPoint, childEndPoint);
     if (isOutsideTolerance(nearestStartPoint.distance, nearestEndPoint.distance)) {
       const message = `Geodesic line ${id} shifted beyond 5cm tolerance onto parent line. Start difference: ${nearestStartPoint.distance}, end difference: ${nearestEndPoint.distance} (degrees), shapeId: ${shapeId}`;
-      logger.warn(message);
+      logger.info(message);
       warnings.push(message);
     }
     const pointsNeedShifting = Math.abs(nearestStartPoint.distance) !== 0 || Math.abs(nearestEndPoint.distance) !== 0;
@@ -104,7 +104,7 @@ export const migrateBlockOrSubarea: ArcGisServiceHandlers["migrateBlockOrSubarea
   const esriJsonLineAndOracleIds = esriJsonLineAndOracleIdsFrom(lineWithNavigationWrappers);
 
   return { esriJsonLineAndOracleIds, warnings };
-});
+}, "info");
 
 function esriJsonLineAndOracleIdsFrom(lineWithNavigationWrappers: LineWithNavigationTypeAndId[]) {
   const convertedLines: { esriJsonString: string, oracleLineSsid: number }[] = [];

@@ -106,6 +106,33 @@ class LicenceAssignmentApplicationServiceTest {
   }
 
   @Test
+  void submit() {
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+    var application = new LicenceAssignmentApplication();
+    detail.setLicenceAssignmentApplication(application);
+    detail.setStatus(ApplicationStatus.DRAFT);
+    when(licenceAssignmentApplicationDetailRepository.countByVersionNumberAndSubmittedDatetimeBetween(
+        1,
+        Instant.parse("2026-01-01T00:00:00Z"),
+        Instant.parse("2026-12-31T23:59:59.999999999Z")
+    )).thenReturn(4);
+
+    var result = licenceAssignmentApplicationService.submit(detail, user);
+
+    var expectedApplication = new LicenceAssignmentApplication();
+    expectedApplication.setApplicationReference("LAA/2026/5");
+    var expectedDetail = new LicenceAssignmentApplicationDetail();
+    expectedDetail.setLicenceAssignmentApplication(expectedApplication);
+    expectedDetail.setStatus(ApplicationStatus.SUBMITTED);
+    expectedDetail.setSubmittedDatetime(NOW);
+    expectedDetail.setSubmittedByWuaId(user.wuaId());
+    assertThat(result).usingRecursiveComparison().isEqualTo(expectedApplication);
+    assertThat(detail).usingRecursiveComparison().isEqualTo(expectedDetail);
+    verify(licenceAssignmentApplicationRepository).save(application);
+    verify(licenceAssignmentApplicationDetailRepository).save(detail);
+  }
+
+  @Test
   void setSupportingInformation() {
     licenceAssignmentApplicationService.setSupportingInformation(detail, true, "Some information");
 

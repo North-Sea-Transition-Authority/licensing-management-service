@@ -1,6 +1,7 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.startjourney;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.Mockito.verify;
@@ -180,6 +181,41 @@ class LicenceAssignmentApplicationStartJourneyServiceTest {
     when(industryRoleService.getEditorOrSubmitterOrganisationUnitIds(user.wuaId())).thenReturn(Set.of(20));
 
     assertThatThrownBy(() -> licenceAssignmentApplicationStartJourneyService.verifyCanBeEditedOrThrow(detail))
+        .isInstanceOfSatisfying(
+            ResponseStatusException.class,
+            exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)
+        );
+  }
+
+  @Test
+  void userCanSubmit() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+    when(industryRoleService.userIsSubmitterForOrganisationUnit(ORGANISATION_UNIT_ID, user.wuaId())).thenReturn(true);
+
+    var result = licenceAssignmentApplicationStartJourneyService.userCanSubmit(detail, user);
+
+    assertThat(result).isTrue();
+  }
+
+  @Test
+  void verifyCanBeSubmittedOrThrow_whenUserIsSubmitter_thenNoException() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+    when(industryRoleService.userIsSubmitterForOrganisationUnit(ORGANISATION_UNIT_ID, user.wuaId())).thenReturn(true);
+
+    assertThatNoException().isThrownBy(
+        () -> licenceAssignmentApplicationStartJourneyService.verifyCanBeSubmittedOrThrow(detail, user)
+    );
+  }
+
+  @Test
+  void verifyCanBeSubmittedOrThrow_whenUserIsNotSubmitter_thenForbidden() {
+    var detail = detail(ApplicationStatus.DRAFT);
+    var user = ServiceUserDetailTestUtil.newBuilder().build();
+    when(industryRoleService.userIsSubmitterForOrganisationUnit(ORGANISATION_UNIT_ID, user.wuaId())).thenReturn(false);
+
+    assertThatThrownBy(() -> licenceAssignmentApplicationStartJourneyService.verifyCanBeSubmittedOrThrow(detail, user))
         .isInstanceOfSatisfying(
             ResponseStatusException.class,
             exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)

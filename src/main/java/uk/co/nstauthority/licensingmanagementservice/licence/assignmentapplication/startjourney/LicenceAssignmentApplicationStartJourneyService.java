@@ -107,6 +107,22 @@ public class LicenceAssignmentApplicationStartJourneyService {
     }
   }
 
+  boolean userCanSubmit(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
+    return industryRoleService.userIsSubmitterForOrganisationUnit(
+        detail.getResponsibleOrganisationUnitId(),
+        user.wuaId()
+    );
+  }
+
+  void verifyCanBeSubmittedOrThrow(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
+    if (!userCanSubmit(detail, user)) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN,
+          "wuaId %s cannot submit licence assignment application detail %s".formatted(user.wuaId(), detail.getId())
+      );
+    }
+  }
+
   LicenceAssignmentApplicationLicence getApplicationLicence(
       LicenceAssignmentApplicationDetail detail,
       Licence licence

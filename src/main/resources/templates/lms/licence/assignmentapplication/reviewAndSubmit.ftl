@@ -13,5 +13,16 @@
 >
   <@sectionSummary.summarySections summarySections=summarySections accordionId="assignment-application"/>
 
-  <@fdsAction.link linkText="Back to task list" linkUrl=springUrl(taskListUrl)/>
+  <#if userCanSubmit>
+    <@fdsForm.htmlForm>
+      <@fdsAction.submitButtons
+        primaryButtonText="Submit application"
+        secondaryLinkText="Back to task list"
+        linkSecondaryAction=true
+        linkSecondaryActionUrl=springUrl(taskListUrl)
+      />
+    </@fdsForm.htmlForm>
+  <#else>
+    <@fdsAction.link linkText="Back to task list" linkUrl=springUrl(taskListUrl)/>
+  </#if>
 </@defaultPage>

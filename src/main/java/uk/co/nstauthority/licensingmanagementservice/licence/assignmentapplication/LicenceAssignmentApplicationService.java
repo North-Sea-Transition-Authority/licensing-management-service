@@ -20,9 +20,12 @@ import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.application.ApplicationStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.util.DateUtil;
 
 @Service
 public class LicenceAssignmentApplicationService {
+
+  private static final String APPLICATION_REFERENCE_FORMAT = "LAA/%d/%d";
 
   private final LicenceAssignmentApplicationRepository licenceAssignmentApplicationRepository;
   private final LicenceAssignmentApplicationDetailRepository licenceAssignmentApplicationDetailRepository;
@@ -72,6 +75,20 @@ public class LicenceAssignmentApplicationService {
   public void deleteDraft(LicenceAssignmentApplicationDetail detail) {
     detail.setStatus(ApplicationStatus.DELETED);
     licenceAssignmentApplicationDetailRepository.save(detail);
+  }
+
+  @Transactional
+  public LicenceAssignmentApplication submit(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
+    var application = detail.getLicenceAssignmentApplication();
+    application.setApplicationReference(generateApplicationReference());
+    licenceAssignmentApplicationRepository.save(application);
+
+    detail.setStatus(ApplicationStatus.SUBMITTED);
+    detail.setSubmittedDatetime(Instant.now(clock));
+    detail.setSubmittedByWuaId(user.wuaId());
+    licenceAssignmentApplicationDetailRepository.save(detail);
+
+    return application;
   }
 
   @Transactional
@@ -169,5 +186,15 @@ public class LicenceAssignmentApplicationService {
         .filter(changeType -> !existingChangeTypes.contains(changeType))
         .map(changeType -> new LicenceAssignmentApplicationChange(applicationLicence, changeType))
         .toList());
+  }
+
+  private String generateApplicationReference() {
+    var currentYear = LocalDate.now(clock).getYear();
+    var submissionsForYear = licenceAssignmentApplicationDetailRepository.countByVersionNumberAndSubmittedDatetimeBetween(
+        1,
+        DateUtil.getStartOfYear(clock, currentYear),
+        DateUtil.getEndOfYear(clock, currentYear)
+    );
+    return APPLICATION_REFERENCE_FORMAT.formatted(currentYear, submissionsForYear + 1);
   }
 }

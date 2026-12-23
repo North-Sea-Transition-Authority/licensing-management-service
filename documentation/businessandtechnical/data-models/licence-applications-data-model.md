@@ -164,7 +164,7 @@ application_type)`. The same string also appears outside these tables, in the te
 |---|---|---|---|---|
 | `SCHEDULE_AMENDMENT_APPLICATION` | Schedule and work programme extension and amendment application | `LMS/EAA/` | `schedule_work_programme_application_details` | Landward production, Seaward production, Carbon storage |
 | `CONTINUATION_APPLICATION` | Licence continuation application | `LMS/CA/` | `licence_continuation_application_details` | Landward production, Seaward production |
-| `LICENCE_ASSIGNMENT_APPLICATION` | Licence assignment application | None yet: no assignment application can be submitted | `licence_assignment_application_details` | Landward production, Seaward production, Carbon storage |
+| `LICENCE_ASSIGNMENT_APPLICATION` | Licence assignment application | `LAA/` | `licence_assignment_application_details` | Landward production, Seaward production, Carbon storage |
 
 Note the mismatch between the stored name and everything user-facing: the value is
 `SCHEDULE_AMENDMENT_APPLICATION`, the reference prefix is `EAA`, the table prefix is `swp`,
@@ -180,13 +180,15 @@ A licence assignment application uses the same central rows as the other two typ
 
 - one `applications` row. **`licence_id` is null**, because the application covers one or more
   licences, held in `licence_assignment_application_licences` instead (§11.3).
-  `application_reference` is null: no assignment application can be submitted yet.
+  `application_reference` is null until the application is submitted (§11.2).
 - **no** `schedule_applications` row. The application is not made against a schedule, so
   nothing in §7 applies to it.
 - one `application_details` row, written when the applicant starts the application, with
   `version_number` 1, `status` `DRAFT`, `created_datetime`, `created_by_wua_id` and
-  `responsible_organisation_unit_id` set. The status is only ever `DRAFT` or `DELETED` today:
-  it can be started and deleted, but not yet submitted. Deleting the draft sets `status` to
+  `responsible_organisation_unit_id` set. The status is only ever `DRAFT`, `SUBMITTED` or
+  `DELETED` today. Submitting sets `status` to `SUBMITTED` and sets `submitted_datetime` and
+  `submitted_by_wua_id`. Only a user with the Application submitter role for the responsible
+  organisation can submit. Deleting the draft sets `status` to
   `DELETED` and leaves every row in place (§11.6).
 
 ```
@@ -1242,6 +1244,10 @@ format is `LMS/EAA/{year}/{n}/1` and `LMS/CA/{year}/{n}/1`, where the trailing `
 version number and `n` is one more than the number
 of applications of that type submitted so far in the current calendar year. The counter
 restarts each year, so the reference is only unique *with* its year component.
+
+Licence assignment applications use `LAA/{year}/{n}`, where `n` counts submitted assignment
+applications only. There is no version suffix, because an assignment application cannot yet be
+updated after submission.
 
 When an updated version is submitted, the application keeps its existing reference and only the
 version suffix changes, to the submitted version's number: `LMS/EAA/2024/5/1` becomes

@@ -1,11 +1,11 @@
 import type { EventsKey } from "ol/events";
 import type { Extent } from "ol/extent";
-import type { Style } from "ol/style";
 import type { Mock } from "vitest";
 import type OlMap from "vue3-openlayers/map/OlMap";
 import { render } from "@testing-library/vue";
 import Feature from "ol/Feature";
 import { unByKey } from "ol/Observable";
+import { Fill, Stroke, Style, Text } from "ol/style";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import FeatureLayer from "@/components/baseMap/FeatureLayer.vue";
@@ -91,6 +91,7 @@ function renderFeatureLayer(
   refitOnFeaturesChange = true,
   refitOnResize = false,
   describedFeatureId?: string,
+  removedFeatureIds?: string[],
 ) {
   return render(FeatureLayer, {
     props: {
@@ -102,6 +103,7 @@ function renderFeatureLayer(
       refitOnFeaturesChange,
       refitOnResize,
       describedFeatureId,
+      removedFeatureIds,
     },
     global: {
       stubs: {
@@ -117,6 +119,16 @@ function feature(featureId: string, featureName: string): Feature {
   created.set("featureId", featureId);
   created.set("featureName", featureName);
   return created;
+}
+
+function label(text: string): Text {
+  return new Text({
+    text,
+    font: "18px \"GDS Transport\"",
+    fill: new Fill({ color: "#000" }),
+    stroke: new Stroke({ color: "#fff", width: 3 }),
+    overflow: true,
+  });
 }
 
 describe("featureLayer", () => {
@@ -149,10 +161,12 @@ describe("featureLayer", () => {
       get: property => ({ featureName: "Block A subarea", name: "Block A" } as Record<string, string>)[property],
     });
 
-    expect(style?.getStroke()?.getColor()).toEqual([40, 50, 60, 0.75]);
-    expect(style?.getStroke()?.getWidth()).toBe(2);
-    expect(style?.getFill()?.getColor()).toEqual([10, 20, 30, 0.5]);
-    expect(style?.getText()?.getText()).toBe("Block A");
+    expect(style).toEqual(new Style({
+      zIndex: 1,
+      stroke: new Stroke({ color: [40, 50, 60, 0.75], width: 2 }),
+      fill: new Fill({ color: [10, 20, 30, 0.5] }),
+      text: label("Block A"),
+    }));
   });
 
   it("labels a feature without a map display name with its feature name", async () => {
@@ -164,7 +178,12 @@ describe("featureLayer", () => {
       get: property => ({ featureName: "Block A subarea", name: "" } as Record<string, string>)[property],
     });
 
-    expect(style?.getText()?.getText()).toBe("Block A subarea");
+    expect(style).toEqual(new Style({
+      zIndex: 1,
+      stroke: new Stroke({ color: [40, 50, 60, 0.75], width: 2 }),
+      fill: new Fill({ color: [10, 20, 30, 0.5] }),
+      text: label("Block A subarea"),
+    }));
   });
 
   it("styles a selected feature with the highlight colours", async () => {
@@ -176,9 +195,12 @@ describe("featureLayer", () => {
       get: property => property === "featureId" ? "feature-1" : undefined,
     });
 
-    expect(style?.getStroke()?.getColor()).toEqual([212, 53, 28, 1]);
-    expect(style?.getStroke()?.getWidth()).toBe(4);
-    expect(style?.getFill()?.getColor()).toEqual([212, 53, 28, 0.5]);
+    expect(style).toEqual(new Style({
+      zIndex: 1,
+      stroke: new Stroke({ color: [212, 53, 28, 1], width: 4 }),
+      fill: new Fill({ color: [212, 53, 28, 0.5] }),
+      text: label(""),
+    }));
   });
 
   it("styles features other than the described one as an unfilled dashed outline with their name", async () => {
@@ -190,12 +212,11 @@ describe("featureLayer", () => {
       get: property => ({ featureId: "feature-2", featureName: "Block B" } as Record<string, string>)[property],
     });
 
-    expect(style?.getStroke()?.getColor()).toEqual([40, 50, 60, 0.75]);
-    expect(style?.getStroke()?.getWidth()).toBe(2);
-    expect(style?.getStroke()?.getLineDash()).toEqual([6, 6]);
-    expect(style?.getFill()).toBeNull();
-    expect(style?.getText()?.getText()).toBe("Block B");
-    expect(style?.getZIndex()).toBe(0);
+    expect(style).toEqual(new Style({
+      zIndex: 0,
+      stroke: new Stroke({ color: [40, 50, 60, 0.75], width: 2, lineDash: [6, 6] }),
+      text: label("Block B"),
+    }));
   });
 
   it("styles the described feature with the default colours above the outlines", async () => {
@@ -207,11 +228,27 @@ describe("featureLayer", () => {
       get: property => ({ featureId: "feature-1", featureName: "Block A" } as Record<string, string>)[property],
     });
 
-    expect(style?.getStroke()?.getColor()).toEqual([40, 50, 60, 0.75]);
-    expect(style?.getStroke()?.getLineDash()).toBeNull();
-    expect(style?.getFill()?.getColor()).toEqual([10, 20, 30, 0.5]);
-    expect(style?.getText()?.getText()).toBe("Block A");
-    expect(style?.getZIndex()).toBe(1);
+    expect(style).toEqual(new Style({
+      zIndex: 1,
+      stroke: new Stroke({ color: [40, 50, 60, 0.75], width: 2 }),
+      fill: new Fill({ color: [10, 20, 30, 0.5] }),
+      text: label("Block A"),
+    }));
+  });
+
+  it("styles a removed feature as an unfilled red dashed outline without a label below the other features", async () => {
+    const { olMap } = createOlMapStub([1280, 1024]);
+
+    renderFeatureLayer(olMap, sourceExtent, [], true, false, undefined, ["feature-1"]);
+
+    const style = vectorLayerProps.style?.({
+      get: property => ({ featureId: "feature-1", featureName: "Block A" } as Record<string, string>)[property],
+    });
+
+    expect(style).toEqual(new Style({
+      zIndex: 0,
+      stroke: new Stroke({ color: [212, 53, 28, 1], width: 2, lineDash: [6, 6] }),
+    }));
   });
 
   it("redraws the source when the selected feature ids change", async () => {

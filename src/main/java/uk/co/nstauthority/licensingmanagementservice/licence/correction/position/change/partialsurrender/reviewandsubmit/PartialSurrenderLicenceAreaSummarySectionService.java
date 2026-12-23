@@ -7,6 +7,7 @@ import static uk.co.nstauthority.licensingmanagementservice.licence.correction.p
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import uk.co.fivium.gisframework.feature.CoordinateSystemUtils;
 import uk.co.fivium.gisframework.feature.Feature;
@@ -46,12 +47,15 @@ public class PartialSurrenderLicenceAreaSummarySectionService implements Summary
     var srsWkid = CoordinateSystemUtils.getWkid(blocksBefore.getFirst().getCoordinateSystem());
     var cardHeading = "Licence %s".formatted(getLicenceReference(context));
     var columns = new ArrayList<SummaryColumn>();
-    columns.add(getColumn(BEFORE, cardHeading, blocksBefore, srsWkid));
+    columns.add(getColumn(BEFORE, cardHeading, blocksBefore, srsWkid, List.of()));
 
     var surrender = context.surrender();
     if (surrender.takesEffect()) {
       var blocksAfter = featureService.getFeaturesByIds(surrender.applyState(stateBefore).blockFeatureIds());
-      columns.add(getColumn(AFTER, cardHeading, blocksAfter, srsWkid));
+      var surrenderedFeatureIds = surrender.featureIdToSurrenderDetails().values().stream()
+          .flatMap(surrenderDetails -> surrenderDetails.surrenderedFeatureIds().stream())
+          .toList();
+      columns.add(getColumn(AFTER, cardHeading, blocksAfter, srsWkid, surrenderedFeatureIds));
     }
 
     var item = SummaryItem.withRows(LICENCE_AREA, List.of(new SummaryRow(columns)));
@@ -67,10 +71,17 @@ public class PartialSurrenderLicenceAreaSummarySectionService implements Summary
     return licence.getLicenceReference();
   }
 
-  private SummaryColumn getColumn(String heading, String cardHeading, List<Feature> blocks, int srsWkid) {
+  private SummaryColumn getColumn(
+      String heading,
+      String cardHeading,
+      List<Feature> blocks,
+      int srsWkid,
+      List<UUID> removedFeatureIds
+  ) {
     var map = blocks.isEmpty() ? null : new SummaryMapView(
         blocks.stream().sorted(LicenceBlockFeatureUtil.BLOCK_ORDER).map(Feature::getId).toList(),
-        srsWkid
+        srsWkid,
+        removedFeatureIds
     );
     var card = SummaryCard.simpleSummaryCardWithHeading(
         cardHeading,

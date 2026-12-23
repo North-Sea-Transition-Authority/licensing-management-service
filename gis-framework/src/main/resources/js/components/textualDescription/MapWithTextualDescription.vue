@@ -13,6 +13,7 @@
           :map-style-override="mapStyleOverride"
           :selected-feature-ids="selectedFeatureIds"
           :described-feature-id="describedFeatureId"
+          :removed-feature-ids="removedFeatureIds"
           :refit-on-resize="toggle"
         />
       </div>
@@ -62,6 +63,7 @@ interface MapWithTextualDescriptionProps {
   // Name of host-page checkboxes whose checked values are feature ids to highlight on the map.
   selectionInputName?: string,
   describedFeatureId?: string,
+  removedFeatureIds?: string[],
 }
 
 const props = withDefaults(defineProps<MapWithTextualDescriptionProps>(), {

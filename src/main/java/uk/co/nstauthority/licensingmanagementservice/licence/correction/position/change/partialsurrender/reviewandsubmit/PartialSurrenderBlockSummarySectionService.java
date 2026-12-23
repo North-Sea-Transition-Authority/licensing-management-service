@@ -58,6 +58,7 @@ public class PartialSurrenderBlockSummarySectionService
   static final String BEFORE = "Before";
   static final String AFTER = "After";
   static final String CHANGE = "Change";
+  static final String BLOCK_FULLY_SURRENDERED = "This block is fully surrendered.";
   static final String ENDED_WITH_BLOCK = "This subarea is ended as the whole block is surrendered.";
   static final String RELINQUISHED_OUTSIDE_AREA_KEPT = "This subarea is relinquished as it lies outside the area kept.";
   static final String KEPT_UNCHANGED = "This subarea is kept unchanged as it lies wholly inside the area kept.";
@@ -173,9 +174,11 @@ public class PartialSurrenderBlockSummarySectionService
   ) {
     var details = SummaryDataView.newBuilder();
     SummaryMapView map = null;
+    String insetText = null;
 
     if (blockSurrender.type() == BlockSurrenderType.FULL_SURRENDER) {
       details.addStringValue(AREA, LicenceBlockFeatureUtil.formatArea(BigDecimal.ZERO));
+      insetText = BLOCK_FULLY_SURRENDERED;
     } else {
       var retainedFeatureIds = blockSurrender.outputRetainedFeatureIds();
 
@@ -186,12 +189,12 @@ public class PartialSurrenderBlockSummarySectionService
                 LicenceBlockFeatureUtil.getTotalArea(featureService.getFeaturesByIds(retainedFeatureIds))
             )
         );
-        map = new SummaryMapView(retainedFeatureIds, srsWkid);
+        map = new SummaryMapView(retainedFeatureIds, srsWkid, blockSurrender.surrenderedFeatureIds());
       }
     }
 
     var card = withChangeAction(SummaryCard.simpleSummaryCardWithHeading(label, details.build()), changeAction);
-    return new SummaryColumn(AFTER, map, List.of(card));
+    return new SummaryColumn(AFTER, map, List.of(card), insetText);
   }
 
   private static SummaryCard withChangeAction(SummaryCard card, @Nullable SummaryCardAction changeAction) {
@@ -389,7 +392,11 @@ public class PartialSurrenderBlockSummarySectionService
 
     var after = new SummaryColumn(
         AFTER,
-        toSubareaMapView(croppedSubareas, srsWkid),
+        new SummaryMapView(
+            croppedSubareas.stream().map(SubareaDetails::featureId).toList(),
+            srsWkid,
+            Stream.ofNullable(subarea.featureId()).toList()
+        ),
         croppedSubareas.stream()
             .map(croppedSubarea -> subareaCard(
                 croppedSubarea,

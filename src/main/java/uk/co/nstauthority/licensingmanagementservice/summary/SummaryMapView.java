@@ -11,13 +11,24 @@ import java.util.UUID;
  * @param featureIds The features to draw.
  * @param srsWkid The well-known id of the features' coordinate system, from
  *     {@link uk.co.fivium.gisframework.feature.CoordinateSystemUtils#getWkid}.
+ * @param describedFeatureId the feature to describe, or null to describe all supplied features.
+ * @param removedFeatureIds Features drawn as dashed outlines only, e.g. areas surrendered.
  */
 public record SummaryMapView(
     List<UUID> featureIds,
     int srsWkid,
-    @Nullable UUID describedFeatureId
+    @Nullable UUID describedFeatureId,
+    List<UUID> removedFeatureIds
 ) {
   public SummaryMapView(List<UUID> featureIds, int srsWkid) {
-    this(featureIds, srsWkid, null);
+    this(featureIds, srsWkid, null, List.of());
+  }
+
+  public SummaryMapView(List<UUID> featureIds, int srsWkid, @Nullable UUID describedFeatureId) {
+    this(featureIds, srsWkid, describedFeatureId, List.of());
+  }
+
+  public SummaryMapView(List<UUID> featureIds, int srsWkid, List<UUID> removedFeatureIds) {
+    this(featureIds, srsWkid, null, removedFeatureIds);
   }
 }

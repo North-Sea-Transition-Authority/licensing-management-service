@@ -33,6 +33,7 @@
       :ol-map="mapRef"
       :selected-feature-ids="selectedFeatureIds"
       :described-feature-id="describedFeatureId"
+      :removed-feature-ids="removedFeatureIds"
       :refit-on-features-change="refitOnFeaturesChange"
       :refit-on-resize="refitOnResize"
     />
@@ -72,6 +73,7 @@ interface BaseMapProps {
   mapStyleOverride?: CSSProperties,
   selectedFeatureIds?: string[],
   describedFeatureId?: string,
+  removedFeatureIds?: string[],
   refitOnFeaturesChange?: boolean,
   // Fit the map to the features again whenever the map is resized
   refitOnResize?: boolean,

@@ -164,7 +164,8 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                         "Block SHAPE 1",
                         SummaryDataView.newStringKeyValue(PartialSurrenderBlockSummarySectionService.AREA, "0.00\u00A0km²"),
                         surrenderTypeUrl(positionStagedPayload, FIRST_BLOCK)
-                    ))
+                    )),
+                    PartialSurrenderBlockSummarySectionService.BLOCK_FULLY_SURRENDERED
                 )
             )),
             subareaRowWithExplanation(
@@ -276,7 +277,7 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                 ),
                 new SummaryColumn(
                     PartialSurrenderBlockSummarySectionService.AFTER,
-                    map(retainedFeatureIds),
+                    map(retainedFeatureIds, List.of(SURRENDERED_PART.getId())),
                     List.of(blockAfterCard(
                         "Block SHAPE 2",
                         SummaryDataView.newStringKeyValue(PartialSurrenderBlockSummarySectionService.AREA, "142.07\u00A0km²"),
@@ -305,7 +306,10 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                 ),
                 new SummaryColumn(
                     PartialSurrenderBlockSummarySectionService.AFTER,
-                    map(List.of(croppedOntoOtherRetainedPart.getId(), croppedOntoRetainedPart.getId())),
+                    map(
+                        List.of(croppedOntoOtherRetainedPart.getId(), croppedOntoRetainedPart.getId()),
+                        List.of(croppedSubareaFeature.getId())
+                    ),
                     List.of(
                         subareaCard("Subarea Alpha 1", SummaryDataView.newBuilder()
                             .addStringValue(PartialSurrenderBlockSummarySectionService.AREA, "10.00\u00A0km²")
@@ -413,7 +417,7 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                     ),
                     new SummaryColumn(
                         PartialSurrenderBlockSummarySectionService.AFTER,
-                        map(RETAINED_PART.getId()),
+                        map(List.of(RETAINED_PART.getId()), List.of(SURRENDERED_PART.getId())),
                         List.of(blockAfterCard(
                             "Block SHAPE 2",
                             SummaryDataView.newStringKeyValue(PartialSurrenderBlockSummarySectionService.AREA, "92.07\u00A0km²"),
@@ -432,7 +436,7 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                     ),
                     new SummaryColumn(
                         PartialSurrenderBlockSummarySectionService.AFTER,
-                        map(croppedPartFeature.getId()),
+                        map(List.of(croppedPartFeature.getId()), List.of(croppedSubareaFeature.getId())),
                         List.of(subareaCard("Subarea Alpha 1", SummaryDataView.newBuilder()
                             .addStringValue(PartialSurrenderBlockSummarySectionService.AREA, "10.00\u00A0km²")
                             .addStringValue(PartialSurrenderBlockSummarySectionService.BENEFICIAL_INTERESTS, List.of("Org (100%)"))
@@ -521,7 +525,8 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                     "Block SHAPE 1",
                     SummaryDataView.newStringKeyValue(PartialSurrenderBlockSummarySectionService.AREA, "0.00\u00A0km²"),
                     correctingSurrenderTypeUrl(correction, licencePosition, changeId, FIRST_BLOCK)
-                ))
+                )),
+                PartialSurrenderBlockSummarySectionService.BLOCK_FULLY_SURRENDERED
             )
         )))).withTag(FULL_SURRENDER_TAG))
     );
@@ -562,7 +567,8 @@ class PartialSurrenderBlockSummarySectionServiceTest {
                 List.of(SummaryCard.simpleSummaryCardWithHeading(
                     "Block SHAPE 1",
                     SummaryDataView.newStringKeyValue(PartialSurrenderBlockSummarySectionService.AREA, "0.00\u00A0km²")
-                ))
+                )),
+                PartialSurrenderBlockSummarySectionService.BLOCK_FULLY_SURRENDERED
             )
         )))).withTag(FULL_SURRENDER_TAG))
     );
@@ -682,6 +688,10 @@ class PartialSurrenderBlockSummarySectionServiceTest {
 
   private SummaryMapView map(List<UUID> featureIds) {
     return new SummaryMapView(featureIds, SRS_WKID);
+  }
+
+  private SummaryMapView map(List<UUID> featureIds, List<UUID> removedFeatureIds) {
+    return new SummaryMapView(featureIds, SRS_WKID, removedFeatureIds);
   }
 
   private String defineAreaUrl(

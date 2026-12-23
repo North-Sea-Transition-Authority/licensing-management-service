@@ -82,12 +82,13 @@ class PartialSurrenderLicenceAreaSummarySectionServiceTest {
   @Test
   void getSummarySection_whenSurrenderTakesEffect_thenBeforeAndAfterColumns() {
     var correction = correction("P1");
+    var surrenderedPartId = UUID.randomUUID();
     var surrender = LicenceOperation.newPartialSurrenderOperation()
         .withSurrenderedFeatureIds(List.of(SECOND_BLOCK.getId()))
         .withSurrenderDetails(Map.of(SECOND_BLOCK.getId(), new SurrenderDetails(
             BlockSurrenderType.PARTIAL_SURRENDER,
             UUID.randomUUID(),
-            List.of(UUID.randomUUID()),
+            List.of(surrenderedPartId),
             List.of(RETAINED_PART.getId())
         )))
         .build();
@@ -112,7 +113,7 @@ class PartialSurrenderLicenceAreaSummarySectionServiceTest {
         ),
         new SummaryColumn(
             PartialSurrenderBlockSummarySectionService.AFTER,
-            map(FIRST_BLOCK, RETAINED_PART),
+            new SummaryMapView(List.of(FIRST_BLOCK.getId(), RETAINED_PART.getId()), SRS_WKID, List.of(surrenderedPartId)),
             List.of(areaCard("Licence P1", "150.00\u00A0km²"))
         )
     ));

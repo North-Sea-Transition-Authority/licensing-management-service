@@ -49,7 +49,7 @@ const baseProps = {
 // the screenshot captures the bounded layout.
 function renderInFixedWidthContainer(
   layout: "horizontal" | "vertical",
-  options: { selectionInputName?: string, toggle?: boolean, describedFeatureId?: string } = {},
+  options: { selectionInputName?: string, toggle?: boolean, describedFeatureId?: string, removedFeatureIds?: string[] } = {},
 ) {
   const container = document.createElement("div");
   container.style.width = layout === "horizontal" ? "700px" : "350px";
@@ -120,6 +120,22 @@ describe("map with textual description", () => {
     await waitForMapFullyLoaded();
 
     await expect(screen.locator).toMatchScreenshot("map-with-textual-description-described-feature");
+  });
+
+  it("outlines the removed features in red", async () => {
+    mockEndpoints({
+      ...splitResultEd50,
+      features: splitResultEd50.features.map((feature, index) => ({
+        ...feature,
+        attributes: { ...feature.attributes, featureId: `part-${index + 1}` },
+      })),
+    });
+
+    const screen = renderInFixedWidthContainer("horizontal", { removedFeatureIds: ["part-2"] });
+
+    await waitForMapFullyLoaded();
+
+    await expect(screen.locator).toMatchScreenshot("map-with-textual-description-removed-feature");
   });
 
   describe("with the view toggle", () => {

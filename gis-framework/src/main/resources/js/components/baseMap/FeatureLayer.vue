@@ -15,7 +15,7 @@ import type OlMap from "vue3-openlayers/map/OlMap";
 import type OlSourceVector from "vue3-openlayers/sources/OlSourceVector";
 import { unByKey } from "ol/Observable";
 import { Fill, Stroke, Style, Text } from "ol/style";
-import { onUnmounted, ref, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 
 interface Props {
   features: Feature<Geometry>[],
@@ -24,8 +24,10 @@ interface Props {
   strokeColor?: [number, number, number, number],
   selectedFillColor?: [number, number, number],
   selectedStrokeColor?: [number, number, number, number],
+  removedStrokeColor?: [number, number, number, number],
   selectedFeatureIds?: string[],
   describedFeatureId?: string,
+  removedFeatureIds?: string[],
   refitOnFeaturesChange?: boolean,
   refitOnResize?: boolean,
 }
@@ -35,6 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   strokeColor: () => [0, 0, 0, 1], // black
   selectedStrokeColor: () => [212, 53, 28, 1], // red
   selectedFillColor: () => [212, 53, 28], // red
+  removedStrokeColor: () => [212, 53, 28, 1], // red
   refitOnFeaturesChange: true,
 });
 
@@ -74,21 +77,47 @@ function featureLabel(feature: Feature<Geometry>) {
   });
 }
 
-function featureStyle(feature: Feature<Geometry>) {
-  const featureId = feature.get("featureId");
-  if (props.describedFeatureId && featureId !== props.describedFeatureId) {
-    return new Style({
-      zIndex: 0,
-      stroke: new Stroke({ color: props.strokeColor, width: 2, lineDash: [6, 6] }),
-      text: featureLabel(feature),
-    });
+type FeatureRole = "removed" | "undescribed" | "selected" | "default";
+
+function featureRole(featureId: string): FeatureRole {
+  if (props.removedFeatureIds?.includes(featureId)) {
+    return "removed";
   }
-  const selected = props.selectedFeatureIds?.includes(featureId);
-  return new Style({
+  if (props.describedFeatureId && featureId !== props.describedFeatureId) {
+    return "undescribed";
+  }
+  if (props.selectedFeatureIds?.includes(featureId)) {
+    return "selected";
+  }
+  return "default";
+}
+
+const roleStyles = computed<Record<FeatureRole, { zIndex: number, stroke: Stroke, fill?: Fill }>>(() => ({
+  removed: {
+    zIndex: 0,
+    stroke: new Stroke({ color: props.removedStrokeColor, width: 2, lineDash: [6, 6] }),
+  },
+  undescribed: {
+    zIndex: 0,
+    stroke: new Stroke({ color: props.strokeColor, width: 2, lineDash: [6, 6] }),
+  },
+  selected: {
     zIndex: 1,
-    stroke: new Stroke({ color: selected ? props.selectedStrokeColor : props.strokeColor, width: selected ? 4 : 2 }),
-    fill: new Fill({ color: selected ? [...props.selectedFillColor, 0.50] : [...props.fillColor, 0.50] }),
-    text: featureLabel(feature),
+    stroke: new Stroke({ color: props.selectedStrokeColor, width: 4 }),
+    fill: new Fill({ color: [...props.selectedFillColor, 0.50] }),
+  },
+  default: {
+    zIndex: 1,
+    stroke: new Stroke({ color: props.strokeColor, width: 2 }),
+    fill: new Fill({ color: [...props.fillColor, 0.50] }),
+  },
+}));
+
+function featureStyle(feature: Feature<Geometry>) {
+  const role = featureRole(feature.get("featureId"));
+  return new Style({
+    ...roleStyles.value[role],
+    text: role === "removed" ? undefined : featureLabel(feature),
   });
 }
 

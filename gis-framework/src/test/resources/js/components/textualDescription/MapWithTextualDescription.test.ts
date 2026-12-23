@@ -82,6 +82,23 @@ describe("mapWithTextualDescription", () => {
     expect(await screen.findByText("Described feature: feature-1")).toBeInTheDocument();
   });
 
+  it("passes the removed features to the map", async () => {
+    render(MapWithTextualDescription, {
+      props: { ...baseProps, removedFeatureIds: ["feature-2", "feature-3"] },
+      global: {
+        plugins: [openLayersStub],
+        stubs: {
+          BaseMap: {
+            props: ["removedFeatureIds"],
+            template: "<p>Removed features: {{ removedFeatureIds.join(', ') }}</p>",
+          },
+        },
+      },
+    });
+
+    expect(await screen.findByText("Removed features: feature-2, feature-3")).toBeInTheDocument();
+  });
+
   it.each([
     { clicks: [], checked: "Map", mapShown: true, descriptionShown: false },
     { clicks: ["Description"], checked: "Description", mapShown: false, descriptionShown: true },

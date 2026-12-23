@@ -9,6 +9,7 @@
       featureIds=mapValue.featureIds()
       srsWkid=mapValue.srsWkid()
       describedFeatureId=mapValue.describedFeatureId()!""
+      removedFeatureIds=mapValue.removedFeatureIds()
       layout=layout
       toggle=true/>
   </#list>

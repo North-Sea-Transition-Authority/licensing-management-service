@@ -23,12 +23,16 @@ import static uk.co.nstauthority.licensingmanagementservice.authentication.TestU
 import static uk.co.nstauthority.licensingmanagementservice.util.NotificationBannerTestUtil.notificationBanner;
 import static uk.co.nstauthority.licensingmanagementservice.util.RedirectedToLoginUrlMatcher.redirectionToLoginUrl;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
@@ -49,6 +53,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.correction.position
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.LicencePositionStagedPayloadRouteUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.administrator.AdministratorChangeForm;
+import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.licensee.LicenseeChangeForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePosition;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.LicencePositionTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.LicencePositionChange;
@@ -87,6 +92,9 @@ class ChangeFormControllerTest extends AbstractControllerTest {
 
   @SuppressWarnings("unchecked")
   private final ChangeFormHandler<AdministratorChangeForm> handler = mock(ChangeFormHandler.class);
+
+  @SuppressWarnings("unchecked")
+  private final ChangeFormHandler<LicenseeChangeForm> licenseeHandler = mock(ChangeFormHandler.class);
 
   private final String positionUrl =
       LicencePositionStagedPayloadRouteUtil.getPositionPageUrl(CORRECTION, POSITION.getId());
@@ -242,6 +250,35 @@ class ChangeFormControllerTest extends AbstractControllerTest {
     assertThat(form.getId().getInputValue()).isEqualTo("123");
   }
 
+  @ParameterizedTest
+  @MethodSource("submittedListValues")
+  void addToPosition_whenPostHasListValue_thenSavesFormWithBoundList(String submittedValue, List<String> expectedIds) throws Exception {
+    givenCorrectionAllocatedToUser();
+    givenExecutedPosition();
+    givenHandlerForLicenseeChangeType();
+    var target = new ChangeFormTarget.NewChange(EXECUTED_POSITION);
+    var form = new LicenseeChangeForm();
+    when(licenseeHandler.newForm()).thenReturn(form);
+    when(licenseeHandler.formPageIfInvalid(eq(target), eq(form), any(BindingResult.class)))
+        .thenReturn(Optional.empty());
+
+    mockMvc.perform(post(addToPositionUrl(AddPositionChangeType.LICENSEE))
+            .param("joiningOrganisationIds", submittedValue)
+            .param("withdrawingOrganisationIds", submittedValue)
+            .with(user(regulatorUser))
+            .with(csrf()))
+        .andExpectAll(
+            status().is3xxRedirection(),
+            redirectedUrl(positionUrl)
+        );
+
+    var expectedForm = new LicenseeChangeForm()
+        .setJoiningOrganisationIds(expectedIds)
+        .setWithdrawingOrganisationIds(expectedIds);
+    verify(licenseeHandler).save(target, form);
+    assertThat(form).usingRecursiveComparison().isEqualTo(expectedForm);
+  }
+
   @Test
   void correctLiveChange_whenNotAllocatedToUser_thenForbidden() throws Exception {
     givenCorrectionNotAllocatedToUser();
@@ -309,6 +346,14 @@ class ChangeFormControllerTest extends AbstractControllerTest {
     verify(handler).save(target, form);
   }
 
+  private static Stream<Arguments> submittedListValues() {
+    return Stream.of(
+        Arguments.of("", List.of()),
+        Arguments.of("1", List.of("1")),
+        Arguments.of("1,2", List.of("1", "2"))
+    );
+  }
+
   private ModelAndView formPage(AdministratorChangeForm form) {
     return new ModelAndView(TEMPLATE_NAME)
         .addObject("pageTitle", "Change licence administrator")
@@ -320,8 +365,12 @@ class ChangeFormControllerTest extends AbstractControllerTest {
   }
 
   private String addToPositionUrl() {
+    return addToPositionUrl(CHANGE_TYPE);
+  }
+
+  private String addToPositionUrl(AddPositionChangeType changeType) {
     return ReverseRouter.route(on(ChangeFormController.class)
-        .addToPosition(EXECUTED_POSITION, CHANGE_TYPE, null, null, null));
+        .addToPosition(EXECUTED_POSITION, changeType, null, null, null));
   }
 
   private String correctLiveChangeUrl() {
@@ -331,6 +380,11 @@ class ChangeFormControllerTest extends AbstractControllerTest {
 
   private void givenHandlerForChangeType() {
     when(changeFormService.getHandler(CORRECTION, CHANGE_TYPE)).thenAnswer(invocation -> handler);
+  }
+
+  private void givenHandlerForLicenseeChangeType() {
+    when(changeFormService.getHandler(CORRECTION, AddPositionChangeType.LICENSEE))
+        .thenAnswer(invocation -> licenseeHandler);
   }
 
   private void givenHandlerForLiveChange() {

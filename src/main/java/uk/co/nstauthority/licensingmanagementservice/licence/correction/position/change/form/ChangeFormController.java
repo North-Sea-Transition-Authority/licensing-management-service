@@ -2,6 +2,7 @@ package uk.co.nstauthority.licensingmanagementservice.licence.correction.positio
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.core.convert.ConversionService;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -39,9 +40,11 @@ public class ChangeFormController {
   static final String FORM_NAME = "form";
 
   private final ChangeFormService changeFormService;
+  private final ConversionService mvcConversionService;
 
-  ChangeFormController(ChangeFormService changeFormService) {
+  ChangeFormController(ChangeFormService changeFormService, ConversionService mvcConversionService) {
     this.changeFormService = changeFormService;
+    this.mvcConversionService = mvcConversionService;
   }
 
   @RequestMapping(value = "/position/{licencePositionId}/change/add", method = {RequestMethod.GET, RequestMethod.POST})
@@ -91,7 +94,7 @@ public class ChangeFormController {
     );
   }
 
-  private static <F> ModelAndView handle(
+  private <F> ModelAndView handle(
       ChangeFormHandler<F> handler,
       ChangeFormTarget target,
       String pastParticiple,
@@ -134,8 +137,9 @@ public class ChangeFormController {
    * {@link uk.co.nstauthority.licensingmanagementservice.mvc.DefaultPageControllerAdvice} does. The form's type depends
    * on the handler, so it cannot be declared as a parameter.
    */
-  private static BindingResult bind(Object form, HttpServletRequest request) {
+  private BindingResult bind(Object form, HttpServletRequest request) {
     var binder = new ServletRequestDataBinder(form, FORM_NAME);
+    binder.setConversionService(mvcConversionService);
     binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
     binder.bind(request);
     return binder.getBindingResult();

@@ -1,9 +1,6 @@
 package uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.licensee;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
-import org.apache.commons.lang3.StringUtils;
 
 public class LicenseeChangeForm {
 
@@ -20,7 +17,7 @@ public class LicenseeChangeForm {
   }
 
   public LicenseeChangeForm setJoiningOrganisationIds(List<String> joiningOrganisationIds) {
-    this.joiningOrganisationIds = normalise(joiningOrganisationIds);
+    this.joiningOrganisationIds = joiningOrganisationIds;
     return this;
   }
 
@@ -38,7 +35,7 @@ public class LicenseeChangeForm {
   }
 
   public LicenseeChangeForm setWithdrawingOrganisationIds(List<String> withdrawingOrganisationIds) {
-    this.withdrawingOrganisationIds = normalise(withdrawingOrganisationIds);
+    this.withdrawingOrganisationIds = withdrawingOrganisationIds;
     return this;
   }
 
@@ -49,17 +46,5 @@ public class LicenseeChangeForm {
   public LicenseeChangeForm setWithdrawingOrganisationSelector(String withdrawingOrganisationSelector) {
     this.withdrawingOrganisationSelector = withdrawingOrganisationSelector;
     return this;
-  }
-
-  private static List<String> normalise(List<String> ids) {
-    if (ids == null) {
-      return List.of();
-    }
-    return ids.stream()
-        .filter(Objects::nonNull)
-        .flatMap(value -> Arrays.stream(value.split(",")))
-        .map(String::trim)
-        .filter(StringUtils::isNotBlank)
-        .toList();
   }
 }

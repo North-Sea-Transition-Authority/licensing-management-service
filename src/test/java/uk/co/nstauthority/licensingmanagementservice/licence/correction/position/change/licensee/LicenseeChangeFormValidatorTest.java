@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.when;
 
-import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,24 +32,6 @@ class LicenseeChangeFormValidatorTest {
     var form = new LicenseeChangeForm()
         .setJoiningOrganisationIds(List.of())
         .setWithdrawingOrganisationIds(List.of());
-    var errors = new BeanPropertyBindingResult(form, "form");
-
-    assertThat(licenseeChangeFormValidator.hasErrors(form, errors, List.of())).isTrue();
-
-    assertThat(errors.getFieldErrors())
-        .extracting(FieldError::getField, FieldError::getCode, FieldError::getDefaultMessage)
-        .containsExactly(
-            tuple(JOINING_SELECTOR_FIELD, "joiningOrganisationSelector.required",
-                "Select licensees to join or withdraw"),
-            tuple(WITHDRAWING_SELECTOR_FIELD, "withdrawingOrganisationSelector.required", "")
-        );
-  }
-
-  @Test
-  void hasErrors_emptyForm_whenEmptyBecomesListOfNull() {
-    var form = new LicenseeChangeForm()
-        .setJoiningOrganisationIds(Collections.singletonList(null))
-        .setWithdrawingOrganisationIds(Collections.singletonList(null));
     var errors = new BeanPropertyBindingResult(form, "form");
 
     assertThat(licenseeChangeFormValidator.hasErrors(form, errors, List.of())).isTrue();

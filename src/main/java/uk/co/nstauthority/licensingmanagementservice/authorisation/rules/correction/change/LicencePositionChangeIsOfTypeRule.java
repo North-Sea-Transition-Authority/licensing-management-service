@@ -16,7 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.Lic
 import uk.co.nstauthority.licensingmanagementservice.licence.position.change.util.LicencePositionChangeOperationUtil;
 
 @Component
-@Order(AccessInterceptorRuleOrder.ENTITY_STATE)
+@Order(AccessInterceptorRuleOrder.CHANGE_VALIDITY)
 public class LicencePositionChangeIsOfTypeRule implements AccessInterceptorRule {
 
   private final LicencePositionChangeService licencePositionChangeService;

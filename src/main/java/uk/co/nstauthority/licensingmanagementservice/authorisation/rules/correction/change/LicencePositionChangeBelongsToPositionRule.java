@@ -17,7 +17,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.position.change.uti
 import uk.co.nstauthority.licensingmanagementservice.util.RequestUtil;
 
 @Component
-@Order(AccessInterceptorRuleOrder.ENTITY_STATE)
+@Order(AccessInterceptorRuleOrder.CHANGE_VALIDITY)
 public class LicencePositionChangeBelongsToPositionRule implements AccessInterceptorRule {
 
   private static final String CORRECTION_ID_PATH_VARIABLE = "correctionId";

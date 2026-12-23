@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BeanPropertyBindingResult;
 import uk.co.fivium.fileuploadlibrary.FileUploadLibraryUtils;
+import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
@@ -17,6 +18,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicati
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
+import uk.co.nstauthority.licensingmanagementservice.summary.UploadedFileView;
 
 @Service
 public class LicenceAssignmentApplicationSupportingInformationService implements LicenceAssignmentApplicationQuestionTask {
@@ -89,9 +92,43 @@ public class LicenceAssignmentApplicationSupportingInformationService implements
     return ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class).render(detail));
   }
 
+  @Override
+  public SummaryDataView getSummaryData(LicenceAssignmentApplicationDetail detail) {
+    var builder = SummaryDataView.newBuilder()
+        .addStringValue(
+            "Do you have any supporting documents to provide with this application?",
+            detail.getHasSupportingDocuments()
+        );
+    if (Boolean.TRUE.equals(detail.getHasSupportingDocuments())) {
+      var fileViews = applicationFileService.getUploadedFiles(
+              LicenceAssignmentApplicationSupportingInformationFileUsage.fromApplication(detail)
+          )
+          .stream()
+          .map(uploadedFile -> toUploadedFileView(detail, uploadedFile))
+          .toList();
+      builder.addFileValue("Provide supporting documents", fileViews);
+    }
+    builder.addStringValue(
+        "Provide additional information you think relevant to this application and which NSTA should know",
+        detail.getAdditionalInformation()
+    );
+    return builder.build();
+  }
+
   boolean hasOperatorChange(LicenceAssignmentApplicationDetail detail) {
     return licenceAssignmentApplicationService.getChangeTypesForApplication(detail).stream()
         .anyMatch(OPERATOR_CHANGE_TYPES::contains);
+  }
+
+  private static UploadedFileView toUploadedFileView(
+      LicenceAssignmentApplicationDetail detail,
+      UploadedFile uploadedFile
+  ) {
+    return UploadedFileView.from(
+        uploadedFile,
+        ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class)
+            .downloadFile(detail, uploadedFile.getId(), null))
+    );
   }
 
 }

@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @ExtendWith(MockitoExtension.class)
 class LicenceAssignmentApplicationTransactionBackgroundServiceTest {
@@ -83,6 +84,21 @@ class LicenceAssignmentApplicationTransactionBackgroundServiceTest {
   @Test
   void isComplete_whenNotAnswered_thenFalse() {
     assertThat(transactionBackgroundService.isComplete(detail)).isFalse();
+  }
+
+  @Test
+  void getSummaryData() {
+    detail.setContractualEffectiveDate(EFFECTIVE_DATE);
+    detail.setAssignmentDescription("Sale of interest");
+    detail.setRationale("Portfolio change");
+
+    var result = transactionBackgroundService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Contractual effective date", EFFECTIVE_DATE)
+        .addStringValue("Description of assignment", "Sale of interest")
+        .addStringValue("Rationale", "Portfolio change")
+        .build());
   }
 
   private static LicenceAssignmentApplicationTransactionBackgroundForm answeredForm() {

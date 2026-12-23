@@ -10,6 +10,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicati
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionCategory;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @Service
 public class LicenceAssignmentApplicationTransactionBackgroundService implements LicenceAssignmentApplicationQuestionTask {
@@ -57,6 +58,15 @@ public class LicenceAssignmentApplicationTransactionBackgroundService implements
   @Override
   public String getUrl(LicenceAssignmentApplicationDetail detail) {
     return ReverseRouter.route(on(LicenceAssignmentApplicationTransactionBackgroundController.class).render(detail));
+  }
+
+  @Override
+  public SummaryDataView getSummaryData(LicenceAssignmentApplicationDetail detail) {
+    return SummaryDataView.newBuilder()
+        .addStringValue("Contractual effective date", detail.getContractualEffectiveDate())
+        .addStringValue("Description of assignment", detail.getAssignmentDescription())
+        .addStringValue("Rationale", detail.getRationale())
+        .build();
   }
 
 }

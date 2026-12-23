@@ -11,6 +11,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicati
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @Service
 public class LicenceAssignmentApplicationAssignmentDetailsService implements LicenceAssignmentApplicationQuestionTask {
@@ -70,6 +71,46 @@ public class LicenceAssignmentApplicationAssignmentDetailsService implements Lic
   @Override
   public String getUrl(LicenceAssignmentApplicationDetail detail) {
     return ReverseRouter.route(on(LicenceAssignmentApplicationAssignmentDetailsController.class).render(detail));
+  }
+
+  @Override
+  public SummaryDataView getSummaryData(LicenceAssignmentApplicationDetail detail) {
+    var form = LicenceAssignmentApplicationAssignmentDetailsForm.from(detail);
+    var builder = SummaryDataView.newBuilder()
+        .addStringValue("Retained interest", detail.getRetainedInterest())
+        .addStringValue("Has a master deed been used?", detail.getMasterDeedUsed());
+    if (form.isCounterpartyDeedAsked(counterpartyDeedApplies(detail))) {
+      builder.addStringValue("Has a counterparty deed been used?", detail.getCounterpartyDeed());
+    }
+    builder
+        .addStringValue("Controlling interest voting arrangements", detail.getControllingInterestVotingArrangements())
+        .addStringValue("Bare beneficiaries", detail.getBareBeneficiaries())
+        .addStringValue("Is this application pursuant to pre-emption agreements?", detail.getPreEmptionAgreements());
+    if (form.isPreEmptionRightsInvokableAsked()) {
+      builder.addStringValue("Could any party still invoke pre-emption rights?", detail.getPreEmptionRightsInvokable());
+    }
+    if (form.isPreEmptionLatestDateAsked()) {
+      builder.addStringValue(
+          "What is the latest date at which this application could be pre-empted?",
+          detail.getPreEmptionLatestDate()
+      );
+    }
+    builder.addStringValue("Are there any suspended wells on the assignment acreage?", detail.getHasSuspendedWells());
+    if (form.isSuspendedWellsAsked()) {
+      builder.addStringValue("Add all suspended wells", detail.getSuspendedWells());
+    }
+    builder.addStringValue(
+        "Are there any changes to pipelines covered by a Pipeline Works Authorisation (PWA)?",
+        detail.getHasPipelineChanges()
+    );
+    if (form.isPipelineReferencesAsked()) {
+      builder.addStringValue("Provide the relevant PWA references", detail.getPipelineReferences());
+    }
+    builder.addStringValue("Have all third-party approvals been obtained?", detail.getThirdPartyApprovalsObtained());
+    if (form.isOutstandingApprovalsAsked()) {
+      builder.addStringValue("Provide the parties and approvals which are outstanding", detail.getOutstandingApprovals());
+    }
+    return builder.build();
   }
 
   boolean counterpartyDeedApplies(LicenceAssignmentApplicationDetail detail) {

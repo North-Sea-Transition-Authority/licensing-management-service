@@ -9,6 +9,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicati
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionCategory;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @Service
 public class LicenceAssignmentApplicationWorkProgrammeService implements LicenceAssignmentApplicationQuestionTask {
@@ -57,6 +58,16 @@ public class LicenceAssignmentApplicationWorkProgrammeService implements Licence
   @Override
   public String getUrl(LicenceAssignmentApplicationDetail detail) {
     return ReverseRouter.route(on(LicenceAssignmentApplicationWorkProgrammeController.class).render(detail));
+  }
+
+  @Override
+  public SummaryDataView getSummaryData(LicenceAssignmentApplicationDetail detail) {
+    var builder = SummaryDataView.newBuilder()
+        .addStringValue("Has the work programme been completed?", detail.getWorkProgrammeCompleted());
+    if (Boolean.FALSE.equals(detail.getWorkProgrammeCompleted())) {
+      builder.addStringValue("Remaining obligations", detail.getRemainingObligations());
+    }
+    return builder.build();
   }
 
 }

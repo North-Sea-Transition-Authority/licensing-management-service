@@ -2,8 +2,10 @@ package uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicat
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.on;
 
 import java.util.List;
 import java.util.UUID;
@@ -12,15 +14,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.fivium.fileuploadlibrary.FileUploadLibraryUtils;
+import uk.co.fivium.fileuploadlibrary.core.UploadedFile;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileService;
 import uk.co.nstauthority.licensingmanagementservice.file.ApplicationFileTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.file.FileUploadTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
+import uk.co.nstauthority.licensingmanagementservice.summary.UploadedFileView;
 
 @ExtendWith(MockitoExtension.class)
 class LicenceAssignmentApplicationSupportingInformationServiceTest {
@@ -125,6 +133,47 @@ class LicenceAssignmentApplicationSupportingInformationServiceTest {
     assertThat(isComplete).isFalse();
   }
 
+  @Test
+  void getSummaryData_whenHasSupportingDocuments_thenFilesListedWithDownloadLinks() {
+    detail.setHasSupportingDocuments(true);
+    detail.setAdditionalInformation("Some information");
+    var firstFile = ApplicationFileTestUtil.createdUploadedFile(fileUsages);
+    var secondFile = ApplicationFileTestUtil.createdUploadedFile(fileUsages);
+    when(applicationFileService.getUploadedFiles(fileUsages)).thenReturn(List.of(firstFile, secondFile));
+
+    var result = supportingInformationService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Do you have any supporting documents to provide with this application?", "Yes")
+        .addFileValue("Provide supporting documents", List.of(fileView(firstFile), fileView(secondFile)))
+        .addStringValue(
+            "Provide additional information you think relevant to this application and which NSTA should know",
+            "Some information"
+        )
+        .build());
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(booleans = false)
+  void getSummaryData_whenNotHasSupportingDocuments_thenFilesRowOmitted(Boolean hasSupportingDocuments) {
+    detail.setHasSupportingDocuments(hasSupportingDocuments);
+
+    var result = supportingInformationService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue(
+            "Do you have any supporting documents to provide with this application?",
+            hasSupportingDocuments
+        )
+        .addStringValue(
+            "Provide additional information you think relevant to this application and which NSTA should know",
+            null
+        )
+        .build());
+    verifyNoInteractions(applicationFileService);
+  }
+
   @ParameterizedTest
   @EnumSource(
       value = AddPositionChangeType.class,
@@ -151,5 +200,13 @@ class LicenceAssignmentApplicationSupportingInformationServiceTest {
     var hasOperatorChange = supportingInformationService.hasOperatorChange(detail);
 
     assertThat(hasOperatorChange).isFalse();
+  }
+
+  private UploadedFileView fileView(UploadedFile uploadedFile) {
+    return UploadedFileView.from(
+        uploadedFile,
+        ReverseRouter.route(on(LicenceAssignmentApplicationSupportingInformationController.class)
+            .downloadFile(detail, uploadedFile.getId(), null))
+    );
   }
 }

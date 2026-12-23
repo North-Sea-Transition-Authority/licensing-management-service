@@ -20,6 +20,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @ExtendWith(MockitoExtension.class)
 class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
@@ -183,6 +184,106 @@ class LicenceAssignmentApplicationAssignmentDetailsServiceTest {
 
     assertThat(result).isFalse();
     verifyNoInteractions(licenceAssignmentApplicationService);
+  }
+
+  @Test
+  void getSummaryData_whenEveryFollowUpAsked_thenAllRowsShown() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    givenChangeTypes(AddPositionChangeType.LICENSEE);
+    setAnswers(detail, false, true);
+
+    var result = assignmentDetailsService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Retained interest", "Retained interest")
+        .addStringValue("Has a master deed been used?", "No")
+        .addStringValue("Has a counterparty deed been used?", "Yes")
+        .addStringValue("Controlling interest voting arrangements", "Voting arrangements")
+        .addStringValue("Bare beneficiaries", "Bare beneficiaries")
+        .addStringValue("Is this application pursuant to pre-emption agreements?", "Yes")
+        .addStringValue("Could any party still invoke pre-emption rights?", "Yes")
+        .addStringValue("What is the latest date at which this application could be pre-empted?", PRE_EMPTION_LATEST_DATE)
+        .addStringValue("Are there any suspended wells on the assignment acreage?", "Yes")
+        .addStringValue("Add all suspended wells", "Suspended wells")
+        .addStringValue("Are there any changes to pipelines covered by a Pipeline Works Authorisation (PWA)?", "Yes")
+        .addStringValue("Provide the relevant PWA references", "PWA references")
+        .addStringValue("Have all third-party approvals been obtained?", "No")
+        .addStringValue("Provide the parties and approvals which are outstanding", "Outstanding approvals")
+        .build());
+  }
+
+  @Test
+  void getSummaryData_whenParentAnswersHideFollowUps_thenFollowUpRowsOmitted() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    givenChangeTypes(AddPositionChangeType.LICENSEE);
+    setAnswers(detail, true, true);
+    detail.setPreEmptionRightsInvokable(false);
+    detail.setHasSuspendedWells(false);
+    detail.setHasPipelineChanges(false);
+    detail.setThirdPartyApprovalsObtained(true);
+
+    var result = assignmentDetailsService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Retained interest", "Retained interest")
+        .addStringValue("Has a master deed been used?", "Yes")
+        .addStringValue("Controlling interest voting arrangements", "Voting arrangements")
+        .addStringValue("Bare beneficiaries", "Bare beneficiaries")
+        .addStringValue("Is this application pursuant to pre-emption agreements?", "Yes")
+        .addStringValue("Could any party still invoke pre-emption rights?", "No")
+        .addStringValue("Are there any suspended wells on the assignment acreage?", "No")
+        .addStringValue("Are there any changes to pipelines covered by a Pipeline Works Authorisation (PWA)?", "No")
+        .addStringValue("Have all third-party approvals been obtained?", "Yes")
+        .build());
+  }
+
+  @Test
+  void getSummaryData_whenNoPreEmptionAgreements_thenPreEmptionFollowUpRowsOmitted() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    givenChangeTypes(AddPositionChangeType.LICENSEE);
+    setAnswers(detail, true, true);
+    detail.setPreEmptionAgreements(false);
+
+    var result = assignmentDetailsService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Retained interest", "Retained interest")
+        .addStringValue("Has a master deed been used?", "Yes")
+        .addStringValue("Controlling interest voting arrangements", "Voting arrangements")
+        .addStringValue("Bare beneficiaries", "Bare beneficiaries")
+        .addStringValue("Is this application pursuant to pre-emption agreements?", "No")
+        .addStringValue("Are there any suspended wells on the assignment acreage?", "Yes")
+        .addStringValue("Add all suspended wells", "Suspended wells")
+        .addStringValue("Are there any changes to pipelines covered by a Pipeline Works Authorisation (PWA)?", "Yes")
+        .addStringValue("Provide the relevant PWA references", "PWA references")
+        .addStringValue("Have all third-party approvals been obtained?", "No")
+        .addStringValue("Provide the parties and approvals which are outstanding", "Outstanding approvals")
+        .build());
+  }
+
+  @Test
+  void getSummaryData_whenMasterDeedNotUsedAndCounterpartyDeedNotAsked_thenCounterpartyDeedRowOmitted() {
+    detail.setLicenceType(LicenceType.SEAWARD_PRODUCTION);
+    givenChangeTypes(AddPositionChangeType.ADMINISTRATOR);
+    setAnswers(detail, false, true);
+
+    var result = assignmentDetailsService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Retained interest", "Retained interest")
+        .addStringValue("Has a master deed been used?", "No")
+        .addStringValue("Controlling interest voting arrangements", "Voting arrangements")
+        .addStringValue("Bare beneficiaries", "Bare beneficiaries")
+        .addStringValue("Is this application pursuant to pre-emption agreements?", "Yes")
+        .addStringValue("Could any party still invoke pre-emption rights?", "Yes")
+        .addStringValue("What is the latest date at which this application could be pre-empted?", PRE_EMPTION_LATEST_DATE)
+        .addStringValue("Are there any suspended wells on the assignment acreage?", "Yes")
+        .addStringValue("Add all suspended wells", "Suspended wells")
+        .addStringValue("Are there any changes to pipelines covered by a Pipeline Works Authorisation (PWA)?", "Yes")
+        .addStringValue("Provide the relevant PWA references", "PWA references")
+        .addStringValue("Have all third-party approvals been obtained?", "No")
+        .addStringValue("Provide the parties and approvals which are outstanding", "Outstanding approvals")
+        .build());
   }
 
   private void givenChangeTypes(AddPositionChangeType... changeTypes) {

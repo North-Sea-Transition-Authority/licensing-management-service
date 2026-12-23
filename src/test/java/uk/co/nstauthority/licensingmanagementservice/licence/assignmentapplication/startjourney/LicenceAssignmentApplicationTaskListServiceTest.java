@@ -21,6 +21,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicati
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionCategory;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTaskService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -78,7 +79,9 @@ class LicenceAssignmentApplicationTaskListServiceTest {
     when(workProgrammeTask.getCategory()).thenReturn(LicenceAssignmentApplicationQuestionCategory.WORK_PROGRAMME_DETAILS);
     licenceAssignmentApplicationTaskListService = new LicenceAssignmentApplicationTaskListService(
         licenceAssignmentApplicationService,
-        List.of(supportingInformationTask, workProgrammeTask, transactionBackgroundTask, assignmentDetailsTask)
+        new LicenceAssignmentApplicationQuestionTaskService(
+            List.of(supportingInformationTask, workProgrammeTask, transactionBackgroundTask, assignmentDetailsTask)
+        )
     );
   }
 

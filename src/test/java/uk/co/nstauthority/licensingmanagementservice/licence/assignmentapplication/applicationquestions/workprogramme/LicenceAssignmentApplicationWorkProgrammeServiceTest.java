@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
+import uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView;
 
 @ExtendWith(MockitoExtension.class)
 class LicenceAssignmentApplicationWorkProgrammeServiceTest {
@@ -74,6 +75,31 @@ class LicenceAssignmentApplicationWorkProgrammeServiceTest {
     var isComplete = workProgrammeService.isComplete(detail);
 
     assertThat(isComplete).isFalse();
+  }
+
+  @Test
+  void getSummaryData_whenNotCompleted_thenRemainingObligationsShown() {
+    detail.setWorkProgrammeCompleted(false);
+    detail.setRemainingObligations("Two wells still to drill");
+
+    var result = workProgrammeService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Has the work programme been completed?", "No")
+        .addStringValue("Remaining obligations", "Two wells still to drill")
+        .build());
+  }
+
+  @Test
+  void getSummaryData_whenCompleted_thenRemainingObligationsOmitted() {
+    detail.setWorkProgrammeCompleted(true);
+    detail.setRemainingObligations("Stale obligations");
+
+    var result = workProgrammeService.getSummaryData(detail);
+
+    assertThat(result).usingRecursiveComparison().isEqualTo(SummaryDataView.newBuilder()
+        .addStringValue("Has the work programme been completed?", "Yes")
+        .build());
   }
 
   private LicenceAssignmentApplicationDetail expectedDetail(Boolean workProgrammeCompleted, String remainingObligations) {

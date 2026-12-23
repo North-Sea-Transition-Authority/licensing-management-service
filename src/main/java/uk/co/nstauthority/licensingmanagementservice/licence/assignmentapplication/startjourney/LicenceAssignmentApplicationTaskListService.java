@@ -4,7 +4,6 @@ import static org.springframework.web.servlet.mvc.method.annotation.MvcUriCompon
 
 import jakarta.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +16,7 @@ import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplicati
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationLicence;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.LicenceAssignmentApplicationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTask;
+import uk.co.nstauthority.licensingmanagementservice.licence.assignmentapplication.applicationquestions.LicenceAssignmentApplicationQuestionTaskService;
 import uk.co.nstauthority.licensingmanagementservice.licence.correction.position.change.AddPositionChangeType;
 import uk.co.nstauthority.licensingmanagementservice.mvc.ReverseRouter;
 import uk.co.nstauthority.licensingmanagementservice.tasklist.TaskListItem;
@@ -36,16 +36,14 @@ class LicenceAssignmentApplicationTaskListService
   static final String REVIEW_AND_SUBMIT = "Review and submit";
 
   private final LicenceAssignmentApplicationService licenceAssignmentApplicationService;
-  private final List<LicenceAssignmentApplicationQuestionTask> questionTasks;
+  private final LicenceAssignmentApplicationQuestionTaskService licenceAssignmentApplicationQuestionTaskService;
 
   LicenceAssignmentApplicationTaskListService(
       LicenceAssignmentApplicationService licenceAssignmentApplicationService,
-      List<LicenceAssignmentApplicationQuestionTask> questionTasks
+      LicenceAssignmentApplicationQuestionTaskService licenceAssignmentApplicationQuestionTaskService
   ) {
     this.licenceAssignmentApplicationService = licenceAssignmentApplicationService;
-    this.questionTasks = questionTasks.stream()
-        .sorted(Comparator.comparing(LicenceAssignmentApplicationQuestionTask::getCategory))
-        .toList();
+    this.licenceAssignmentApplicationQuestionTaskService = licenceAssignmentApplicationQuestionTaskService;
   }
 
   List<TaskListSection> getSections(LicenceAssignmentApplicationDetail detail, ServiceUserDetail user) {
@@ -117,8 +115,7 @@ class LicenceAssignmentApplicationTaskListService
 
   private TaskListSection getApplicationQuestionsSection(TaskListState taskListState) {
     var changeTypes = taskListState.allChangeTypes();
-    var items = questionTasks.stream()
-        .filter(questionTask -> questionTask.getCategory().isApplicable(changeTypes))
+    var items = licenceAssignmentApplicationQuestionTaskService.getApplicableTasks(changeTypes).stream()
         .map(questionTask -> getQuestionItem(taskListState.detail(), questionTask))
         .toList();
     return new TaskListSection(APPLICATION_QUESTIONS, SectionType.APPLICATION_QUESTIONS.displayOrder, items);

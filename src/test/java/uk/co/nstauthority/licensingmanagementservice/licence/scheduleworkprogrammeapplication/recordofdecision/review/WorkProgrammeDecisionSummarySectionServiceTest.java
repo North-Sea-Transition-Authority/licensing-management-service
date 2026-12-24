@@ -12,6 +12,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFieldDuration;
+import uk.co.nstauthority.licensingmanagementservice.fds.tag.Tag;
+import uk.co.nstauthority.licensingmanagementservice.fds.tag.TagColour;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivity;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetailTestUtil;
@@ -19,6 +21,8 @@ import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogram
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordOfDecisionWorkProgramme;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordOfDecisionWorkProgrammeLicenceRepository;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordOfDecisionWorkProgrammeRepository;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordWorkProgrammeAmendmentDetailsService;
+import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.RecordWorkProgrammeAmendmentSummaryView;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.recordofdecision.WorkProgrammeAmendmentDecision;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCard;
 import uk.co.nstauthority.licensingmanagementservice.summary.SummaryCardType;
@@ -35,6 +39,9 @@ class WorkProgrammeDecisionSummarySectionServiceTest {
 
   @Mock
   private RecordOfDecisionWorkProgrammeLicenceRepository recordOfDecisionWorkProgrammeLicenceRepository;
+
+  @Mock
+  private RecordWorkProgrammeAmendmentDetailsService recordWorkProgrammeAmendmentDetailsService;
 
   @InjectMocks
   private WorkProgrammeDecisionSummarySectionService workProgrammeDecisionSummarySectionService;
@@ -96,6 +103,32 @@ class WorkProgrammeDecisionSummarySectionServiceTest {
         .extracting(Object::toString)
         .anyMatch(data -> data.contains(WorkProgrammeDecisionSummarySectionService.AMENDED_DURATION))
         .anyMatch(data -> data.contains("6 months"));
+  }
+
+  @Test
+  void getSummarySection_whenOnlyANewActivityIsRecorded_showsACardForIt() {
+    mockApproved();
+    when(recordOfDecisionWorkProgrammeRepository.findAllByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(List.of());
+    when(recordWorkProgrammeAmendmentDetailsService.getNewActivityViews(applicationDetail))
+        .thenReturn(List.of(new RecordWorkProgrammeAmendmentSummaryView(
+            "Shoot 2D seismic", "31 December 2030", null, null, null, "Drill well", "Firm",
+            "Agreed at the licensing meeting", true, "/change", "/remove")));
+
+    var section = workProgrammeDecisionSummarySectionService.getSummarySection(context, null).orElseThrow();
+
+    var expectedCard = SummaryCard.simpleSummaryCardWithHeading(
+        "Shoot 2D seismic",
+        SummaryDataView.newBuilder()
+            .addStringValue(WorkProgrammeDecisionSummarySectionService.DUE_DATE, "31 December 2030")
+            .addStringValue(WorkProgrammeDecisionSummarySectionService.CATEGORY, "Drill well")
+            .addStringValue(WorkProgrammeDecisionSummarySectionService.COMMITMENT, "Firm")
+            .addStringValue(WorkProgrammeDecisionSummarySectionService.COMMENTS, "Agreed at the licensing meeting")
+            .build())
+        .withTag(new Tag("New activity", TagColour.BLUE));
+    assertThat(section.summaryItems().getFirst().summaryCards())
+        .usingRecursiveFieldByFieldElementComparator()
+        .containsExactly(expectedCard);
   }
 
   @Test

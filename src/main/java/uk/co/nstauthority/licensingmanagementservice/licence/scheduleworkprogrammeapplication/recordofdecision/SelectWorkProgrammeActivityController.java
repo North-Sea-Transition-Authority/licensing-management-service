@@ -61,6 +61,11 @@ public class SelectWorkProgrammeActivityController {
       return getModelAndView(form, scheduleWorkProgrammeApplicationDetail);
     }
 
+    if (SelectWorkProgrammeActivityForm.NEW_ACTIVITY.equals(form.getWorkProgrammeActivityId())) {
+      return ReverseRouter.redirect(on(RecordNewWorkProgrammeActivityController.class)
+          .renderAddForm(scheduleWorkProgrammeApplicationDetailId, null));
+    }
+
     return ReverseRouter.redirect(on(RecordWorkProgrammeAmendmentDetailsController.class)
         .renderForm(
             scheduleWorkProgrammeApplicationDetailId,
@@ -89,7 +94,8 @@ public class SelectWorkProgrammeActivityController {
                 .getSelectableActivityViews(scheduleWorkProgrammeApplicationDetail))
         .addObject("allActivitiesActioned",
             recordWorkProgrammeAmendmentDetailsService
-                .hasAmendmentDetails(scheduleWorkProgrammeApplicationDetail))
+                .hasExistingActivityDecisions(scheduleWorkProgrammeApplicationDetail))
+        .addObject("newActivityOption", SelectWorkProgrammeActivityForm.NEW_ACTIVITY)
         .addObject("cancelUrl", taskListUrl);
 
     BreadcrumbsUtil.addBreadcrumbsToModel(modelAndView, breadcrumbs);

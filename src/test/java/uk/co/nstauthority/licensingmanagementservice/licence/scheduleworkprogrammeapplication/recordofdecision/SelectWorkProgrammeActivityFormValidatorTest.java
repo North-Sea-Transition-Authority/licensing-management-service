@@ -55,6 +55,18 @@ class SelectWorkProgrammeActivityFormValidatorTest {
   }
 
   @Test
+  void isValid_whenNewActivitySelected_assertNoErrors() {
+    var form = new SelectWorkProgrammeActivityForm();
+    form.setWorkProgrammeActivityId(SelectWorkProgrammeActivityForm.NEW_ACTIVITY);
+    var bindingResult = new BeanPropertyBindingResult(form, "form");
+
+    var isValid = selectWorkProgrammeActivityFormValidator.isValid(form, bindingResult, applicationDetail);
+
+    assertThat(isValid).isTrue();
+    assertThat(bindingResult.hasErrors()).isFalse();
+  }
+
+  @Test
   void isValid_whenNothingSelected_assertError() {
     mockSelectableActivities();
     var form = new SelectWorkProgrammeActivityForm();

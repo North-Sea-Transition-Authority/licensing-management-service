@@ -2,6 +2,8 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 public class SelectWorkProgrammeActivityForm {
 
+  static final String NEW_ACTIVITY = "NEW";
+
   private String workProgrammeActivityId;
 
   public String getWorkProgrammeActivityId() {

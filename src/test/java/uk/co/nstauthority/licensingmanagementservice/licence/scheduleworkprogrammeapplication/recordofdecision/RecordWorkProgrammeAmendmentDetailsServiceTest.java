@@ -25,13 +25,22 @@ import uk.co.nstauthority.licensingmanagementservice.components.duration.ThreeFi
 import uk.co.nstauthority.licensingmanagementservice.exception.LmsEntityNotFoundException;
 import uk.co.nstauthority.licensingmanagementservice.licence.Licence;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceService;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceSchedulePhaseTestUtil;
+import uk.co.nstauthority.licensingmanagementservice.licence.LicenceScheduleTermTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceTestUtil;
 import uk.co.nstauthority.licensingmanagementservice.licence.LicenceType;
 import uk.co.nstauthority.licensingmanagementservice.licence.internalapi.LicenceJson;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.calculation.LicenceScheduleCalculationService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduledetail.LicenceScheduleDetail;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licenceschedulephase.LicenceSchedulePhase;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licenceschedulephase.LicenceSchedulePhaseService;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduleterm.LicenceScheduleTerm;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.licencescheduleterm.LicenceScheduleTermService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivity;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityCategory;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityCommitment;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityDateOption;
+import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityForm;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.WorkProgrammeActivityService;
 import uk.co.nstauthority.licensingmanagementservice.licence.schedule.workprogrammeactivity.status.WorkProgrammeStatus;
 import uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogrammeapplication.ScheduleWorkProgrammeApplicationDetail;
@@ -64,6 +73,18 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
   @Mock
   private LicenceScheduleDetail licenceScheduleDetail;
 
+  @Mock
+  private RecordOfDecisionNewWorkProgrammeRepository recordOfDecisionNewWorkProgrammeRepository;
+
+  @Mock
+  private LicenceScheduleTermService licenceScheduleTermService;
+
+  @Mock
+  private LicenceSchedulePhaseService licenceSchedulePhaseService;
+
+  @Mock
+  private LicenceScheduleCalculationService licenceScheduleCalculationService;
+
   @InjectMocks
   private RecordWorkProgrammeAmendmentDetailsService recordWorkProgrammeAmendmentDetailsService;
 
@@ -94,6 +115,16 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
         .thenReturn(false);
 
     assertThat(recordWorkProgrammeAmendmentDetailsService.hasAmendmentDetails(applicationDetail)).isFalse();
+  }
+
+  @Test
+  void hasAmendmentDetails_whenOnlyNewActivityRecorded_returnsTrue() {
+    when(recordOfDecisionWorkProgrammeRepository.existsByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(false);
+    when(recordOfDecisionNewWorkProgrammeRepository.existsByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(true);
+
+    assertThat(recordWorkProgrammeAmendmentDetailsService.hasAmendmentDetails(applicationDetail)).isTrue();
   }
 
   @Test
@@ -433,7 +464,7 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
             "27 July 2026",
             WorkProgrammeAmendmentDecision.AMEND.getDisplayName(),
             "6 months",
-            "Revised well commitment wording",
+            "Revised well commitment wording", null, null, null, false,
             changeUrl(workProgrammeActivity),
             removeUrl(workProgrammeActivity)),
         new RecordWorkProgrammeAmendmentSummaryView(
@@ -441,7 +472,7 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
             "27 July 2026",
             WorkProgrammeAmendmentDecision.WAIVE.getDisplayName(),
             null,
-            null,
+            null, null, null, null, false,
             changeUrl(waivedActivity),
             removeUrl(waivedActivity)));
   }
@@ -465,9 +496,268 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
             "27 July 2026",
             WorkProgrammeAmendmentDecision.AMEND.getDisplayName(),
             null,
-            null,
+            null, null, null, null, false,
             changeUrl(workProgrammeActivity),
             removeUrl(workProgrammeActivity)));
+  }
+
+  @Test
+  void getRecordedAmendmentViews_whenNewActivityRecorded_listsItAfterTheExistingActivities() {
+    var waived = workProgrammeWithActivity(workProgrammeActivity);
+    waived.setDecision(WorkProgrammeAmendmentDecision.WAIVE);
+    mockRecordedWorkProgrammes(waived);
+    mockActivityView(workProgrammeActivity, "Drill well to 3,000m");
+    var term = buildTerm();
+    var newActivity = buildNewActivity();
+    newActivity.setDateOption(WorkProgrammeActivityDateOption.WITHIN_A_TERM);
+    newActivity.setLicenceScheduleTerm(term);
+    newActivity.setComments("Agreed at the licensing meeting");
+    when(recordOfDecisionNewWorkProgrammeRepository.findAllByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(List.of(newActivity));
+
+    var views = recordWorkProgrammeAmendmentDetailsService.getRecordedAmendmentViews(applicationDetail);
+
+    assertThat(views).containsExactly(
+        new RecordWorkProgrammeAmendmentSummaryView(
+            "Drill well to 3,000m",
+            "27 July 2026",
+            WorkProgrammeAmendmentDecision.WAIVE.getDisplayName(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            false,
+            changeUrl(workProgrammeActivity),
+            removeUrl(workProgrammeActivity)),
+        new RecordWorkProgrammeAmendmentSummaryView(
+            "Shoot 2D seismic",
+            "31 December 2030",
+            null,
+            null,
+            null,
+            WorkProgrammeActivityCategory.DRILL_WELL.getDisplayName(),
+            WorkProgrammeActivityCommitment.FIRM.getDisplayName(),
+            "Agreed at the licensing meeting",
+            true,
+            newActivityChangeUrl(newActivity),
+            newActivityRemoveUrl(newActivity)));
+  }
+
+  @Test
+  void getNewActivityViews_whenRelativeToAPhaseAndOtherCategory_showsCalculatedDueDateAndOtherCategoryName() {
+    var phase = buildPhase();
+    var newActivity = buildNewActivity();
+    newActivity.setCategory(WorkProgrammeActivityCategory.OTHER_ACTIVITY);
+    newActivity.setOtherCategoryName("Environmental survey");
+    newActivity.setDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    newActivity.setLicenceSchedulePhase(phase);
+    newActivity.setRelativeDuration(new ThreeFieldDuration(0, 6, 0));
+    when(recordOfDecisionNewWorkProgrammeRepository.findAllByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(List.of(newActivity));
+    when(licenceScheduleCalculationService.calculateRelativeStartDueDate(
+        phase.getStartDate(), new ThreeFieldDuration(0, 6, 0)))
+        .thenReturn(LocalDate.of(2027, Month.JULY, 1));
+
+    var views = recordWorkProgrammeAmendmentDetailsService.getNewActivityViews(applicationDetail);
+
+    assertThat(views).containsExactly(new RecordWorkProgrammeAmendmentSummaryView(
+        "Shoot 2D seismic",
+        "1 July 2027",
+        null,
+        null,
+        null,
+        "Environmental survey",
+        WorkProgrammeActivityCommitment.FIRM.getDisplayName(),
+        null,
+        true,
+        newActivityChangeUrl(newActivity),
+        newActivityRemoveUrl(newActivity)));
+  }
+
+  @Test
+  void getNewActivityViews_whenWithinAPhase_showsThePhaseEndDate() {
+    var newActivity = buildNewActivity();
+    newActivity.setDateOption(WorkProgrammeActivityDateOption.WITHIN_A_PHASE);
+    newActivity.setLicenceSchedulePhase(buildPhase());
+    when(recordOfDecisionNewWorkProgrammeRepository.findAllByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(List.of(newActivity));
+
+    var views = recordWorkProgrammeAmendmentDetailsService.getNewActivityViews(applicationDetail);
+
+    assertThat(views).containsExactly(RecordWorkProgrammeAmendmentSummaryView.forNewActivity(
+        "Shoot 2D seismic",
+        "31 December 2028",
+        WorkProgrammeActivityCategory.DRILL_WELL.getDisplayName(),
+        WorkProgrammeActivityCommitment.FIRM.getDisplayName(),
+        null,
+        newActivityChangeUrl(newActivity),
+        newActivityRemoveUrl(newActivity)));
+  }
+
+  @Test
+  void getFilledNewActivityForm_whenRelativeToATerm_returnsTheTermAsTheRelativeEvent() {
+    var term = buildTerm();
+    var newActivity = buildNewActivity();
+    newActivity.setDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    newActivity.setLicenceScheduleTerm(term);
+    newActivity.setRelativeDuration(new ThreeFieldDuration(1, 0, 0));
+    newActivity.setComments("Agreed at the licensing meeting");
+    mockExistingNewActivity(newActivity);
+
+    var form = recordWorkProgrammeAmendmentDetailsService
+        .getFilledNewActivityForm(applicationDetail, newActivity.getId());
+
+    var expected = new WorkProgrammeActivityForm();
+    expected.setWorkProgrammeActivityCategory(WorkProgrammeActivityCategory.DRILL_WELL);
+    expected.setDescription("Shoot 2D seismic");
+    expected.setWorkProgrammeActivityCommitment(WorkProgrammeActivityCommitment.FIRM);
+    expected.setWorkProgrammeActivityDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    expected.setRelativeEventId(term.getId().toString());
+    expected.getRelativeDuration().setFromThreeFieldDuration(new ThreeFieldDuration(1, 0, 0));
+    expected.setComments("Agreed at the licensing meeting");
+    assertThat(form).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void getFilledNewActivityForm_whenWithinAPhase_returnsThePhase() {
+    var phase = buildPhase();
+    var newActivity = buildNewActivity();
+    newActivity.setDateOption(WorkProgrammeActivityDateOption.WITHIN_A_PHASE);
+    newActivity.setLicenceSchedulePhase(phase);
+    mockExistingNewActivity(newActivity);
+
+    var form = recordWorkProgrammeAmendmentDetailsService
+        .getFilledNewActivityForm(applicationDetail, newActivity.getId());
+
+    var expected = new WorkProgrammeActivityForm();
+    expected.setWorkProgrammeActivityCategory(WorkProgrammeActivityCategory.DRILL_WELL);
+    expected.setDescription("Shoot 2D seismic");
+    expected.setWorkProgrammeActivityCommitment(WorkProgrammeActivityCommitment.FIRM);
+    expected.setWorkProgrammeActivityDateOption(WorkProgrammeActivityDateOption.WITHIN_A_PHASE);
+    expected.setLicenceSchedulePhaseId(phase.getId().toString());
+    assertThat(form).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void saveNewActivity_whenWithinATerm_savesTheTermAndDropsTheOtherCategoryName() {
+    var term = buildTerm();
+    var form = buildNewActivityForm();
+    form.setOtherCategoryName("Left over from a previous answer");
+    form.setWorkProgrammeActivityDateOption(WorkProgrammeActivityDateOption.WITHIN_A_TERM);
+    form.setLicenceScheduleTermId(term.getId().toString());
+    when(licenceScheduleTermService.getTermByIdOrThrow(term.getId())).thenReturn(term);
+
+    recordWorkProgrammeAmendmentDetailsService.saveNewActivity(form, applicationDetail, licenceScheduleDetail, null);
+
+    var expected = buildNewActivity();
+    expected.setId(null);
+    expected.setDateOption(WorkProgrammeActivityDateOption.WITHIN_A_TERM);
+    expected.setLicenceScheduleTerm(term);
+    assertThat(captureSavedNewActivity()).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void saveNewActivity_whenRelativeToAPhase_savesThePhaseAndDuration() {
+    var phase = buildPhase();
+    var form = buildNewActivityForm();
+    form.setWorkProgrammeActivityDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    form.setRelativeEventId(phase.getId().toString());
+    form.getRelativeDuration().setFromThreeFieldDuration(new ThreeFieldDuration(0, 6, 0));
+    when(licenceScheduleTermService.getTermsByLicenceScheduleDetail(licenceScheduleDetail))
+        .thenReturn(List.of(buildTerm()));
+    when(licenceSchedulePhaseService.getPhaseByIdOrThrow(phase.getId())).thenReturn(phase);
+
+    recordWorkProgrammeAmendmentDetailsService.saveNewActivity(form, applicationDetail, licenceScheduleDetail, null);
+
+    var expected = buildNewActivity();
+    expected.setId(null);
+    expected.setDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    expected.setLicenceSchedulePhase(phase);
+    expected.setRelativeDuration(new ThreeFieldDuration(0, 6, 0));
+    assertThat(captureSavedNewActivity()).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void saveNewActivity_whenRelativeToATerm_savesTheTermAndDuration() {
+    var term = buildTerm();
+    var form = buildNewActivityForm();
+    form.setWorkProgrammeActivityDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    form.setRelativeEventId(term.getId().toString());
+    form.getRelativeDuration().setFromThreeFieldDuration(new ThreeFieldDuration(1, 0, 0));
+    when(licenceScheduleTermService.getTermsByLicenceScheduleDetail(licenceScheduleDetail))
+        .thenReturn(List.of(term));
+
+    recordWorkProgrammeAmendmentDetailsService.saveNewActivity(form, applicationDetail, licenceScheduleDetail, null);
+
+    var expected = buildNewActivity();
+    expected.setId(null);
+    expected.setDateOption(WorkProgrammeActivityDateOption.RELATIVE_DATE);
+    expected.setLicenceScheduleTerm(term);
+    expected.setRelativeDuration(new ThreeFieldDuration(1, 0, 0));
+    assertThat(captureSavedNewActivity()).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void saveNewActivity_whenChangingFromATermToAPhase_updatesTheExistingRecordAndClearsTheTerm() {
+    var existing = buildNewActivity();
+    existing.setDateOption(WorkProgrammeActivityDateOption.WITHIN_A_TERM);
+    existing.setLicenceScheduleTerm(buildTerm());
+    mockExistingNewActivity(existing);
+    var phase = buildPhase();
+    var form = buildNewActivityForm();
+    form.setWorkProgrammeActivityDateOption(WorkProgrammeActivityDateOption.WITHIN_A_PHASE);
+    form.setLicenceSchedulePhaseId(phase.getId().toString());
+    when(licenceSchedulePhaseService.getPhaseByIdOrThrow(phase.getId())).thenReturn(phase);
+
+    recordWorkProgrammeAmendmentDetailsService.saveNewActivity(form, applicationDetail, licenceScheduleDetail, existing.getId());
+
+    var expected = buildNewActivity();
+    expected.setId(existing.getId());
+    expected.setDateOption(WorkProgrammeActivityDateOption.WITHIN_A_PHASE);
+    expected.setLicenceSchedulePhase(phase);
+    assertThat(captureSavedNewActivity()).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void removeNewActivity_whenOtherDecisionsRemain_keepsTheSummaryAnswer() {
+    var newActivity = buildNewActivity();
+    mockExistingNewActivity(newActivity);
+    when(recordOfDecisionWorkProgrammeRepository.existsByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(true);
+
+    recordWorkProgrammeAmendmentDetailsService.removeNewActivity(applicationDetail, newActivity.getId());
+
+    verify(recordOfDecisionNewWorkProgrammeRepository).delete(newActivity);
+    verify(recordOfDecisionService, never()).clearWorkProgrammeSummaryOption(applicationDetail);
+  }
+
+  @Test
+  void removeNewActivity_whenLastDecisionRemoved_clearsTheSummaryAnswer() {
+    var newActivity = buildNewActivity();
+    mockExistingNewActivity(newActivity);
+    when(recordOfDecisionWorkProgrammeRepository.existsByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(false);
+    when(recordOfDecisionNewWorkProgrammeRepository.existsByScheduleWorkProgrammeApplicationDetail(applicationDetail))
+        .thenReturn(false);
+
+    var description = recordWorkProgrammeAmendmentDetailsService.removeNewActivity(applicationDetail, newActivity.getId());
+
+    assertThat(description).isEqualTo(newActivity.getDescription());
+    verify(recordOfDecisionNewWorkProgrammeRepository).delete(newActivity);
+    verify(recordOfDecisionService).clearWorkProgrammeSummaryOption(applicationDetail);
+  }
+
+  @Test
+  void getNewActivityView_whenNotOnThisApplication_throwsNotFound() {
+    var newActivityId = UUID.randomUUID();
+    when(recordOfDecisionNewWorkProgrammeRepository
+        .findByIdAndScheduleWorkProgrammeApplicationDetail(newActivityId, applicationDetail))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> recordWorkProgrammeAmendmentDetailsService
+        .getNewActivityView(applicationDetail, newActivityId))
+        .isInstanceOf(LmsEntityNotFoundException.class);
   }
 
   @Test
@@ -492,7 +782,7 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
         "27 July 2026",
         WorkProgrammeAmendmentDecision.WAIVE.getDisplayName(),
         null,
-        null,
+        null, null, null, null, false,
         changeUrl(workProgrammeActivity),
         removeUrl(workProgrammeActivity)));
   }
@@ -628,6 +918,62 @@ class RecordWorkProgrammeAmendmentDetailsServiceTest {
     activity.setCommitment(WorkProgrammeActivityCommitment.FIRM);
     activity.setDueDate(LocalDate.of(2026, Month.JULY, 27));
     return activity;
+  }
+
+  private void mockExistingNewActivity(RecordOfDecisionNewWorkProgramme newActivity) {
+    when(recordOfDecisionNewWorkProgrammeRepository
+        .findByIdAndScheduleWorkProgrammeApplicationDetail(newActivity.getId(), applicationDetail))
+        .thenReturn(Optional.of(newActivity));
+  }
+
+  private RecordOfDecisionNewWorkProgramme captureSavedNewActivity() {
+    var captor = ArgumentCaptor.forClass(RecordOfDecisionNewWorkProgramme.class);
+    verify(recordOfDecisionNewWorkProgrammeRepository).save(captor.capture());
+    return captor.getValue();
+  }
+
+  private RecordOfDecisionNewWorkProgramme buildNewActivity() {
+    var newActivity = new RecordOfDecisionNewWorkProgramme();
+    newActivity.setId(UUID.randomUUID());
+    newActivity.setScheduleWorkProgrammeApplicationDetail(applicationDetail);
+    newActivity.setCategory(WorkProgrammeActivityCategory.DRILL_WELL);
+    newActivity.setDescription("Shoot 2D seismic");
+    newActivity.setCommitment(WorkProgrammeActivityCommitment.FIRM);
+    return newActivity;
+  }
+
+  private WorkProgrammeActivityForm buildNewActivityForm() {
+    var form = new WorkProgrammeActivityForm();
+    form.setWorkProgrammeActivityCategory(WorkProgrammeActivityCategory.DRILL_WELL);
+    form.setDescription("Shoot 2D seismic");
+    form.setWorkProgrammeActivityCommitment(WorkProgrammeActivityCommitment.FIRM);
+    return form;
+  }
+
+  private LicenceScheduleTerm buildTerm() {
+    return LicenceScheduleTermTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStartDate(LocalDate.of(2026, Month.JANUARY, 1))
+        .withEndDate(LocalDate.of(2030, Month.DECEMBER, 31))
+        .build();
+  }
+
+  private LicenceSchedulePhase buildPhase() {
+    return LicenceSchedulePhaseTestUtil.builder()
+        .withId(UUID.randomUUID())
+        .withStartDate(LocalDate.of(2027, Month.JANUARY, 1))
+        .withEndDate(LocalDate.of(2028, Month.DECEMBER, 31))
+        .build();
+  }
+
+  private String newActivityChangeUrl(RecordOfDecisionNewWorkProgramme newActivity) {
+    return ReverseRouter.route(on(RecordNewWorkProgrammeActivityController.class)
+        .renderChangeForm(applicationDetail.getId(), newActivity.getId(), null));
+  }
+
+  private String newActivityRemoveUrl(RecordOfDecisionNewWorkProgramme newActivity) {
+    return ReverseRouter.route(on(RecordNewWorkProgrammeActivityController.class)
+        .renderRemove(applicationDetail.getId(), newActivity.getId(), null));
   }
 
   private Licence buildLicence(Integer id, String licenceReference) {

@@ -118,7 +118,7 @@ flowchart TB
         AMEND["licence_work_programme_amendment_request"]
         ASUM["licence_work_programme_amendment_summary"]
         SI["licence_schedule_supporting_information"]
-        ROD["swp_record_of_decision<br/>+ _extension · _reduction<br/>+ _work_programme · _work_programme_licence"]
+        ROD["swp_record_of_decision<br/>+ _extension · _reduction<br/>+ _work_programme · _work_programme_licence<br/>+ _new_work_programme"]
     end
 
     subgraph CONT["continuation content — all keyed on application_detail_id"]
@@ -660,12 +660,49 @@ rows. When the last row for an application detail is removed,
 `swp_record_of_decision.work_programme_summary_option` is set back to null (§8.4); removing one
 of several leaves it as it was.
 
+**`swp_record_of_decision_new_work_programme`** — one row per work programme activity the
+regulator adds as part of the decision, rather than deciding on one already on the schedule.
+
+```
+id                                            UUID PK
+application_detail_id                         UUID NOT NULL
+category                                      TEXT NOT NULL
+other_category_name                           TEXT
+description                                   TEXT NOT NULL
+commitment                                    TEXT NOT NULL
+date_option                                   TEXT NOT NULL
+licence_schedule_term_id                      UUID → licence_schedule_terms.id   (FK enforced here)
+licence_schedule_phase_id                     UUID → licence_schedule_phases.id  (FK enforced here)
+relative_duration_days / _months / _years     INTEGER
+comments                                      TEXT
+```
+
+The columns hold the same answers, with the same values, as the matching columns on
+`work_programme_activities`. `date_option` gates the rest:
+
+| `date_option` | Populated |
+|---|---|
+| `WITHIN_A_TERM` | `licence_schedule_term_id` |
+| `WITHIN_A_PHASE` | `licence_schedule_phase_id` |
+| `RELATIVE_DATE` | one of `licence_schedule_term_id` / `licence_schedule_phase_id` (the event the date is relative to) and the three `relative_duration_*` columns |
+
+`other_category_name` is set only when `category = 'OTHER_ACTIVITY'`. No due date is stored: it
+is the term or phase end date, or the term or phase start date plus the relative duration.
+`comments` is a plain column here, not an `event_comments` row, because the activity is not a
+schedule event.
+
+These rows count alongside `swp_record_of_decision_work_programme` rows for the summary
+option: `work_programme_summary_option` is set back to null only when the last row in *either*
+table is removed. Changing a new activity updates its row in place; removing one physically
+deletes it.
+
 ### 5.8 What the decision does *not* do
 
 **Recording a decision does not change the licence schedule.** Nothing in the decision tables
 writes back to `licence_schedule_terms`, `licence_schedule_phases` or
 `work_programme_activities`, and no new `licence_schedule_details` version is created as a
-result. A granted extension exists in the decision tables and in the issued letter; applying
+result. A work programme activity added in `swp_record_of_decision_new_work_programme` does
+not appear in `work_programme_activities`. A granted extension exists in the decision tables and in the issued letter; applying
 it to the live schedule is a separate manual "update an existing licence schedule" journey
 performed by a Licence Management user.
 
@@ -896,6 +933,7 @@ row was saved:
 | `swp_record_of_decision_extension.term_id` / `.phase_id` | the active version when the decision was last saved |
 | `swp_record_of_decision_reduction.term_id` / `.phase_id` | the active version when the decision was last saved |
 | `swp_record_of_decision_work_programme.work_programme_activity_id` | the active version when the row was saved |
+| `swp_record_of_decision_new_work_programme.licence_schedule_term_id` / `.licence_schedule_phase_id` | the active version when the row was last saved |
 
 If the schedule is updated while a decision is part-recorded, extension and reduction rows are
 matched to the new version by `schedule_events.original_event_id`. They are re-pointed at the
@@ -958,7 +996,8 @@ remaining values — do not join or group the two columns together.
 
 A null means the question has not been answered, or that every work programme decision was
 removed after it was answered (§5.7). So a null here alongside no
-`swp_record_of_decision_work_programme` rows is expected, not a gap in the data.
+`swp_record_of_decision_work_programme` or `swp_record_of_decision_new_work_programme` rows is
+expected, not a gap in the data.
 
 ### 8.5 `swp_record_of_decision_work_programme.decision`
 
@@ -1302,6 +1341,7 @@ its application.
 | `swp_record_of_decision_extension.term_id` / `.phase_id` | terms / phases | **no** |
 | `swp_record_of_decision_reduction.term_id` / `.phase_id` | terms / phases | **no** |
 | `swp_record_of_decision_work_programme.work_programme_activity_id` | work programme activities | yes |
+| `swp_record_of_decision_new_work_programme.licence_schedule_term_id` / `.licence_schedule_phase_id` | terms / phases | yes |
 | `licence_continuation_application_details.current/next_term_id`, `current/next_phase_id` | terms / phases | yes |
 
 Where there is no constraint, a dangling id is possible in principle and joins should be left
@@ -1322,7 +1362,8 @@ changes stay in place under the `DELETED` detail.
 
 The same applies to work programme decisions while the application is in `DRAFT_DECISION`:
 removing one physically deletes its `swp_record_of_decision_work_programme` row and its
-licence rows, and removing the last one resets `work_programme_summary_option` to null (§5.7).
+licence rows, or its `swp_record_of_decision_new_work_programme` row, and removing the last
+one across both tables resets `work_programme_summary_option` to null (§5.7).
 
 ### 11.7 A decision is not a schedule change
 
@@ -1483,6 +1524,11 @@ continuation applications withdrawn before the column existed; use this query fo
 
 **`swp_record_of_decision_work_programme_licence`**
 `id`, `record_of_decision_work_programme_id`, `licence_id`
+
+**`swp_record_of_decision_new_work_programme`**
+`id`, `application_detail_id`, `category`, `other_category_name`, `description`, `commitment`,
+`date_option`, `licence_schedule_term_id`, `licence_schedule_phase_id`,
+`relative_duration_days`, `relative_duration_months`, `relative_duration_years`, `comments`
 
 ### Continuation
 

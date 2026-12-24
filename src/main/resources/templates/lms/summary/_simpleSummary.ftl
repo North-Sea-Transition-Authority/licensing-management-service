@@ -6,7 +6,7 @@
 
 <#-- @ftlvariable name="summaryDataView" type="uk.co.nstauthority.licensingmanagementservice.summary.SummaryDataView" -->
 
-<#macro simpleSummary summaryDataView summaryHeading actions=[] headingSize="h3">
+<#macro simpleSummary summaryDataView summaryHeading actions=[] headingSize="h3" tag="">
   <#local cardActions>
     <#if actions?has_content>
       <@fdsSummaryList.summaryListCardActionList>
@@ -28,8 +28,17 @@
       </@fdsSummaryList.summaryListCardActionList>
     </#if>
   </#local>
+  <#local headingText = "">
+  <#if summaryHeading?has_content>
+    <#local headingText>
+      ${summaryHeading}
+      <#if tag?has_content>
+        <@fdsTag.tag tagClass="${tag.tagClass()} govuk-!-margin-left-2">${tag.tagText()}</@fdsTag.tag>
+      </#if>
+    </#local>
+  </#if>
   <@fdsSummaryList.summaryListCard
-    headingText=summaryHeading
+    headingText=headingText
     headingSize=headingSize
     summaryListId="summary-data-card-list"
     cardActionsContent=cardActions

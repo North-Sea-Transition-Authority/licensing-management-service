@@ -61,6 +61,7 @@
         summaryHeading=summaryCard.displayName()!""
         actions=summaryCard.actions()
         headingSize=cardHeadingSize
+        tag=summaryCard.tag()!""
       />
     <#elseif summaryCard.summaryCardType() == "FILES_SUMMARY">
       <@filesSummary.summary

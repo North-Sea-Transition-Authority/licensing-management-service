@@ -128,11 +128,11 @@ class RecordWorkProgrammeAmendmentSummaryControllerTest extends AbstractControll
             new RecordWorkProgrammeAmendmentSummaryView(
                 "Drill well to 3,000m", "27 July 2026",
                 WorkProgrammeAmendmentDecision.AMEND.getDisplayName(),
-                "6 months", "Revised well commitment wording", amendedChangeUrl,
+                "6 months", "Revised well commitment wording", null, null, null, false, amendedChangeUrl,
                 amendedRemoveUrl),
             new RecordWorkProgrammeAmendmentSummaryView(
                 "Acquire 3D seismic data", "31 March 2027",
-                WorkProgrammeAmendmentDecision.WAIVE.getDisplayName(), null, null, waivedChangeUrl,
+                WorkProgrammeAmendmentDecision.WAIVE.getDisplayName(), null, null, null, null, null, false, waivedChangeUrl,
                 waivedRemoveUrl)));
     when(recordOfDecisionService.getFilledWorkProgrammeSummaryForm(applicationDetail))
         .thenReturn(new RecordWorkProgrammeAmendmentSummaryForm());
@@ -248,7 +248,7 @@ class RecordWorkProgrammeAmendmentSummaryControllerTest extends AbstractControll
     when(recordWorkProgrammeAmendmentDetailsService.getRecordedAmendmentViews(applicationDetail))
         .thenReturn(List.of(new RecordWorkProgrammeAmendmentSummaryView(
             "Drill well to 3,000m", "27 July 2026",
-            WorkProgrammeAmendmentDecision.AMEND.getDisplayName(), null, null,
+            WorkProgrammeAmendmentDecision.AMEND.getDisplayName(), null, null, null, null, null, false,
             changeUrl(applicationDetailId, activityId), removeUrl(applicationDetailId, activityId))));
     doAnswer(invocation -> {
       Errors errors = invocation.getArgument(0);

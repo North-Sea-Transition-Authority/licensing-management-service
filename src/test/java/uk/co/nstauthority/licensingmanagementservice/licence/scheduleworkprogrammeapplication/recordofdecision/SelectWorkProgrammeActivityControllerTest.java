@@ -2,7 +2,6 @@ package uk.co.nstauthority.licensingmanagementservice.licence.scheduleworkprogra
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
@@ -135,14 +134,14 @@ class SelectWorkProgrammeActivityControllerTest extends AbstractControllerTest {
   }
 
   @Test
-  void renderForm_whenEveryActivityAlreadyDecided_showsAllActionedMessageAndNoSubmitButton() throws Exception {
+  void renderForm_whenEveryActivityAlreadyDecided_showsAllActionedMessageAndOnlyTheNewActivityOption() throws Exception {
     var applicationDetailId = UUID.randomUUID();
     var applicationDetail = buildApplicationDetail(applicationDetailId);
 
     setupPassingInterceptors(applicationDetail);
     when(recordWorkProgrammeAmendmentDetailsService.getSelectableActivityViews(applicationDetail))
         .thenReturn(List.of());
-    when(recordWorkProgrammeAmendmentDetailsService.hasAmendmentDetails(applicationDetail))
+    when(recordWorkProgrammeAmendmentDetailsService.hasExistingActivityDecisions(applicationDetail))
         .thenReturn(true);
 
     mockMvc.perform(
@@ -153,19 +152,19 @@ class SelectWorkProgrammeActivityControllerTest extends AbstractControllerTest {
         .andExpect(view().name(VIEW_NAME))
         .andExpect(content().string(containsString(
             "A decision has been recorded against every work programme activity")))
-        .andExpect(content().string(containsString("Return to task list")))
-        .andExpect(content().string(not(containsString("Save and continue"))));
+        .andExpect(content().string(containsString("Add a new work programme activity")))
+        .andExpect(content().string(containsString("Save and continue")));
   }
 
   @Test
-  void renderForm_whenScheduleHasNoActivities_showsNoActivitiesMessageAndNoSubmitButton() throws Exception {
+  void renderForm_whenScheduleHasNoActivities_showsNoActivitiesMessageAndOnlyTheNewActivityOption() throws Exception {
     var applicationDetailId = UUID.randomUUID();
     var applicationDetail = buildApplicationDetail(applicationDetailId);
 
     setupPassingInterceptors(applicationDetail);
     when(recordWorkProgrammeAmendmentDetailsService.getSelectableActivityViews(applicationDetail))
         .thenReturn(List.of());
-    when(recordWorkProgrammeAmendmentDetailsService.hasAmendmentDetails(applicationDetail))
+    when(recordWorkProgrammeAmendmentDetailsService.hasExistingActivityDecisions(applicationDetail))
         .thenReturn(false);
 
     mockMvc.perform(
@@ -176,8 +175,8 @@ class SelectWorkProgrammeActivityControllerTest extends AbstractControllerTest {
         .andExpect(view().name(VIEW_NAME))
         .andExpect(content().string(containsString(
             "There are no work programme activities on this licence schedule")))
-        .andExpect(content().string(containsString("Return to task list")))
-        .andExpect(content().string(not(containsString("Save and continue"))));
+        .andExpect(content().string(containsString("Add a new work programme activity")))
+        .andExpect(content().string(containsString("Save and continue")));
   }
 
   @Test
@@ -202,6 +201,29 @@ class SelectWorkProgrammeActivityControllerTest extends AbstractControllerTest {
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl(ReverseRouter.route(on(RecordWorkProgrammeAmendmentDetailsController.class)
             .renderForm(applicationDetailId, activityId, null, null))));
+  }
+
+  @Test
+  void submitForm_whenNewActivitySelected_redirectsToTheNewActivityPage() throws Exception {
+    var applicationDetailId = UUID.randomUUID();
+    var applicationDetail = buildApplicationDetail(applicationDetailId);
+
+    setupPassingInterceptors(applicationDetail);
+    doAnswer(invocation -> {
+      SelectWorkProgrammeActivityForm form = invocation.getArgument(0);
+      form.setWorkProgrammeActivityId(SelectWorkProgrammeActivityForm.NEW_ACTIVITY);
+      return true;
+    }).when(selectWorkProgrammeActivityFormValidator)
+        .isValid(any(SelectWorkProgrammeActivityForm.class), any(BindingResult.class), eq(applicationDetail));
+
+    mockMvc.perform(
+            post(ReverseRouter.route(on(SelectWorkProgrammeActivityController.class)
+                .submitForm(applicationDetailId, null, null, null)))
+                .with(user(USER))
+                .with(csrf()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl(ReverseRouter.route(on(RecordNewWorkProgrammeActivityController.class)
+            .renderAddForm(applicationDetailId, null))));
   }
 
   @Test

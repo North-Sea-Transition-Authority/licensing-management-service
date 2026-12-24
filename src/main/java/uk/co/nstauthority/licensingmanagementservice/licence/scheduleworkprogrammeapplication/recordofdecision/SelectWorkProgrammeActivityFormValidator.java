@@ -25,6 +25,10 @@ public class SelectWorkProgrammeActivityFormValidator {
       Errors errors,
       ScheduleWorkProgrammeApplicationDetail applicationDetail
   ) {
+    if (SelectWorkProgrammeActivityForm.NEW_ACTIVITY.equals(form.getWorkProgrammeActivityId())) {
+      return true;
+    }
+
     var selectableIds = recordWorkProgrammeAmendmentDetailsService.getSelectableActivityViews(applicationDetail)
         .stream()
         .map(WorkProgrammeActivityView::id)

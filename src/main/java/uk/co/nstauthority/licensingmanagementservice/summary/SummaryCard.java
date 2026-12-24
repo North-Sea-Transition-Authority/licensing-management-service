@@ -2,12 +2,14 @@ package uk.co.nstauthority.licensingmanagementservice.summary;
 
 import java.util.List;
 import java.util.stream.Stream;
+import uk.co.nstauthority.licensingmanagementservice.fds.tag.Tag;
 
 public record SummaryCard(
     String displayName,
     SummaryCardType summaryCardType,
     Object summaryData,
-    List<SummaryCardAction> actions
+    List<SummaryCardAction> actions,
+    Tag tag
 ) {
 
   public static SummaryCard simpleSummaryCardWithHeading(String displayName,
@@ -16,7 +18,8 @@ public record SummaryCard(
         displayName,
         SummaryCardType.SIMPLE_SUMMARY,
         summaryData,
-        List.of()
+        List.of(),
+        null
     );
   }
 
@@ -29,7 +32,8 @@ public record SummaryCard(
         null,
         SummaryCardType.EMPTY_SUMMARY,
         null,
-        List.of()
+        List.of(),
+        null
     );
   }
 
@@ -45,7 +49,8 @@ public record SummaryCard(
         displayName,
         SummaryCardType.TABLE_SUMMARY,
         summaryData,
-        List.of()
+        List.of(),
+        null
     );
   }
 
@@ -58,7 +63,8 @@ public record SummaryCard(
         heading,
         SummaryCardType.FILES_SUMMARY,
         fileViews,
-        List.of()
+        List.of(),
+        null
     );
   }
 
@@ -70,7 +76,8 @@ public record SummaryCard(
         heading,
         SummaryCardType.FILES_AND_DETAILS_SUMMARY,
         summaryFileAndDetailsView,
-        List.of()
+        List.of(),
+        null
     );
   }
 
@@ -79,7 +86,12 @@ public record SummaryCard(
         displayName,
         summaryCardType,
         summaryData,
-        Stream.concat(actions.stream(), Stream.of(action)).toList()
+        Stream.concat(actions.stream(), Stream.of(action)).toList(),
+        tag
     );
+  }
+
+  public SummaryCard withTag(Tag tag) {
+    return new SummaryCard(displayName, summaryCardType, summaryData, actions, tag);
   }
 }

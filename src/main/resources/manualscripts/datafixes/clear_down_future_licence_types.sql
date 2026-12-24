@@ -101,6 +101,8 @@ WHERE licence_id IN (SELECT id FROM future_licences)
 
 DELETE FROM lms.swp_record_of_decision_work_programme
 WHERE application_detail_id IN (SELECT id FROM future_swp_application_details);
+DELETE FROM lms.swp_record_of_decision_new_work_programme
+WHERE application_detail_id IN (SELECT id FROM future_swp_application_details);
 DELETE FROM lms.swp_record_of_decision_extension
 WHERE application_detail_id IN (SELECT id FROM future_swp_application_details);
 DELETE FROM lms.swp_record_of_decision_reduction

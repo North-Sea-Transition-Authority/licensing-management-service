@@ -17,7 +17,7 @@ public class WorkProgrammeActivityFormValidator {
     this.scheduleRelativeDateValidationService = scheduleRelativeDateValidationService;
   }
 
-  boolean isValid(
+  public boolean isValid(
       WorkProgrammeActivityForm form,
       Errors errors,
       LicenceScheduleDetail licenceScheduleDetail

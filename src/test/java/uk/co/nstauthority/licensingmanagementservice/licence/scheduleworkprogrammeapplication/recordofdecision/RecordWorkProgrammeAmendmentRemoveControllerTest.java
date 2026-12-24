@@ -129,7 +129,7 @@ class RecordWorkProgrammeAmendmentRemoveControllerTest extends AbstractControlle
             "27 July 2026",
             WorkProgrammeAmendmentDecision.AMEND.getDisplayName(),
             "6 months",
-            "Revised well commitment wording",
+            "Revised well commitment wording", null, null, null, false,
             "/change-url",
             "/remove-url"));
 

@@ -49,7 +49,8 @@ class SummaryCardTest {
                 "display name",
                 SummaryCardType.SIMPLE_SUMMARY,
                 SUMMARY_DATA_VIEW,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -62,7 +63,8 @@ class SummaryCardTest {
                 null,
                 SummaryCardType.SIMPLE_SUMMARY,
                 SUMMARY_DATA_VIEW,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -75,7 +77,8 @@ class SummaryCardTest {
                 null,
                 SummaryCardType.EMPTY_SUMMARY,
                 null,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -89,7 +92,8 @@ class SummaryCardTest {
                     null,
                     SummaryCardType.EMPTY_SUMMARY,
                     null,
-                    List.of()
+                    List.of(),
+                    null
                 )
             )
         );
@@ -103,7 +107,8 @@ class SummaryCardTest {
                 "display name",
                 SummaryCardType.TABLE_SUMMARY,
                 summaryTableView,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -116,7 +121,8 @@ class SummaryCardTest {
                 null,
                 SummaryCardType.TABLE_SUMMARY,
                 summaryTableView,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -129,7 +135,8 @@ class SummaryCardTest {
                 "display name",
                 SummaryCardType.FILES_SUMMARY,
                 SUMMARY_FILE_VIEWS,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -142,7 +149,8 @@ class SummaryCardTest {
                 "display name",
                 SummaryCardType.FILES_AND_DETAILS_SUMMARY,
                 SUMMARY_FILE_AND_DETAILS_VIEW,
-                List.of()
+                List.of(),
+                null
             )
         );
   }
@@ -162,7 +170,8 @@ class SummaryCardTest {
                 "display name",
                 SummaryCardType.SIMPLE_SUMMARY,
                 SUMMARY_DATA_VIEW,
-                List.of(firstAction, secondAction)
+                List.of(firstAction, secondAction),
+                null
             )
         );
   }

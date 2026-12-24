@@ -17,8 +17,14 @@
   <#else>
     <#assign cardActions = ""/>
   </#if>
+  <#assign headingText>
+    ${workProgrammeAmendment.workProgrammeDescription()}
+    <#if workProgrammeAmendment.newActivity()>
+      <@fdsTag.tag tagClass="govuk-tag--blue govuk-!-margin-left-2">New activity</@fdsTag.tag>
+    </#if>
+  </#assign>
   <@fdsSummaryList.summaryListCard
-    headingText=workProgrammeAmendment.workProgrammeDescription()
+    headingText=headingText
     headingSize="h2"
     summaryListId=summaryListId
     cardActionsContent=cardActions>
@@ -27,9 +33,29 @@
       ${workProgrammeAmendment.dueDate()}
     </@fdsSummaryList.summaryListRowNoAction>
 
-    <@fdsSummaryList.summaryListRowNoAction keyText="Decision">
-      ${workProgrammeAmendment.decision()}
-    </@fdsSummaryList.summaryListRowNoAction>
+    <#if workProgrammeAmendment.decision()?has_content>
+      <@fdsSummaryList.summaryListRowNoAction keyText="Decision">
+        ${workProgrammeAmendment.decision()}
+      </@fdsSummaryList.summaryListRowNoAction>
+    </#if>
+
+    <#if workProgrammeAmendment.category()?has_content>
+      <@fdsSummaryList.summaryListRowNoAction keyText="Category">
+        ${workProgrammeAmendment.category()}
+      </@fdsSummaryList.summaryListRowNoAction>
+    </#if>
+
+    <#if workProgrammeAmendment.commitment()?has_content>
+      <@fdsSummaryList.summaryListRowNoAction keyText="Commitment">
+        ${workProgrammeAmendment.commitment()}
+      </@fdsSummaryList.summaryListRowNoAction>
+    </#if>
+
+    <#if workProgrammeAmendment.comments()?has_content>
+      <@fdsSummaryList.summaryListRowNoAction keyText="Comments">
+        ${workProgrammeAmendment.comments()}
+      </@fdsSummaryList.summaryListRowNoAction>
+    </#if>
 
     <#if workProgrammeAmendment.amendedDuration()?has_content>
       <@fdsSummaryList.summaryListRowNoAction keyText="Amended duration">
